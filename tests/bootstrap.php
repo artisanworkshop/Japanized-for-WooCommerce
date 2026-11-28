@@ -137,18 +137,20 @@ tests_add_filter( 'plugins_loaded', '_record_jp4wc_plugins_loaded_state', PHP_IN
 require "{$_tests_dir}/includes/bootstrap.php";
 
 /**
- * Dispatch a REST request with PHP's deprecation notices from WooCommerce's
- * own files left out of the test result.
+ * Dispatch a REST request, dropping one known PHP 8.5 deprecation notice
+ * raised inside WooCommerce 11.3.1.
  *
  * WooCommerce 11.3.1 checks the session in every Store API checkout with
  * SessionConcurrencyGuard::has_changed(), which calls
  * SplObjectStorage::contains(), deprecated in PHP 8.5. phpunit.xml turns
  * deprecations into exceptions, so the checkout answered 500 in the tests,
- * while a store only gets the notice (#342). Only E_DEPRECATED raised in a
- * file under WC_ABSPATH is let through, and only while the request runs;
- * everything else goes to PHPUnit's handler as before, so a deprecation in
- * this plugin, or a _deprecated_function() call (E_USER_DEPRECATED), still
- * fails the test.
+ * while a store only gets the notice (#342). Only that notice is dropped (not
+ * passed to PHPUnit), and only while the request runs: E_DEPRECATED about
+ * SplObjectStorage::contains() raised in SessionConcurrencyGuard.php. Every
+ * other error goes to PHPUnit's handler as before, so a deprecation that this
+ * plugin causes, in its own code or inside WooCommerce, still fails the test.
+ * WooCommerce's trunk already calls offsetExists() there; drop this helper
+ * once the latest WooCommerce no longer calls contains().
  *
  * PHPUnit registers its handler before each test, so this one has to be set
  * inside the test, on top of it.
@@ -157,12 +159,15 @@ require "{$_tests_dir}/includes/bootstrap.php";
  * @return WP_REST_Response
  */
 function jp4wc_tests_dispatch_rest_request( WP_REST_Request $request ) {
-	$woocommerce_dir = defined( 'WC_ABSPATH' ) ? wp_normalize_path( WC_ABSPATH ) : '';
-	$previous        = null;
+	$previous = null;
 	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Test code: filters what PHPUnit's handler receives.
 	$previous = set_error_handler(
-		static function ( $errno, $errstr, $errfile = '', $errline = 0 ) use ( &$previous, $woocommerce_dir ) {
-			if ( E_DEPRECATED === $errno && '' !== $woocommerce_dir && 0 === strpos( wp_normalize_path( $errfile ), $woocommerce_dir ) ) {
+		static function ( $errno, $errstr, $errfile = '', $errline = 0 ) use ( &$previous ) {
+			if (
+				E_DEPRECATED === $errno
+				&& false !== strpos( $errstr, 'SplObjectStorage::contains()' )
+				&& '/src/StoreApi/Utilities/SessionConcurrencyGuard.php' === substr( wp_normalize_path( $errfile ), -strlen( '/src/StoreApi/Utilities/SessionConcurrencyGuard.php' ) )
+			) {
 				return true;
 			}
 			return null === $previous ? false : (bool) call_user_func( $previous, $errno, $errstr, $errfile, $errline );

@@ -355,6 +355,8 @@ class JP4WC_COD_Fee_Draft_Order_Pay_Test extends WP_UnitTestCase {
 	 * @param string $route_prefix Checkout route prefix.
 	 */
 	public function test_check_refuses_a_draft_paid_with_a_fee_gateway_outside_the_checkout( $gateway_id, $route_prefix ) {
+		// Calling the check does not prove it is hooked, and on WooCommerce 11.3.1 no route reaches it.
+		$this->assertSame( 10, has_action( 'woocommerce_store_api_checkout_update_order_from_request', array( 'JP4WC_COD_Fee_Handler', 'jp4wc_reject_cod_payment_of_draft_order' ) ) );
 		$order = $this->order_with( 'checkout-draft', $gateway_id );
 
 		$exception = $this->run_draft_check( $order, $route_prefix . '/' . $order->get_id() );
