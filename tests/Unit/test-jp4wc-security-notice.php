@@ -136,14 +136,37 @@ class JP4WC_Security_Notice_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The affected software, its records with links, and the credits of the data.
+	 * Returns the row of one kind of software, from its details tag to the end of its body.
+	 *
+	 * @param string $html Notice.
+	 * @param string $name Name of the kind, e.g. Plugins.
+	 * @return string The row, or '' when it is not there.
 	 */
-	public function test_lists_the_records_with_their_links_and_the_credits() {
+	private static function type_row( $html, $name ) {
+		if ( 1 !== preg_match( '#<details class="jp4wc-sn-type[^"]*"><summary>(?:(?!</details>).)*?<strong>' . preg_quote( $name, '#' ) . '</strong>.*?</details>#s', $html, $match ) ) {
+			return '';
+		}
+		return $match[0];
+	}
+
+	/**
+	 * The summary, one closed row per kind of software, the records with links, and the credits (#340).
+	 */
+	public function test_sums_up_the_findings_by_kind_of_software() {
 		self::store_findings(
 			array(
-				self::item( 'plugin', 'sample-plugin', array( self::record( '1', 'High', true, array( '1.2.4' ), 'Sample <script>alert(1)</script> XSS' ) ), 'sample-plugin/sample-plugin.php' ),
-				self::item( 'theme', 'sample-theme', array( self::record( '101', '', false, array() ) ) ),
-				self::item( 'core', 'wordpress', array( self::record( '201', 'Medium', true, array( '6.4.3', '6.5.1' ) ) ) ),
+				self::item( 'core', 'wordpress', array( self::record( '201', 'High', true, array( '6.4.3', '6.5.1' ) ) ) ),
+				self::item(
+					'plugin',
+					'sample-plugin',
+					array(
+						self::record( '1', 'High', true, array( '1.2.4' ), 'Sample <script>alert(1)</script> XSS' ),
+						self::record( '2', 'None' ),
+					),
+					'sample-plugin/sample-plugin.php'
+				),
+				self::item( 'plugin', 'other-plugin', array( self::record( '3', '', false, array() ) ) ),
+				self::item( 'theme', 'sample-theme', array( self::record( '101', 'Low' ) ) ),
 			)
 		);
 
@@ -151,22 +174,99 @@ class JP4WC_Security_Notice_Test extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'notice-error', $html );
 		$this->assertStringContainsString( 'is-dismissible', $html );
-		$this->assertStringContainsString( '3 known vulnerabilities were found', $html );
-		$this->assertStringContainsString( 'Sample &lt;script&gt;alert(1)&lt;/script&gt; XSS', $html );
+		$this->assertStringNotContainsString( 'jp4wc-security-notice--critical', $html );
+		$this->assertStringNotContainsString( 'Act now', $html );
+		$this->assertStringContainsString( '5 known vulnerabilities found', $html );
+		// A record without a rating counts as Medium and None as Low, as on the Security tab.
+		$this->assertStringContainsString( '<span class="jp4wc-sn-badges"><span class="jp4wc-sn-sev is-high">High 2</span><span class="jp4wc-sn-sev is-medium">Medium 1</span><span class="jp4wc-sn-sev is-low">Low 2</span></span>', $html );
+		$this->assertStringNotContainsString( 'is-critical', $html );
+		$this->assertStringContainsString( '<a class="button button-primary" href="' . esc_url( JP4WC_Security_Notice::tab_url() ) . '">Open the Security tab</a>', $html );
+
+		// One closed row per kind, in the order WordPress, plugins, themes.
+		$this->assertSame( 3, substr_count( $html, '<details class="jp4wc-sn-type' ) );
+		$this->assertStringNotContainsString( ' open', $html );
+		$core   = self::type_row( $html, 'WordPress core' );
+		$plugin = self::type_row( $html, 'Plugins' );
+		$theme  = self::type_row( $html, 'Themes' );
+		$this->assertNotSame( '', $core );
+		$this->assertNotSame( '', $plugin );
+		$this->assertNotSame( '', $theme );
+		$this->assertLessThan( strpos( $html, $plugin ), strpos( $html, $core ) );
+		$this->assertLessThan( strpos( $html, $theme ), strpos( $html, $plugin ) );
+
+		$this->assertStringContainsString( '<summary><span class="jp4wc-sn-sev is-high">High</span><strong>WordPress core</strong><span class="jp4wc-sn-meta">1.2.3 &middot; 1 vulnerability</span></summary>', $core );
+		$this->assertStringContainsString( '<summary><span class="jp4wc-sn-sev is-high">High</span><strong>Plugins</strong><span class="jp4wc-sn-meta">2 items &middot; 3 vulnerabilities &middot; <span class="jp4wc-sn-nofix">No fix: 1</span></span></summary>', $plugin );
+		$this->assertStringContainsString( '<summary><span class="jp4wc-sn-sev is-low">Low</span><strong>Themes</strong><span class="jp4wc-sn-meta">1 item &middot; 1 vulnerability</span></summary>', $theme );
+
+		// Inside a row: the copies, not linked, and each record with its severity and a link to it.
+		$this->assertStringContainsString( '<h4>Sample Plugin 1.2.3</h4>', $plugin );
+		$this->assertStringContainsString( '<h4>Other Plugin 1.2.3</h4>', $plugin );
+		$this->assertStringContainsString( 'Sample &lt;script&gt;alert(1)&lt;/script&gt; XSS', $plugin );
 		$this->assertStringNotContainsString( '<script>alert(1)', $html );
-		$this->assertStringContainsString( '<a href="https://www.wordfence.com/threat-intel/vulnerabilities/id/00000000-0000-4000-8000-000000000001" target="_blank" rel="noopener noreferrer">', $html );
-		$this->assertStringContainsString( 'Severity: High / Fixed in 1.2.4', $html );
-		$this->assertStringContainsString( 'No fixed version yet', $html );
-		$this->assertStringContainsString( 'Severity: Medium / Fixed in 6.4.3, 6.5.1', $html );
-		// The software links to the Security tab, which links each copy to where it is updated (#259).
-		$this->assertSame( 4, substr_count( $html, '<a href="' . esc_url( admin_url( 'admin.php?page=jp4wc-settings&tab=security' ) ) . '">' ) );
-		$this->assertStringContainsString( 'Open the Security tab', $html );
+		$this->assertStringContainsString( '<li><span class="jp4wc-sn-sev is-high">High</span><span><a href="https://www.wordfence.com/threat-intel/vulnerabilities/id/00000000-0000-4000-8000-000000000001" target="_blank" rel="noopener noreferrer">', $plugin );
+		$this->assertStringContainsString( '<li><span class="jp4wc-sn-sev is-medium">Medium</span><span><a href="https://www.wordfence.com/threat-intel/vulnerabilities/id/00000000-0000-4000-8000-000000000003" target="_blank" rel="noopener noreferrer">Sample - Cross-Site Scripting</a> <span class="jp4wc-sn-nofix">No fix</span></span></li>', $plugin );
+		$this->assertSame( 5, substr_count( $html, 'target="_blank" rel="noopener noreferrer">Sample' ) );
+		// The Security tab is the only place the notice links to in this plugin's admin (#259).
+		$this->assertSame( 1, substr_count( $html, esc_url( JP4WC_Security_Notice::tab_url() ) ) );
 		$this->assertStringNotContainsString( 'plugins.php', $html );
+
 		$this->assertStringContainsString( 'Vulnerability data: Wordfence Intelligence', $html );
 		$this->assertStringContainsString( '<summary>Copyright 2012-2026 Defiant Inc.</summary>', $html );
 		$this->assertStringContainsString( 'Sample license text.', $html );
 		$this->assertStringContainsString( 'href="https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/"', $html );
 		$this->assertStringNotContainsString( 'has not been updated', $html );
+	}
+
+	/**
+	 * A Critical record adds the "Act now" label and marks its row (#340).
+	 */
+	public function test_critical_findings_ask_to_act_now() {
+		self::store_findings(
+			array(
+				self::item( 'core', 'wordpress', array( self::record( '201', 'Critical' ), self::record( '202', 'Medium' ) ) ),
+				self::item( 'plugin', 'sample-plugin', array( self::record( '1', 'High', false, array() ) ) ),
+			)
+		);
+
+		$html = self::render();
+
+		$this->assertStringContainsString( 'notice-error', $html );
+		$this->assertStringContainsString( ' jp4wc-security-notice--critical"', $html );
+		$this->assertMatchesRegularExpression( '#<span class="jp4wc-sn-act"><svg [^>]*aria-hidden="true"[^>]*>.*?</svg>Act now</span><strong>Japanized for WooCommerce security check</strong>#s', $html );
+		$this->assertStringContainsString( '<span class="jp4wc-sn-sev is-critical">Critical 1</span>', $html );
+		$this->assertStringContainsString( '<details class="jp4wc-sn-type is-critical"><summary><span class="jp4wc-sn-sev is-critical">Critical</span><strong>WordPress core</strong><span class="jp4wc-sn-meta">1.2.3 &middot; 2 vulnerabilities</span></summary>', $html );
+		$this->assertStringContainsString( '<details class="jp4wc-sn-type"><summary><span class="jp4wc-sn-sev is-high">High</span><strong>Plugins</strong><span class="jp4wc-sn-meta">1 item &middot; 1 vulnerability &middot; <span class="jp4wc-sn-nofix">No fix: 1</span></span></summary>', $html );
+		$this->assertStringNotContainsString( ' open', $html, 'The rows stay closed.' );
+	}
+
+	/**
+	 * WordPress core says "No fix" without a count.
+	 */
+	public function test_core_without_a_fix() {
+		self::store_findings( array( self::item( 'core', 'wordpress', array( self::record( '201', 'Medium', false, array() ) ) ) ) );
+
+		$this->assertStringContainsString( '<span class="jp4wc-sn-meta">1.2.3 &middot; 1 vulnerability &middot; <span class="jp4wc-sn-nofix">No fix</span></span>', self::render() );
+	}
+
+	/**
+	 * Counting by severity, as the Security tab does.
+	 */
+	public function test_severity_counts() {
+		$items = array(
+			self::item( 'plugin', 'a', array( self::record( '1', 'Critical' ), self::record( '2', 'High' ), self::record( '3', '' ) ) ),
+			self::item( 'theme', 'b', array( self::record( '4', 'Medium' ), self::record( '5', 'Low' ), self::record( '6', 'None' ) ) ),
+		);
+
+		$this->assertSame(
+			array(
+				'critical' => 1,
+				'high'     => 1,
+				'medium'   => 2,
+				'low'      => 2,
+			),
+			JP4WC_Security_Notice::severity_counts( $items )
+		);
+		$this->assertSame( 'medium', JP4WC_Security_Notice::severity_key( 'Unknown' ) );
 	}
 
 	/**
@@ -179,6 +279,20 @@ class JP4WC_Security_Notice_Test extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'notice-warning', $html );
 		$this->assertStringNotContainsString( 'notice-error', $html );
+		$this->assertStringNotContainsString( 'Act now', $html );
+	}
+
+	/**
+	 * Findings on out-of-date data say so under the summary.
+	 */
+	public function test_stale_data_with_findings() {
+		self::store_findings( array( self::item( 'plugin', 'sample-plugin', array( self::record( '1', 'Medium' ) ) ) ), array( 'stale' => true ) );
+
+		$html = self::render();
+
+		$this->assertStringContainsString( '1 known vulnerability found', $html );
+		$this->assertStringContainsString( '<p class="jp4wc-sn-note">The vulnerability data has not been updated for a while', $html );
+		$this->assertStringContainsString( '<strong>Plugins</strong>', $html );
 	}
 
 	/**
@@ -192,7 +306,10 @@ class JP4WC_Security_Notice_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'notice-warning', $html );
 		$this->assertStringContainsString( 'The vulnerability data has not been updated for a while', $html );
 		$this->assertStringNotContainsString( 'known vulnerabilit', $html );
-		$this->assertStringContainsString( 'Vulnerability data: Wordfence Intelligence', $html );
+		$this->assertStringNotContainsString( 'jp4wc-sn-types', $html );
+		// No record is shown, so neither are its credits (#340).
+		$this->assertStringNotContainsString( 'Wordfence', $html );
+		$this->assertStringContainsString( 'Open the Security tab</a>', $html );
 	}
 
 	/**
@@ -211,7 +328,8 @@ class JP4WC_Security_Notice_Test extends WP_UnitTestCase {
 			$this->assertStringContainsString( 'The vulnerability data could not be downloaded', $html );
 			$this->assertStringContainsString( 'can connect to wc.artws.info', $html );
 			$this->assertStringContainsString( 'turn off &quot;Security check&quot; on the Security tab.', $html, 'The toggle as the Security tab names it (#316).' );
-			$this->assertStringContainsString( '<a href="' . esc_url( JP4WC_Security_Notice::tab_url() ) . '">Open the Security tab</a>', $html );
+			$this->assertStringContainsString( '<a class="button button-primary" href="' . esc_url( JP4WC_Security_Notice::tab_url() ) . '">Open the Security tab</a>', $html );
+			$this->assertStringNotContainsString( 'jp4wc-security-credits', $html );
 
 			update_user_meta( get_current_user_id(), JP4WC_Security_Notice::DISMISSED_META, JP4WC_Security_Notice::get_view()['fingerprint'] );
 			$this->assertSame( '', self::render(), 'It can be closed.' );
@@ -307,6 +425,28 @@ class JP4WC_Security_Notice_Test extends WP_UnitTestCase {
 
 		$this->assertSame( JP4WC_Security_Notice::MAX_RECORDS, substr_count( $html, 'target="_blank" rel="noopener noreferrer">Sample' ) );
 		$this->assertStringContainsString( 'and 5 more', $html );
+		$this->assertStringContainsString( '1 item &middot; 25 vulnerabilities', $html, 'The row counts every record.' );
+	}
+
+	/**
+	 * Each kind of software lists up to MAX_RECORDS records of its own.
+	 */
+	public function test_each_kind_is_cut_on_its_own() {
+		$records = array();
+		for ( $i = 1; $i <= JP4WC_Security_Notice::MAX_RECORDS + 2; $i++ ) {
+			$records[] = self::record( (string) $i, 'Low' );
+		}
+		self::store_findings(
+			array(
+				self::item( 'plugin', 'sample-plugin', $records ),
+				self::item( 'theme', 'sample-theme', array( self::record( '101', 'Low' ) ) ),
+			)
+		);
+
+		$html = self::render();
+
+		$this->assertStringContainsString( 'and 2 more', self::type_row( $html, 'Plugins' ) );
+		$this->assertStringContainsString( '00000000-0000-4000-8000-000000000101', self::type_row( $html, 'Themes' ) );
 	}
 
 	/**

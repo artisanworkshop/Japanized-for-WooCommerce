@@ -131,9 +131,35 @@ class JP4WC_Security_Notice {
 		wp_enqueue_style( self::HANDLE );
 		wp_add_inline_style(
 			self::HANDLE,
-			'.jp4wc-security-notice ul.jp4wc-security-items{list-style:disc;margin-left:2em}'
-			. '.jp4wc-security-notice ul.jp4wc-security-items ul{list-style:circle;margin:.25em 0 .5em 1.5em}'
-			. '.jp4wc-security-notice details{margin:0 0 .5em}'
+			'.jp4wc-security-notice .jp4wc-sn-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 0}'
+			. '.jp4wc-security-notice .jp4wc-sn-text{flex:1 1 20em;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;line-height:1.5}'
+			. '.jp4wc-security-notice .jp4wc-sn-badges{display:inline-flex;flex-wrap:wrap;gap:4px}'
+			. '.jp4wc-security-notice .jp4wc-sn-sev{display:inline-block;box-sizing:border-box;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;line-height:1.6;white-space:nowrap;text-align:center;background:#dba617;color:#1d2327}'
+			. '.jp4wc-security-notice .jp4wc-sn-sev.is-critical{background:#8a2424;color:#fff}'
+			. '.jp4wc-security-notice .jp4wc-sn-sev.is-high{background:#d63638;color:#fff}'
+			. '.jp4wc-security-notice .jp4wc-sn-sev.is-low{background:#f0f0f1}'
+			. '.jp4wc-security-notice--critical{border-left-color:#8a2424}'
+			. '.jp4wc-security-notice .jp4wc-sn-act{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:3px;background:#8a2424;color:#fff;font-size:12px;font-weight:700;line-height:1.7;white-space:nowrap}'
+			. '.jp4wc-security-notice .jp4wc-sn-act svg{width:14px;height:14px;fill:currentColor}'
+			. '.jp4wc-security-notice p.jp4wc-sn-note{margin:-2px 0 8px;padding:0;font-size:12px;color:#646970}'
+			. '.jp4wc-security-notice .jp4wc-sn-types{margin:0 0 8px;padding-top:5px;border-top:1px solid #e4e5e7}'
+			. '.jp4wc-security-notice .jp4wc-sn-type>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:3px 0}'
+			. '.jp4wc-security-notice .jp4wc-sn-type>summary::-webkit-details-marker{display:none}'
+			. '.jp4wc-security-notice .jp4wc-sn-type>summary::before{content:"\25B8";width:1em;color:#2271b1}'
+			. '.jp4wc-security-notice .jp4wc-sn-type[open]>summary::before{content:"\25BE"}'
+			. '.jp4wc-security-notice .jp4wc-sn-type>summary .jp4wc-sn-sev{min-width:3.4em}'
+			. '.jp4wc-security-notice .jp4wc-sn-type>summary strong{min-width:9em}'
+			. '.jp4wc-security-notice .jp4wc-sn-type.is-critical{margin:0 -6px;padding:0 6px;border-radius:3px;background:rgba(138,36,36,.09)}'
+			. '.jp4wc-security-notice .jp4wc-sn-meta{color:#646970}'
+			. '.jp4wc-security-notice .jp4wc-sn-nofix{color:#8a2424;font-weight:600}'
+			. '.jp4wc-security-notice .jp4wc-sn-body{padding:0 0 10px 1.6em}'
+			. '.jp4wc-security-notice .jp4wc-sn-body h4{margin:8px 0 5px;font-size:13px}'
+			. '.jp4wc-security-notice .jp4wc-sn-records{margin:0;padding:0;list-style:none}'
+			. '.jp4wc-security-notice .jp4wc-sn-records li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px;align-items:baseline;margin:0 0 5px}'
+			. '.jp4wc-security-notice .jp4wc-sn-records .jp4wc-sn-sev{justify-self:start;min-width:3.4em}'
+			. '.jp4wc-security-notice .jp4wc-security-credits details{margin:0 0 .5em}'
+			// The credits belong to the records, which show when a row is open. A browser without :has() always shows them.
+			. '@supports selector(:has(a)){.jp4wc-security-notice:not(:has(.jp4wc-sn-type[open])) .jp4wc-security-credits{display:none}}'
 		);
 
 		wp_register_script( self::HANDLE, false, array(), JP4WC_VERSION, true );
@@ -175,6 +201,9 @@ JS;
 
 	/**
 	 * Prints the notice (through render()).
+	 *
+	 * One row sums up the findings; below it, one closed row for each kind of
+	 * software (WordPress, plugins, themes) opens to the records (#340).
 	 */
 	private static function print_notice() {
 		$view = self::get_view();
@@ -182,134 +211,259 @@ JS;
 			return;
 		}
 		$findings = $view['findings'];
+		$items    = null !== $findings ? $findings['items'] : array();
 		$severe   = null !== $findings && JP4WC_Security_Scanner::rating_rank( $findings['max_severity'] ) >= JP4WC_Security_Scanner::rating_rank( 'High' );
+		$counts   = self::severity_counts( $items );
+		$critical = $counts['critical'] > 0;
 
 		printf(
-			'<div class="notice %1$s is-dismissible jp4wc-security-notice" data-action="%2$s" data-nonce="%3$s" data-fingerprint="%4$s">',
+			'<div class="notice %1$s is-dismissible jp4wc-security-notice%2$s" data-action="%3$s" data-nonce="%4$s" data-fingerprint="%5$s">',
 			esc_attr( $severe ? 'notice-error' : 'notice-warning' ),
+			esc_attr( $critical ? ' jp4wc-security-notice--critical' : '' ),
 			esc_attr( self::AJAX_ACTION ),
 			esc_attr( wp_create_nonce( self::AJAX_ACTION ) ),
 			esc_attr( $view['fingerprint'] )
 		);
-		echo '<p><strong>' . esc_html__( 'Japanized for WooCommerce security check', 'woocommerce-for-japan' ) . '</strong></p>';
 
+		echo '<div class="jp4wc-sn-row"><div class="jp4wc-sn-text">';
+		if ( $critical ) {
+			echo '<span class="jp4wc-sn-act"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M10 1.5.8 18h18.4L10 1.5zM9 7.5h2V13H9V7.5zm0 7h2v2H9v-2z"/></svg>' . esc_html__( 'Act now', 'woocommerce-for-japan' ) . '</span>';
+		}
+		echo '<strong>' . esc_html__( 'Japanized for WooCommerce security check', 'woocommerce-for-japan' ) . '</strong>';
 		if ( null === $findings ) {
-			echo '<p>' . esc_html(
+			echo '<span>' . esc_html(
 				sprintf(
 					/* translators: %s: host name of the vulnerability feed, e.g. wc.artws.info */
 					__( 'The vulnerability data could not be downloaded, so the installed plugins, themes and WordPress are not being checked. Make sure this server can connect to %s, or turn off "Security check" on the Security tab.', 'woocommerce-for-japan' ),
 					(string) wp_parse_url( JP4WC_Security_Feed::base_url(), PHP_URL_HOST )
 				)
-			) . '</p>';
-			self::render_tab_link();
-			echo '</div>';
-			return;
+			) . '</span>';
+		} elseif ( array() === $items ) {
+			echo '<span>' . esc_html( self::stale_text() ) . '</span>';
+		} else {
+			$count = (int) $findings['count'];
+			echo '<span>' . esc_html(
+				sprintf(
+					/* translators: %d: number of vulnerabilities */
+					_n( '%d known vulnerability found', '%d known vulnerabilities found', $count, 'woocommerce-for-japan' ),
+					$count
+				)
+			) . '</span><span class="jp4wc-sn-badges">';
+			$labels = self::severity_labels();
+			foreach ( $counts as $severity => $number ) {
+				if ( $number > 0 ) {
+					self::render_badge( $severity, $labels[ $severity ] . ' ' . number_format_i18n( $number ) );
+				}
+			}
+			echo '</span>';
 		}
-		if ( array() !== $findings['items'] ) {
-			self::render_items( $findings );
+		printf(
+			'</div><a class="button button-primary" href="%1$s">%2$s</a></div>',
+			esc_url( self::tab_url() ),
+			esc_html__( 'Open the Security tab', 'woocommerce-for-japan' )
+		);
+
+		if ( array() !== $items ) {
+			if ( $view['stale'] ) {
+				echo '<p class="jp4wc-sn-note">' . esc_html( self::stale_text() ) . '</p>';
+			}
+			self::render_types( $items );
+			// The records are shown in the rows above, so their credits come with them.
+			self::render_credits( $findings );
 		}
-		if ( $view['stale'] ) {
-			echo '<p>' . esc_html__( 'The vulnerability data has not been updated for a while, so vulnerabilities disclosed since then are not checked.', 'woocommerce-for-japan' ) . '</p>';
-		}
-		self::render_tab_link();
-		self::render_credits( $findings );
 
 		echo '</div>';
 	}
 
 	/**
-	 * Prints the affected software and its records.
+	 * Returns the sentence about out-of-date vulnerability data.
 	 *
-	 * @param array $findings Findings.
+	 * @since 3.2.1
+	 *
+	 * @return string
 	 */
-	private static function render_items( array $findings ) {
-		$count = (int) $findings['count'];
-		echo '<p>';
-		echo esc_html(
-			sprintf(
-				/* translators: %d: number of vulnerabilities */
-				_n(
-					'%d known vulnerability was found in the software installed on this site.',
-					'%d known vulnerabilities were found in the software installed on this site.',
-					$count,
-					'woocommerce-for-japan'
-				),
-				$count
-			)
-		);
-		echo ' ' . esc_html__( 'Update the affected plugins, themes or WordPress to a fixed version, or remove the ones that have no fix.', 'woocommerce-for-japan' );
-		echo '</p>';
+	private static function stale_text() {
+		return __( 'The vulnerability data has not been updated for a while, so vulnerabilities disclosed since then are not checked.', 'woocommerce-for-japan' );
+	}
 
-		$shown = 0;
-		echo '<ul class="jp4wc-security-items">';
-		foreach ( $findings['items'] as $item ) {
-			if ( $shown >= self::MAX_RECORDS ) {
-				break;
-			}
-			printf(
-				'<li><a href="%1$s">%2$s</a> %3$s<ul>',
-				esc_url( self::tab_url() ),
-				esc_html( $item['name'] ),
-				esc_html( $item['version'] )
-			);
-			foreach ( $item['vulnerabilities'] as $vulnerability ) {
-				if ( $shown >= self::MAX_RECORDS ) {
-					break;
-				}
-				++$shown;
-				// The data license asks for a link to the record wherever it is shown.
-				printf(
-					'<li><a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>%3$s</li>',
-					esc_url( $vulnerability['reference'] ),
-					esc_html( $vulnerability['title'] ),
-					esc_html( self::record_details( $vulnerability ) )
-				);
-			}
-			echo '</ul></li>';
-		}
-		echo '</ul>';
-
-		if ( $count > $shown ) {
-			$more = $count - $shown;
-			echo '<p>' . esc_html(
-				sprintf(
-					/* translators: %d: number of vulnerabilities not listed */
-					_n( 'and %d more', 'and %d more', $more, 'woocommerce-for-japan' ),
-					$more
-				)
-			) . '</p>';
+	/**
+	 * Returns the severity a rating is shown as: the four the Security tab uses
+	 * (ratingSeverity() in security-labels.js), so both count the same.
+	 *
+	 * @since 3.2.1
+	 *
+	 * @param string $rating Rating of a record, '' without CVSS.
+	 * @return string critical, high, medium or low.
+	 */
+	public static function severity_key( $rating ) {
+		switch ( $rating ) {
+			case 'Critical':
+				return 'critical';
+			case 'High':
+				return 'high';
+			case 'Low':
+			case 'None':
+				return 'low';
+			default:
+				return 'medium';
 		}
 	}
 
 	/**
-	 * Returns the severity and fixed versions of a record, as text after its title.
+	 * Counts the records of the affected copies by severity.
 	 *
-	 * @param array $vulnerability Normalized record.
-	 * @return string
+	 * @since 3.2.1
+	 *
+	 * @param array $items Affected copies.
+	 * @return array<string, int> Severity => number of records, most severe first.
 	 */
-	private static function record_details( array $vulnerability ) {
-		$details = array();
-
-		$labels = array(
-			'Critical' => _x( 'Critical', 'vulnerability severity', 'woocommerce-for-japan' ),
-			'High'     => _x( 'High', 'vulnerability severity', 'woocommerce-for-japan' ),
-			'Medium'   => _x( 'Medium', 'vulnerability severity', 'woocommerce-for-japan' ),
-			'Low'      => _x( 'Low', 'vulnerability severity', 'woocommerce-for-japan' ),
-			'None'     => _x( 'None', 'vulnerability severity', 'woocommerce-for-japan' ),
+	public static function severity_counts( array $items ) {
+		$counts = array(
+			'critical' => 0,
+			'high'     => 0,
+			'medium'   => 0,
+			'low'      => 0,
 		);
-		if ( isset( $labels[ $vulnerability['rating'] ] ) ) {
-			/* translators: %s: severity of a vulnerability, e.g. High */
-			$details[] = sprintf( __( 'Severity: %s', 'woocommerce-for-japan' ), $labels[ $vulnerability['rating'] ] );
+		foreach ( $items as $item ) {
+			foreach ( $item['vulnerabilities'] as $vulnerability ) {
+				++$counts[ self::severity_key( $vulnerability['rating'] ) ];
+			}
 		}
+		return $counts;
+	}
 
-		if ( ! $vulnerability['patched'] ) {
-			$details[] = __( 'No fixed version yet', 'woocommerce-for-japan' );
-		} elseif ( array() !== $vulnerability['patched_versions'] ) {
-			/* translators: %s: comma-separated versions that fix the vulnerability */
-			$details[] = sprintf( __( 'Fixed in %s', 'woocommerce-for-japan' ), implode( ', ', $vulnerability['patched_versions'] ) );
+	/**
+	 * Returns the names of the severities.
+	 *
+	 * @since 3.2.1
+	 *
+	 * @return array<string, string> Severity => name.
+	 */
+	private static function severity_labels() {
+		return array(
+			'critical' => _x( 'Critical', 'vulnerability severity', 'woocommerce-for-japan' ),
+			'high'     => _x( 'High', 'vulnerability severity', 'woocommerce-for-japan' ),
+			'medium'   => _x( 'Medium', 'vulnerability severity', 'woocommerce-for-japan' ),
+			'low'      => _x( 'Low', 'vulnerability severity', 'woocommerce-for-japan' ),
+		);
+	}
+
+	/**
+	 * Prints a severity badge.
+	 *
+	 * @since 3.2.1
+	 *
+	 * @param string $severity critical, high, medium or low.
+	 * @param string $text     Text of the badge.
+	 */
+	private static function render_badge( $severity, $text ) {
+		printf( '<span class="jp4wc-sn-sev is-%1$s">%2$s</span>', esc_attr( $severity ), esc_html( $text ) );
+	}
+
+	/**
+	 * Prints one closed row for each kind of software that is affected. A row
+	 * opens to the affected copies and their records.
+	 *
+	 * @since 3.2.1
+	 *
+	 * @param array $items Affected copies, most severe first.
+	 */
+	private static function render_types( array $items ) {
+		$types  = array(
+			'core'   => _x( 'WordPress core', 'security notice', 'woocommerce-for-japan' ),
+			'plugin' => _x( 'Plugins', 'security notice', 'woocommerce-for-japan' ),
+			'theme'  => _x( 'Themes', 'security notice', 'woocommerce-for-japan' ),
+		);
+		$labels = self::severity_labels();
+		$no_fix = __( 'No fix', 'woocommerce-for-japan' );
+
+		echo '<div class="jp4wc-sn-types">';
+		foreach ( $types as $type => $name ) {
+			$copies = array();
+			foreach ( $items as $item ) {
+				if ( $type === $item['type'] ) {
+					$copies[] = $item;
+				}
+			}
+			if ( array() === $copies ) {
+				continue;
+			}
+
+			$counts  = self::severity_counts( $copies );
+			$count   = array_sum( $counts );
+			$worst   = 'low';
+			$unfixed = 0;
+			foreach ( $counts as $severity => $number ) {
+				if ( $number > 0 ) {
+					$worst = $severity;
+					break;
+				}
+			}
+			foreach ( $copies as $copy ) {
+				if ( in_array( false, wp_list_pluck( $copy['vulnerabilities'], 'patched' ), true ) ) {
+					++$unfixed;
+				}
+			}
+
+			$single = 'core' === $type && 1 === count( $copies );
+			$meta   = array(
+				$single
+					? esc_html( $copies[0]['version'] )
+					/* translators: %d: number of plugins or themes */
+					: esc_html( sprintf( _n( '%d item', '%d items', count( $copies ), 'woocommerce-for-japan' ), count( $copies ) ) ),
+				/* translators: %d: number of vulnerabilities */
+				esc_html( sprintf( _n( '%d vulnerability', '%d vulnerabilities', $count, 'woocommerce-for-japan' ), $count ) ),
+			);
+			if ( $unfixed > 0 ) {
+				$meta[] = '<span class="jp4wc-sn-nofix">' . esc_html(
+					$single
+						? $no_fix
+						/* translators: %d: number of plugins or themes with a vulnerability that has no fixed version */
+						: sprintf( __( 'No fix: %d', 'woocommerce-for-japan' ), $unfixed )
+				) . '</span>';
+			}
+
+			printf( '<details class="jp4wc-sn-type%s"><summary>', esc_attr( 'critical' === $worst ? ' is-critical' : '' ) );
+			self::render_badge( $worst, $labels[ $worst ] );
+			echo '<strong>' . esc_html( $name ) . '</strong><span class="jp4wc-sn-meta">' . implode( ' &middot; ', $meta ) . '</span></summary><div class="jp4wc-sn-body">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part is escaped where $meta is built.
+
+			$shown = 0;
+			foreach ( $copies as $copy ) {
+				if ( $shown >= self::MAX_RECORDS ) {
+					break;
+				}
+				echo '<h4>' . esc_html( $copy['name'] . ' ' . $copy['version'] ) . '</h4><ul class="jp4wc-sn-records">';
+				foreach ( $copy['vulnerabilities'] as $vulnerability ) {
+					if ( $shown >= self::MAX_RECORDS ) {
+						break;
+					}
+					++$shown;
+					$severity = self::severity_key( $vulnerability['rating'] );
+					echo '<li>';
+					self::render_badge( $severity, $labels[ $severity ] );
+					// The data license asks for a link to the record wherever it is shown.
+					printf(
+						'<span><a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>%3$s</span></li>',
+						esc_url( $vulnerability['reference'] ),
+						esc_html( $vulnerability['title'] ),
+						$vulnerability['patched'] ? '' : ' <span class="jp4wc-sn-nofix">' . esc_html( $no_fix ) . '</span>'
+					);
+				}
+				echo '</ul>';
+			}
+			if ( $count > $shown ) {
+				$more = $count - $shown;
+				echo '<p>' . esc_html(
+					sprintf(
+						/* translators: %d: number of vulnerabilities not listed */
+						_n( 'and %d more', 'and %d more', $more, 'woocommerce-for-japan' ),
+						$more
+					)
+				) . '</p>';
+			}
+			echo '</div></details>';
 		}
-
-		return array() === $details ? '' : ' (' . implode( ' / ', $details ) . ')';
+		echo '</div>';
 	}
 
 	/**
@@ -325,17 +479,6 @@ JS;
 				'tab'  => 'security',
 			),
 			admin_url( 'admin.php' )
-		);
-	}
-
-	/**
-	 * Prints the link to the Security tab.
-	 */
-	private static function render_tab_link() {
-		printf(
-			'<p><a href="%1$s">%2$s</a></p>',
-			esc_url( self::tab_url() ),
-			esc_html__( 'Open the Security tab', 'woocommerce-for-japan' )
 		);
 	}
 

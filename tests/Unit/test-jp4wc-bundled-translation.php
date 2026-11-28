@@ -146,9 +146,9 @@ class JP4WC_Bundled_Translation_Test extends WP_UnitTestCase {
 					'escaped'      => esc_html__( 'License', 'woocommerce-for-japan' ),
 					'context'      => _x( 'High', 'vulnerability severity', 'woocommerce-for-japan' ),
 					/* translators: %d: number of vulnerabilities */
-					'one'          => _n( '%d known vulnerability was found in the software installed on this site.', '%d known vulnerabilities were found in the software installed on this site.', 1, 'woocommerce-for-japan' ),
+					'one'          => _n( '%d known vulnerability found', '%d known vulnerabilities found', 1, 'woocommerce-for-japan' ),
 					/* translators: %d: number of vulnerabilities */
-					'plural'       => _n( '%d known vulnerability was found in the software installed on this site.', '%d known vulnerabilities were found in the software installed on this site.', $count, 'woocommerce-for-japan' ),
+					'plural'       => _n( '%d known vulnerability found', '%d known vulnerabilities found', $count, 'woocommerce-for-japan' ),
 					'missing'      => __( 'A string with no translation anywhere', 'woocommerce-for-japan' ),
 				);
 			},
@@ -163,8 +163,8 @@ class JP4WC_Bundled_Translation_Test extends WP_UnitTestCase {
 
 		$this->assertSame( 'ライセンス', $strings['escaped'] );
 		$this->assertSame( '高', $strings['context'] );
-		$this->assertSame( 'このサイトにインストールされているソフトウェアに、既知の脆弱性が %d 件見つかりました。', $strings['one'] );
-		$this->assertSame( 'このサイトにインストールされているソフトウェアに、既知の脆弱性が %d 件見つかりました。', $strings['plural'] );
+		$this->assertSame( '既知の脆弱性が %d 件見つかりました', $strings['one'] );
+		$this->assertSame( '既知の脆弱性が %d 件見つかりました', $strings['plural'] );
 		$this->assertSame( 'A string with no translation anywhere', $strings['missing'] );
 		$this->assert_filters_removed();
 	}
@@ -242,7 +242,7 @@ class JP4WC_Bundled_Translation_Test extends WP_UnitTestCase {
 				'name'            => 'Sample Plugin',
 				'version'         => '1.2.3',
 				'file'            => 'sample-plugin/sample-plugin.php',
-				'vulnerabilities' => array( $record( '1', 'High' ), $record( '2', 'Medium' ) ),
+				'vulnerabilities' => array( $record( '1', 'Critical' ), $record( '2', 'Medium' ) ),
 			),
 		);
 		update_option(
@@ -272,9 +272,10 @@ class JP4WC_Bundled_Translation_Test extends WP_UnitTestCase {
 		$html = ob_get_clean();
 
 		$this->assertStringContainsString( 'Japanized for WooCommerce セキュリティチェック', $html );
-		$this->assertStringContainsString( '既知の脆弱性が 2 件見つかりました。', $html );
-		$this->assertStringContainsString( '(深刻度: 高 / 修正版: 1.2.4)', $html );
-		$this->assertStringContainsString( '(深刻度: 中 / 修正版: 1.2.4)', $html );
+		$this->assertStringContainsString( '既知の脆弱性が 2 件見つかりました', $html );
+		$this->assertStringContainsString( '<span class="jp4wc-sn-sev is-critical">緊急 1</span><span class="jp4wc-sn-sev is-medium">中 1</span>', $html );
+		$this->assertStringContainsString( '</svg>すぐ対応検討</span>', $html );
+		$this->assertStringContainsString( '<strong>プラグイン</strong><span class="jp4wc-sn-meta">1 個 &middot; 2 件</span>', $html );
 		$this->assertStringContainsString( '>' . esc_html( self::PACK_TRANSLATION ) . '</a>', $html, 'The language pack wins where it has a translation.' );
 		$this->assertStringContainsString( '>ライセンス</a>', $html );
 		$this->assert_filters_removed();
