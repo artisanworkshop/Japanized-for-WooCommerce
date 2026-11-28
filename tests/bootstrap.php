@@ -135,3 +135,47 @@ tests_add_filter( 'plugins_loaded', '_record_jp4wc_plugins_loaded_state', PHP_IN
 
 // Start up the WP testing environment.
 require "{$_tests_dir}/includes/bootstrap.php";
+
+/**
+ * Dispatch a REST request, dropping one known PHP 8.5 deprecation notice
+ * raised inside WooCommerce 11.3.1.
+ *
+ * WooCommerce 11.3.1 checks the session in every Store API checkout with
+ * SessionConcurrencyGuard::has_changed(), which calls
+ * SplObjectStorage::contains(), deprecated in PHP 8.5. phpunit.xml turns
+ * deprecations into exceptions, so the checkout answered 500 in the tests,
+ * while a store only gets the notice (#342). Only that notice is dropped (not
+ * passed to PHPUnit), and only while the request runs: E_DEPRECATED about
+ * SplObjectStorage::contains() raised in SessionConcurrencyGuard.php. Every
+ * other error goes to PHPUnit's handler as before, so a deprecation that this
+ * plugin causes, in its own code or inside WooCommerce, still fails the test.
+ * WooCommerce's trunk already calls offsetExists() there; drop this helper
+ * once the latest WooCommerce no longer calls contains().
+ *
+ * PHPUnit registers its handler before each test, so this one has to be set
+ * inside the test, on top of it.
+ *
+ * @param WP_REST_Request $request Request.
+ * @return WP_REST_Response
+ */
+function jp4wc_tests_dispatch_rest_request( WP_REST_Request $request ) {
+	$previous = null;
+	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Test code: filters what PHPUnit's handler receives.
+	$previous = set_error_handler(
+		static function ( $errno, $errstr, $errfile = '', $errline = 0 ) use ( &$previous ) {
+			if (
+				E_DEPRECATED === $errno
+				&& false !== strpos( $errstr, 'SplObjectStorage::contains()' )
+				&& '/src/StoreApi/Utilities/SessionConcurrencyGuard.php' === substr( wp_normalize_path( $errfile ), -strlen( '/src/StoreApi/Utilities/SessionConcurrencyGuard.php' ) )
+			) {
+				return true;
+			}
+			return null === $previous ? false : (bool) call_user_func( $previous, $errno, $errstr, $errfile, $errline );
+		}
+	);
+	try {
+		return rest_get_server()->dispatch( $request );
+	} finally {
+		restore_error_handler();
+	}
+}

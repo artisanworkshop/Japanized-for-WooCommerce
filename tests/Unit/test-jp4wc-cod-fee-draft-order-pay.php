@@ -9,6 +9,11 @@
  * be completed as a cash-on-delivery order without the surcharge the gateway
  * carries. Both ways are closed for COD/COD2; everything else stays as it was.
  *
+ * Since WooCommerce 11.3.1 WooCommerce itself refuses to pay a draft on both
+ * ways, before this plugin's check runs (#342). The check stays for older
+ * WooCommerce; it is also called directly below, so it is tested on every
+ * WooCommerce version.
+ *
  * @package Japanized_For_WooCommerce
  */
 
@@ -114,7 +119,7 @@ class JP4WC_COD_Fee_Draft_Order_Pay_Test extends WP_UnitTestCase {
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( wp_json_encode( $body ) );
 
-		$response = rest_get_server()->dispatch( $request );
+		$response = jp4wc_tests_dispatch_rest_request( $request );
 		$data     = json_decode( wp_json_encode( $response->get_data() ), true );
 
 		return array(
@@ -210,6 +215,38 @@ class JP4WC_COD_Fee_Draft_Order_Pay_Test extends WP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * Whether WooCommerce refuses to pay a draft order itself.
+	 *
+	 * WooCommerce 11.3.1 answers 400 invalid_order_update_status for a
+	 * checkout-draft in CheckoutOrder::pay_for_order() (and refuses it on the
+	 * classic order-pay page), before this plugin's check on
+	 * woocommerce_store_api_checkout_update_order_from_request runs. 11.3.0 and
+	 * the older versions the CI pins do not.
+	 *
+	 * @return bool
+	 */
+	private function woocommerce_refuses_draft_payment() {
+		return version_compare( WC_VERSION, '11.3.1', '>=' );
+	}
+
+	/**
+	 * Assert that paying a draft order was refused and left the draft as it was.
+	 *
+	 * @param WC_Order                                       $order    The draft.
+	 * @param array{status: int, data: array<string, mixed>} $response Answer of the pay-for-order route.
+	 */
+	private function assert_draft_payment_refused( WC_Order $order, array $response ) {
+		if ( $this->woocommerce_refuses_draft_payment() ) {
+			$this->assertSame( 400, $response['status'], wp_json_encode( $response['data'] ) );
+			$this->assertSame( 'invalid_order_update_status', $response['data']['code'] );
+		} else {
+			$this->assertSame( 409, $response['status'], wp_json_encode( $response['data'] ) );
+			$this->assertSame( 'jp4wc_cod_draft_order_payment', $response['data']['code'] );
+		}
+		$this->assertSame( 'checkout-draft', wc_get_order( $order->get_id() )->get_status(), 'The draft must be left as it was.' );
+	}
+
 	// ---------------------------------------------------------------------
 	// Store API pay-for-order route.
 	// ---------------------------------------------------------------------
@@ -225,9 +262,7 @@ class JP4WC_COD_Fee_Draft_Order_Pay_Test extends WP_UnitTestCase {
 
 		$response = $this->pay_for_order( $order, $gateway_id, $route_prefix );
 
-		$this->assertSame( 409, $response['status'], wp_json_encode( $response['data'] ) );
-		$this->assertSame( 'jp4wc_cod_draft_order_payment', $response['data']['code'] );
-		$this->assertSame( 'checkout-draft', wc_get_order( $order->get_id() )->get_status(), 'The draft must be left as it was.' );
+		$this->assert_draft_payment_refused( $order, $response );
 	}
 
 	/**
@@ -245,11 +280,19 @@ class JP4WC_COD_Fee_Draft_Order_Pay_Test extends WP_UnitTestCase {
 		return $cases;
 	}
 
+	/**
+	 * This plugin refuses only the fee gateways. Since WooCommerce 11.3.1,
+	 * WooCommerce refuses a draft for every payment method.
+	 */
 	public function test_draft_order_can_still_be_paid_with_another_method() {
 		$order = $this->create_draft_order();
 
 		$response = $this->pay_for_order( $order, 'bacs' );
 
+		if ( $this->woocommerce_refuses_draft_payment() ) {
+			$this->assert_draft_payment_refused( $order, $response );
+			return;
+		}
 		$this->assertSame( 200, $response['status'], wp_json_encode( $response['data'] ) );
 		$this->assertSame( 'bacs', wc_get_order( $order->get_id() )->get_payment_method() );
 	}
@@ -264,8 +307,92 @@ class JP4WC_COD_Fee_Draft_Order_Pay_Test extends WP_UnitTestCase {
 
 		$response = $this->pay_for_order( $order, 'cod' );
 
-		$this->assertSame( 409, $response['status'], wp_json_encode( $response['data'] ) );
-		$this->assertSame( 'jp4wc_cod_draft_order_payment', $response['data']['code'] );
+		$this->assert_draft_payment_refused( $order, $response );
+	}
+
+	// ---------------------------------------------------------------------
+	// This plugin's check, called directly (WooCommerce 11.3.1 refuses a draft
+	// before the check runs, so the routes above no longer reach it there).
+	// ---------------------------------------------------------------------
+
+	/**
+	 * An order with the given status and payment method.
+	 *
+	 * @param string $status         Order status.
+	 * @param string $payment_method Payment method.
+	 * @return WC_Order
+	 */
+	private function order_with( $status, $payment_method ) {
+		$order = wc_create_order();
+		$order->set_status( $status );
+		$order->set_payment_method( $payment_method );
+		$order->save();
+		return $order;
+	}
+
+	/**
+	 * Run the check for a POST to the given route.
+	 *
+	 * @param WC_Order $order Order being paid.
+	 * @param string   $route REST route.
+	 * @return \Automattic\WooCommerce\StoreApi\Exceptions\RouteException|null What the check threw.
+	 */
+	private function run_draft_check( WC_Order $order, $route ) {
+		try {
+			JP4WC_COD_Fee_Handler::jp4wc_reject_cod_payment_of_draft_order( $order, new WP_REST_Request( 'POST', $route ) );
+		} catch ( \Automattic\WooCommerce\StoreApi\Exceptions\RouteException $exception ) {
+			return $exception;
+		}
+		return null;
+	}
+
+	/**
+	 * The check refuses a draft paid with COD/COD2 on every pay-for-order route.
+	 *
+	 * @dataProvider fee_gateways_and_pay_for_order_routes
+	 *
+	 * @param string $gateway_id   Gateway that carries a fee.
+	 * @param string $route_prefix Checkout route prefix.
+	 */
+	public function test_check_refuses_a_draft_paid_with_a_fee_gateway_outside_the_checkout( $gateway_id, $route_prefix ) {
+		// Calling the check does not prove it is hooked, and on WooCommerce 11.3.1 no route reaches it.
+		$this->assertSame( 10, has_action( 'woocommerce_store_api_checkout_update_order_from_request', array( 'JP4WC_COD_Fee_Handler', 'jp4wc_reject_cod_payment_of_draft_order' ) ) );
+		$order = $this->order_with( 'checkout-draft', $gateway_id );
+
+		$exception = $this->run_draft_check( $order, $route_prefix . '/' . $order->get_id() );
+
+		$this->assertNotNull( $exception );
+		$this->assertSame( 'jp4wc_cod_draft_order_payment', $exception->getErrorCode() );
+		$this->assertSame( 409, $exception->getCode() );
+	}
+
+	/**
+	 * Cases the check leaves alone.
+	 *
+	 * @return array<string, array{string, string, string}>
+	 */
+	public function draft_check_passes() {
+		return array(
+			'draft, another method'      => array( 'checkout-draft', 'bacs', '/wc/store/v1/checkout/%d' ),
+			'draft, from the checkout'   => array( 'checkout-draft', 'cod', '/wc/store/v1/checkout' ),
+			'pending, pay-for-order'     => array( 'pending', 'cod', '/wc/store/v1/checkout/%d' ),
+			'pending, cod2, unversioned' => array( 'pending', 'cod2', '/wc/store/checkout/%d' ),
+		);
+	}
+
+	/**
+	 * The check lets other payment methods, the checkout route and pending orders through.
+	 *
+	 * @dataProvider draft_check_passes
+	 *
+	 * @param string $status         Order status.
+	 * @param string $payment_method Payment method.
+	 * @param string $route          REST route, with %d for the order ID.
+	 */
+	public function test_check_leaves_other_payments_alone( $status, $payment_method, $route ) {
+		$order = $this->order_with( $status, $payment_method );
+
+		$this->assertNull( $this->run_draft_check( $order, sprintf( $route, $order->get_id() ) ) );
 	}
 
 	/**

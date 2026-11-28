@@ -170,7 +170,7 @@ Yes, Japanized for WooCommerce is completely free and open source under the GPLv
 
 == Changelog ==
 
-= 3.2.0 - 2026-11-19 =
+= 3.2.0 - 2026-11-28 =
 * **Fixed** - On a staging site made from a copy of the production database with a search-replace tool (`wp search-replace`, WP Migrate, Duplicator or a host's staging tool), "Delete check data" on the Security tab and deleting the plugin deleted the production site's free security check data on wc.artws.info, because the copy took over the production site's token. The deletion request now sends the current site address with the token, and wc.artws.info refuses a token that was issued to another site; the copy then deletes only the data kept on it and says so. A production site moved to a new address with a search-replace tool also deletes only the data kept on it, and its registration for the old address is deleted after the 180-day retention (#329)
 
 = 3.1.1 - 2026-11-17 =
