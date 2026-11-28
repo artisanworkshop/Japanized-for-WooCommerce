@@ -5,7 +5,7 @@ Tags: woocommerce, ecommerce, e-commerce, Japanese
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 3.2.0
+Stable tag: 3.2.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -169,6 +169,9 @@ For support, please visit the [plugin support forum](https://wordpress.org/suppo
 Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license.
 
 == Changelog ==
+
+= 3.2.1 - 2026-11-28 =
+* **Changed** - The security check's admin notice is now short and shows how severe the findings are at a glance: one line with the number of known vulnerabilities, a badge for each severity and a button to the Security tab, then one closed row each for WordPress, plugins and themes with the highest severity, the number of affected items and how many have no fix yet. Opening a row lists the affected versions and links to each vulnerability record. When a Critical vulnerability is found, the notice says "Act now" and the row with it is highlighted. A notice closed before the update stays closed until the findings change (#340)
 
 = 3.2.0 - 2026-11-28 =
 * **Fixed** - On a staging site made from a copy of the production database with a search-replace tool (`wp search-replace`, WP Migrate, Duplicator or a host's staging tool), "Delete check data" on the Security tab and deleting the plugin deleted the production site's free security check data on wc.artws.info, because the copy took over the production site's token. The deletion request now sends the current site address with the token, and wc.artws.info refuses a token that was issued to another site; the copy then deletes only the data kept on it and says so. A production site moved to a new address with a search-replace tool also deletes only the data kept on it, and its registration for the old address is deleted after the 180-day retention (#329)
