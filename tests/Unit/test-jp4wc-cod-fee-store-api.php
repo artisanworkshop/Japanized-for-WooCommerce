@@ -132,7 +132,7 @@ class JP4WC_COD_Fee_Store_API_Test extends WP_UnitTestCase {
 			$request->set_query_params( $query );
 		}
 
-		$response = rest_get_server()->dispatch( $request );
+		$response = jp4wc_tests_dispatch_rest_request( $request );
 		$data     = json_decode( wp_json_encode( $response->get_data() ), true );
 
 		return array(
