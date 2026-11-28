@@ -144,12 +144,12 @@ msgstr ""
 "再チェックを WP-Cron に予約できませんでした。しばらくしてからもう一度お試しく"
 "ださい。"
 
-#: includes/admin/class-jp4wc-security-notice.php:194
+#: includes/admin/class-jp4wc-security-notice.php:232
 msgid "Japanized for WooCommerce security check"
 msgstr "Japanized for WooCommerce セキュリティチェック"
 
 #. translators: %s: host name of the vulnerability feed, e.g. wc.artws.info
-#: includes/admin/class-jp4wc-security-notice.php:200
+#: includes/admin/class-jp4wc-security-notice.php:237
 #, php-format
 msgid ""
 "The vulnerability data could not be downloaded, so the installed plugins, "
@@ -160,7 +160,7 @@ msgstr ""
 "WordPress を照合できていません。このサーバーから %s に接続できるか確かめる"
 "か、セキュリティタブで「セキュリティチェック」をオフにしてください。"
 
-#: includes/admin/class-jp4wc-security-notice.php:212
+#: includes/admin/class-jp4wc-security-notice.php:286
 #: assets/js/build/admin/settings.js:13
 msgid ""
 "The vulnerability data has not been updated for a while, so vulnerabilities "
@@ -169,18 +169,10 @@ msgstr ""
 "脆弱性データがしばらく更新されていないため、それ以降に公開された脆弱性は照合"
 "されていません。"
 
-#. translators: %d: number of vulnerabilities
-#: includes/admin/class-jp4wc-security-notice.php:231
-#, php-format
-msgid ""
-"%d known vulnerability was found in the software installed on this site."
-msgid_plural ""
-"%d known vulnerabilities were found in the software installed on this site."
-msgstr[0] ""
-"このサイトにインストールされているソフトウェアに、既知の脆弱性が %d 件見つか"
-"りました。"
+#: includes/admin/class-jp4wc-security-notice.php:230
+msgid "Act now"
+msgstr "すぐ対応検討"
 
-#: includes/admin/class-jp4wc-security-notice.php:240
 #: assets/js/build/admin/settings.js:1
 msgid ""
 "Update the affected plugins, themes or WordPress to a fixed version, or "
@@ -189,66 +181,91 @@ msgstr ""
 "該当するプラグイン・テーマ・WordPress を修正済みのバージョンに更新するか、修"
 "正版の無いものは削除してください。"
 
+#. translators: %d: number of vulnerabilities
+#: includes/admin/class-jp4wc-security-notice.php:248
+#, php-format
+msgid "%d known vulnerability found"
+msgid_plural "%d known vulnerabilities found"
+msgstr[0] "既知の脆弱性が %d 件見つかりました"
+
 #. translators: %d: number of vulnerabilities not listed
-#: includes/admin/class-jp4wc-security-notice.php:277
+#: includes/admin/class-jp4wc-security-notice.php:459
 #, php-format
 msgid "and %d more"
 msgid_plural "and %d more"
 msgstr[0] "ほか %d 件"
 
-#: includes/admin/class-jp4wc-security-notice.php:294
+#: includes/admin/class-jp4wc-security-notice.php:344
 #: assets/js/build/admin/settings.js:1
 msgctxt "vulnerability severity"
 msgid "Critical"
 msgstr "緊急"
 
-#: includes/admin/class-jp4wc-security-notice.php:295
+#: includes/admin/class-jp4wc-security-notice.php:345
 #: assets/js/build/admin/settings.js:1
 msgctxt "vulnerability severity"
 msgid "High"
 msgstr "高"
 
-#: includes/admin/class-jp4wc-security-notice.php:296
+#: includes/admin/class-jp4wc-security-notice.php:346
 #: assets/js/build/admin/settings.js:1
 msgctxt "vulnerability severity"
 msgid "Medium"
 msgstr "中"
 
-#: includes/admin/class-jp4wc-security-notice.php:297
+#: includes/admin/class-jp4wc-security-notice.php:347
 #: assets/js/build/admin/settings.js:1
 msgctxt "vulnerability severity"
 msgid "Low"
 msgstr "低"
 
-#: includes/admin/class-jp4wc-security-notice.php:298
-msgctxt "vulnerability severity"
-msgid "None"
-msgstr "なし"
-
-#. translators: %s: severity of a vulnerability, e.g. High
-#: includes/admin/class-jp4wc-security-notice.php:302
-#, php-format
-msgid "Severity: %s"
-msgstr "深刻度: %s"
-
-#: includes/admin/class-jp4wc-security-notice.php:306
-msgid "No fixed version yet"
-msgstr "修正版はまだありません"
-
-#. translators: %s: comma-separated versions that fix the vulnerability
-#: includes/admin/class-jp4wc-security-notice.php:309
-#, php-format
-msgid "Fixed in %s"
-msgstr "修正版: %s"
-
-#: includes/admin/class-jp4wc-security-notice.php:338
+#: includes/admin/class-jp4wc-security-notice.php:263
 msgid "Open the Security tab"
 msgstr "セキュリティタブを開く"
 
-#: includes/admin/class-jp4wc-security-notice.php:359
+#: includes/admin/class-jp4wc-security-notice.php:502
 #: assets/js/build/admin/settings.js:13
 msgid "License"
 msgstr "ライセンス"
+
+#: includes/admin/class-jp4wc-security-notice.php:373
+msgctxt "security notice"
+msgid "WordPress core"
+msgstr "WordPress 本体"
+
+#: includes/admin/class-jp4wc-security-notice.php:374
+msgctxt "security notice"
+msgid "Plugins"
+msgstr "プラグイン"
+
+#: includes/admin/class-jp4wc-security-notice.php:375
+msgctxt "security notice"
+msgid "Themes"
+msgstr "テーマ"
+
+#: includes/admin/class-jp4wc-security-notice.php:378
+msgid "No fix"
+msgstr "修正版なし"
+
+#. translators: %d: number of plugins or themes
+#: includes/admin/class-jp4wc-security-notice.php:413
+#, php-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "%d 個"
+
+#. translators: %d: number of vulnerabilities
+#: includes/admin/class-jp4wc-security-notice.php:415
+#, php-format
+msgid "%d vulnerability"
+msgid_plural "%d vulnerabilities"
+msgstr[0] "%d 件"
+
+#. translators: %d: number of plugins or themes with a vulnerability that has no fixed version
+#: includes/admin/class-jp4wc-security-notice.php:422
+#, php-format
+msgid "No fix: %d"
+msgstr "修正版なし %d 個"
 
 #: includes/admin/class-jp4wc-settings-api.php:77
 msgid "Sorry, you are not allowed to view settings."

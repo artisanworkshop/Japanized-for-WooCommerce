@@ -126,94 +126,117 @@ msgstr[1] ""
 msgid "The re-check could not be scheduled in WP-Cron. Try again later."
 msgstr ""
 
-#: includes/admin/class-jp4wc-security-notice.php:194
+#: includes/admin/class-jp4wc-security-notice.php:232
 msgid "Japanized for WooCommerce security check"
 msgstr ""
 
 #. translators: %s: host name of the vulnerability feed, e.g. wc.artws.info
-#: includes/admin/class-jp4wc-security-notice.php:200
+#: includes/admin/class-jp4wc-security-notice.php:237
 #, php-format
 msgid "The vulnerability data could not be downloaded, so the installed plugins, themes and WordPress are not being checked. Make sure this server can connect to %s, or turn off \"Security check\" on the Security tab."
 msgstr ""
 
-#: includes/admin/class-jp4wc-security-notice.php:212
+#: includes/admin/class-jp4wc-security-notice.php:286
 #: assets/js/build/admin/settings.js:13
 msgid "The vulnerability data has not been updated for a while, so vulnerabilities disclosed since then are not checked."
 msgstr ""
 
-#. translators: %d: number of vulnerabilities
-#: includes/admin/class-jp4wc-security-notice.php:231
-#, php-format
-msgid "%d known vulnerability was found in the software installed on this site."
-msgid_plural "%d known vulnerabilities were found in the software installed on this site."
-msgstr[0] ""
-msgstr[1] ""
+#: includes/admin/class-jp4wc-security-notice.php:230
+msgid "Act now"
+msgstr ""
 
-#: includes/admin/class-jp4wc-security-notice.php:240
 #: assets/js/build/admin/settings.js:1
 msgid "Update the affected plugins, themes or WordPress to a fixed version, or remove the ones that have no fix."
 msgstr ""
 
+#. translators: %d: number of vulnerabilities
+#: includes/admin/class-jp4wc-security-notice.php:248
+#, php-format
+msgid "%d known vulnerability found"
+msgid_plural "%d known vulnerabilities found"
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %d: number of vulnerabilities not listed
-#: includes/admin/class-jp4wc-security-notice.php:277
+#: includes/admin/class-jp4wc-security-notice.php:459
 #, php-format
 msgid "and %d more"
 msgid_plural "and %d more"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/admin/class-jp4wc-security-notice.php:294
+#: includes/admin/class-jp4wc-security-notice.php:344
 #: assets/js/build/admin/settings.js:1
 msgctxt "vulnerability severity"
 msgid "Critical"
 msgstr ""
 
-#: includes/admin/class-jp4wc-security-notice.php:295
+#: includes/admin/class-jp4wc-security-notice.php:345
 #: assets/js/build/admin/settings.js:1
 msgctxt "vulnerability severity"
 msgid "High"
 msgstr ""
 
-#: includes/admin/class-jp4wc-security-notice.php:296
+#: includes/admin/class-jp4wc-security-notice.php:346
 #: assets/js/build/admin/settings.js:1
 msgctxt "vulnerability severity"
 msgid "Medium"
 msgstr ""
 
-#: includes/admin/class-jp4wc-security-notice.php:297
+#: includes/admin/class-jp4wc-security-notice.php:347
 #: assets/js/build/admin/settings.js:1
 msgctxt "vulnerability severity"
 msgid "Low"
 msgstr ""
 
-#: includes/admin/class-jp4wc-security-notice.php:298
-msgctxt "vulnerability severity"
-msgid "None"
-msgstr ""
-
-#. translators: %s: severity of a vulnerability, e.g. High
-#: includes/admin/class-jp4wc-security-notice.php:302
-#, php-format
-msgid "Severity: %s"
-msgstr ""
-
-#: includes/admin/class-jp4wc-security-notice.php:306
-msgid "No fixed version yet"
-msgstr ""
-
-#. translators: %s: comma-separated versions that fix the vulnerability
-#: includes/admin/class-jp4wc-security-notice.php:309
-#, php-format
-msgid "Fixed in %s"
-msgstr ""
-
-#: includes/admin/class-jp4wc-security-notice.php:338
+#: includes/admin/class-jp4wc-security-notice.php:263
 msgid "Open the Security tab"
 msgstr ""
 
-#: includes/admin/class-jp4wc-security-notice.php:359
+#: includes/admin/class-jp4wc-security-notice.php:502
 #: assets/js/build/admin/settings.js:13
 msgid "License"
+msgstr ""
+
+#: includes/admin/class-jp4wc-security-notice.php:373
+msgctxt "security notice"
+msgid "WordPress core"
+msgstr ""
+
+#: includes/admin/class-jp4wc-security-notice.php:374
+msgctxt "security notice"
+msgid "Plugins"
+msgstr ""
+
+#: includes/admin/class-jp4wc-security-notice.php:375
+msgctxt "security notice"
+msgid "Themes"
+msgstr ""
+
+#: includes/admin/class-jp4wc-security-notice.php:378
+msgid "No fix"
+msgstr ""
+
+#. translators: %d: number of plugins or themes
+#: includes/admin/class-jp4wc-security-notice.php:413
+#, php-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of vulnerabilities
+#: includes/admin/class-jp4wc-security-notice.php:415
+#, php-format
+msgid "%d vulnerability"
+msgid_plural "%d vulnerabilities"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of plugins or themes with a vulnerability that has no fixed version
+#: includes/admin/class-jp4wc-security-notice.php:422
+#, php-format
+msgid "No fix: %d"
 msgstr ""
 
 #: includes/admin/class-jp4wc-settings-api.php:77
