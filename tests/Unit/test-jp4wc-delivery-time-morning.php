@@ -380,7 +380,7 @@ class JP4WC_Delivery_Time_Morning_Test extends WP_UnitTestCase {
 			)
 		);
 
-		return rest_get_server()->dispatch( $request );
+		return jp4wc_tests_dispatch_rest_request( $request );
 	}
 
 	public function test_block_checkout_accepts_morning_and_saves_it_to_the_order() {
