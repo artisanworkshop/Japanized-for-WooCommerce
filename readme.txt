@@ -170,7 +170,7 @@ Yes, Japanized for WooCommerce is completely free and open source under the GPLv
 
 == Changelog ==
 
-= 3.2.1 - 2026-11-28 =
+= 3.2.1 - 2026-11-29 =
 * **Changed** - The security check's admin notice is now short and shows how severe the findings are at a glance: one line with the number of known vulnerabilities, a badge for each severity and a button to the Security tab, then one closed row each for WordPress, plugins and themes with the highest severity, the number of affected items and how many have no fix yet. Opening a row lists the affected versions and links to each vulnerability record. When a Critical vulnerability is found, the notice says "Act now" and the row with it is highlighted. A notice closed before the update stays closed until the findings change (#340)
 
 = 3.2.0 - 2026-11-28 =
