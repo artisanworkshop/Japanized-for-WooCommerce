@@ -155,8 +155,9 @@ class JP4WC_Security_Notice {
 			. '.jp4wc-security-notice .jp4wc-sn-body{padding:0 0 10px 1.6em}'
 			. '.jp4wc-security-notice .jp4wc-sn-body h4{margin:8px 0 5px;font-size:13px}'
 			. '.jp4wc-security-notice .jp4wc-sn-records{margin:0;padding:0;list-style:none}'
-			. '.jp4wc-security-notice .jp4wc-sn-records li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px;align-items:baseline;margin:0 0 5px}'
-			. '.jp4wc-security-notice .jp4wc-sn-records .jp4wc-sn-sev{justify-self:start;min-width:3.4em}'
+			. '.jp4wc-security-notice .jp4wc-sn-records li{display:flex;gap:10px;align-items:baseline;margin:0 0 5px}'
+			. '.jp4wc-security-notice .jp4wc-sn-records .jp4wc-sn-sev{flex:0 0 auto;min-width:3.4em}'
+			. '.jp4wc-security-notice .jp4wc-sn-records li>span:last-child{min-width:0}'
 			. '.jp4wc-security-notice .jp4wc-security-credits details{margin:0 0 .5em}'
 			// The credits belong to the records, which show when a row is open. A browser without :has() always shows them.
 			. '@supports selector(:has(a)){.jp4wc-security-notice:not(:has(.jp4wc-sn-type[open])) .jp4wc-security-credits{display:none}}'
@@ -349,6 +350,42 @@ JS;
 	}
 
 	/**
+	 * Orders copies and their records by the severities the notice shows.
+	 *
+	 * The scanner orders by rating, where a record without CVSS comes after
+	 * None; the notice shows it as Medium, so it would come after Low records
+	 * and could fall past the MAX_RECORDS cut of its row. usort() is stable
+	 * (PHP 8), so the scanner's order stays within a severity.
+	 *
+	 * @since 3.2.1
+	 *
+	 * @param array $copies Affected copies of one kind.
+	 * @return array The copies, most severe first, each with its records most severe first.
+	 */
+	private static function sort_by_severity( array $copies ) {
+		$order = array_flip( array( 'critical', 'high', 'medium', 'low' ) );
+		$rank  = static function ( array $vulnerability ) use ( $order ) {
+			return $order[ self::severity_key( $vulnerability['rating'] ) ];
+		};
+		foreach ( $copies as &$copy ) {
+			usort(
+				$copy['vulnerabilities'],
+				static function ( $a, $b ) use ( $rank ) {
+					return $rank( $a ) <=> $rank( $b );
+				}
+			);
+		}
+		unset( $copy );
+		usort(
+			$copies,
+			static function ( $a, $b ) use ( $rank ) {
+				return $rank( $a['vulnerabilities'][0] ) <=> $rank( $b['vulnerabilities'][0] );
+			}
+		);
+		return $copies;
+	}
+
+	/**
 	 * Prints a severity badge.
 	 *
 	 * @since 3.2.1
@@ -388,6 +425,7 @@ JS;
 			if ( array() === $copies ) {
 				continue;
 			}
+			$copies = self::sort_by_severity( $copies );
 
 			$counts  = self::severity_counts( $copies );
 			$count   = array_sum( $counts );

@@ -249,6 +249,40 @@ class JP4WC_Security_Notice_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A row lists its records in the severities it shows: a record without CVSS
+	 * shows as Medium, so it comes before Low records and inside the cut (R1-1).
+	 */
+	public function test_unrated_records_come_before_low_ones() {
+		$low = array();
+		for ( $i = 1; $i <= JP4WC_Security_Notice::MAX_RECORDS; $i++ ) {
+			$low[] = self::record( (string) $i, 'Low' );
+		}
+		// The scanner's order: by rating, with no rating after None.
+		self::store_findings(
+			array(
+				self::item( 'plugin', 'low-plugin', $low ),
+				self::item( 'plugin', 'unrated-plugin', array( self::record( '50', 'None' ), self::record( '51', '' ) ) ),
+			)
+		);
+
+		$row = self::type_row( self::render(), 'Plugins' );
+
+		$this->assertStringContainsString( '<summary><span class="jp4wc-sn-sev is-medium">Medium</span><strong>Plugins</strong>', $row );
+		$this->assertLessThan( strpos( $row, '<h4>Low Plugin 1.2.3</h4>' ), strpos( $row, '<h4>Unrated Plugin 1.2.3</h4>' ) );
+		$this->assertLessThan( strpos( $row, '00000000-0000-4000-8000-000000000050' ), strpos( $row, '00000000-0000-4000-8000-000000000051' ), 'The unrated record comes before the None one.' );
+		$this->assertStringContainsString( 'and 2 more', $row, 'The Low records are the ones cut.' );
+	}
+
+	/**
+	 * "No fix" counts copies, not records.
+	 */
+	public function test_no_fix_counts_copies() {
+		self::store_findings( array( self::item( 'plugin', 'sample-plugin', array( self::record( '1', 'High', false, array() ), self::record( '2', 'High', false, array() ) ) ) ) );
+
+		$this->assertStringContainsString( '1 item &middot; 2 vulnerabilities &middot; <span class="jp4wc-sn-nofix">No fix: 1</span>', self::render() );
+	}
+
+	/**
 	 * Counting by severity, as the Security tab does.
 	 */
 	public function test_severity_counts() {
@@ -409,6 +443,12 @@ class JP4WC_Security_Notice_Test extends WP_UnitTestCase {
 		$script = implode( "\n", wp_scripts()->get_data( JP4WC_Security_Notice::HANDLE, 'after' ) );
 		$this->assertStringContainsString( '.jp4wc-security-notice .notice-dismiss', $script );
 		$this->assertStringContainsString( 'data-fingerprint', $script );
+
+		// The credits go with the records: hidden only while every row is closed, and only where :has() works (R1-3).
+		$this->assertTrue( wp_style_is( JP4WC_Security_Notice::HANDLE, 'enqueued' ) );
+		$style = implode( "\n", wp_styles()->get_data( JP4WC_Security_Notice::HANDLE, 'after' ) );
+		$this->assertStringContainsString( '@supports selector(:has(a)){.jp4wc-security-notice:not(:has(.jp4wc-sn-type[open])) .jp4wc-security-credits{display:none}}', $style );
+		$this->assertSame( 1, substr_count( $style, '.jp4wc-security-credits{' ), 'No other rule hides the credits.' );
 	}
 
 	/**
