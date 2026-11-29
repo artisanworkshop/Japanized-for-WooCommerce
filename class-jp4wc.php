@@ -127,6 +127,8 @@ if ( ! class_exists( 'JP4WC' ) ) :
 			require_once JP4WC_INCLUDES_PATH . 'admin/class-jp4wc-admin-settings.php';
 			// Admin product meta, created in on_plugins_loaded().
 			require_once JP4WC_INCLUDES_PATH . 'admin/class-jp4wc-admin-product-meta.php';
+			// The "Recommended" box of the settings screen and its REST routes.
+			require_once JP4WC_INCLUDES_PATH . 'admin/class-jp4wc-recommendations.php';
 
 			// Clean-up of the admin notices removed in 3.3.0, run by JP4WC_Install.
 			require_once JP4WC_INCLUDES_PATH . 'admin/class-jp4wc-admin-notices.php';

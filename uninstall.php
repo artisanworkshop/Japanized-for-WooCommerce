@@ -40,6 +40,10 @@ delete_option( 'jp4wc_tracker_last_send' );
 require_once __DIR__ . '/includes/admin/class-jp4wc-admin-notices.php';
 JP4WC_Admin_Notices::uninstall();
 
+// The settings screen's "Recommended" box: its setting and install time on every site, and closed items.
+require_once __DIR__ . '/includes/admin/class-jp4wc-recommendations.php';
+JP4WC_Recommendations::uninstall();
+
 // The security check: its WP-Cron events, options and downloaded files on every site, and closed notices.
 require_once __DIR__ . '/includes/admin/class-jp4wc-security-notice.php';
 JP4WC_Security_Feed::uninstall();

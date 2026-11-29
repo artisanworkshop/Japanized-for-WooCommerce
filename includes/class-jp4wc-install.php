@@ -8,6 +8,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// Loaded here as well: an earlier version's JP4WC::includes() may load this file (#266).
+require_once __DIR__ . '/admin/class-jp4wc-recommendations.php';
+
 /**
  * JP4WC_Install Class.
  */
@@ -122,6 +125,8 @@ class JP4WC_Install {
 		$current_version = get_option( 'jp4wc_version', '' );
 		if ( ! $current_version ) {
 			add_option( 'jp4wc-first-installing', 'yes' );
+			// The settings screen's "Recommended" box waits 7 days from here.
+			JP4WC_Recommendations::record_first_install();
 		} else {
 			delete_option( 'jp4wc-first-installing' );
 		}
