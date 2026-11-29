@@ -283,6 +283,101 @@ class JP4WC_Paidy_Card_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Runs a callback once, just before the first write of the card's state,
+	 * as if another request wrote it between this request's read and write.
+	 *
+	 * @param callable $callback Callback.
+	 * @param callable $write    What this request does.
+	 * @return int How many times the callback ran.
+	 */
+	private function write_first( callable $callback, callable $write ) {
+		$ran   = 0;
+		$query = static function ( $sql ) use ( $callback, &$ran ) {
+			if ( 0 === $ran && preg_match( '/^(?:INSERT IGNORE INTO|UPDATE) \S+ (?:\(option_name|SET option_value).*jp4wc_paidy_card/s', $sql ) ) {
+				++$ran;
+				$callback();
+			}
+			return $sql;
+		};
+		add_filter( 'query', $query );
+		try {
+			$write();
+		} finally {
+			remove_filter( 'query', $query );
+		}
+		return $ran;
+	}
+
+	/**
+	 * Stores "Don't show again" as another request would, without this process's cache.
+	 */
+	private function another_request_closes_for_good() {
+		global $wpdb;
+		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Another process's write, which this process's cache does not see.
+			$wpdb->prepare(
+				"INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off') ON DUPLICATE KEY UPDATE option_value = VALUES(option_value)",
+				JP4WC_Paidy_Card::OPTION,
+				maybe_serialize(
+					array(
+						'state' => 'never',
+						'time'  => time(),
+					)
+				)
+			)
+		);
+	}
+
+	/**
+	 * "Later" does not overwrite a "Don't show again" that another request
+	 * saved after this one read the state, whether the row existed or not.
+	 */
+	public function test_later_does_not_overwrite_a_concurrent_dont_show_again() {
+		// No row yet: both requests read "nothing done".
+		$this->assertSame( '', JP4WC_Paidy_Card::state()['state'] );
+		$ran = $this->write_first(
+			array( $this, 'another_request_closes_for_good' ),
+			function () {
+				$this->assertTrue( JP4WC_Paidy_Card::dismiss( 'later', $this->now ) );
+			}
+		);
+		$this->assertSame( 1, $ran, 'The other request must have written in between.' );
+		$this->assertSame( 'never', JP4WC_Paidy_Card::state()['state'], 'Read through the cache, which the write must have cleared.' );
+
+		// A row that counts as nothing done (a value the class did not write): the write
+		// is a compare-and-swap of the row instead of an insert.
+		update_option( JP4WC_Paidy_Card::OPTION, 'unknown', false );
+		$this->assertSame( '', JP4WC_Paidy_Card::state()['state'] );
+		$ran = $this->write_first(
+			array( $this, 'another_request_closes_for_good' ),
+			function () {
+				$this->assertTrue( JP4WC_Paidy_Card::dismiss( 'later', $this->now ) );
+			}
+		);
+		$this->assertSame( 1, $ran );
+		$this->assertSame( 'never', JP4WC_Paidy_Card::state()['state'] );
+	}
+
+	/**
+	 * The update does not overwrite a "Don't show again" saved between its
+	 * last read and its write.
+	 */
+	public function test_update_does_not_overwrite_a_concurrent_dont_show_again() {
+		$this->create_order( 'processing' );
+		$this->closed_later( self::HALF_YEAR + DAY_IN_SECONDS );
+
+		$ran = $this->write_first(
+			array( $this, 'another_request_closes_for_good' ),
+			function () {
+				$this->assertFalse( JP4WC_Paidy_Card::reconsider( $this->now ) );
+			}
+		);
+
+		$this->assertSame( 1, $ran, 'The other request must have written in between.' );
+		$this->assertSame( 'never', JP4WC_Paidy_Card::state()['state'] );
+		$this->assertFalse( JP4WC_Paidy_Card::should_show() );
+	}
+
+	/**
 	 * The card shown again never comes back once closed, with "Later" too.
 	 */
 	public function test_card_shown_again_closed_with_later_never_comes_back() {

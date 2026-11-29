@@ -79,7 +79,16 @@ class JP4WC_Paidy_Card {
 	 * @return array{state: string, time: int} State '' when nothing was done yet.
 	 */
 	public static function state() {
-		$value = get_option( self::OPTION, array() );
+		return self::normalize( get_option( self::OPTION, array() ) );
+	}
+
+	/**
+	 * Turns a stored value into a state.
+	 *
+	 * @param mixed $value Stored value.
+	 * @return array{state: string, time: int} State '' for a value the class did not write.
+	 */
+	private static function normalize( $value ) {
 		if ( ! is_array( $value ) || ! isset( $value['state'] ) || ! in_array( $value['state'], array( self::LATER, self::AGAIN, self::NEVER ), true ) ) {
 			return array(
 				'state' => '',
@@ -142,22 +151,18 @@ class JP4WC_Paidy_Card {
 		if ( ! is_string( $choice ) || ! in_array( $choice, array( self::LATER, self::NEVER ), true ) ) {
 			return false;
 		}
-		$state = self::state()['state'];
-		if ( self::NEVER === $choice || self::AGAIN === $state ) {
-			$next = self::NEVER;
-		} elseif ( '' === $state ) {
-			$next = self::LATER;
-		} else {
-			// "Later" from a tab opened before the card was closed.
-			return true;
-		}
-		update_option(
-			self::OPTION,
-			array(
-				'state' => $next,
-				'time'  => (int) $now,
-			),
-			false
+		self::move(
+			static function ( $state ) use ( $choice ) {
+				if ( self::NEVER === $state['state'] ) {
+					return null;
+				}
+				if ( self::NEVER === $choice || self::AGAIN === $state['state'] ) {
+					return self::NEVER;
+				}
+				// "Later" from a tab opened before the card was closed changes nothing.
+				return '' === $state['state'] ? self::LATER : null;
+			},
+			$now
 		);
 		return true;
 	}
@@ -202,21 +207,82 @@ class JP4WC_Paidy_Card {
 		if ( ! JP4WC_Recommendations::has_paid_orders_in_last_30_days() ) {
 			return false;
 		}
-		// The order check can take a while: read the state from the database again,
-		// so a card closed for good meanwhile (a tab opened earlier) stays closed.
-		wp_cache_delete( self::OPTION, 'options' );
-		if ( self::LATER !== self::state()['state'] ) {
-			return false;
-		}
-		update_option(
-			self::OPTION,
-			array(
-				'state' => self::AGAIN,
-				'time'  => (int) $now,
-			),
-			false
+		// The order check can take a while: move() decides again from the row in the
+		// database, so a card closed for good meanwhile (a tab opened earlier) stays closed.
+		$now = (int) $now;
+		return self::AGAIN === self::move(
+			static function ( $state ) use ( $now ) {
+				return self::LATER === $state['state'] && $now >= $state['time'] + self::SHOW_AGAIN_AFTER ? self::AGAIN : null;
+			},
+			$now
 		);
-		return true;
+	}
+
+	/**
+	 * Moves the state on with a write that applies only to the row it was
+	 * decided from, so that two requests at once cannot move it back (a
+	 * "Later" saved over a "Don't show again").
+	 *
+	 * A missing row is created with INSERT IGNORE and an existing one changed
+	 * with a compare-and-swap of its value, as JP4WC_Security_Scan::lock()
+	 * does: the options API cannot write only when the row is unchanged. When
+	 * another request changed the row first, the next state is decided again
+	 * from that row.
+	 *
+	 * @param callable $next Gets the state in the database and returns the
+	 *                       next one, or null to leave it.
+	 * @param int      $now  Current time, stored with the state.
+	 * @return string|null The state written, or null when nothing was written.
+	 */
+	private static function move( callable $next, $now ) {
+		global $wpdb;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A conditional write, which the options API has no call for; the cache is cleared below.
+		for ( $attempt = 0; $attempt < 3; $attempt++ ) {
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", self::OPTION ) );
+			if ( '' !== $wpdb->last_error ) {
+				return null;
+			}
+			// The row may differ from the cached value (another request wrote it).
+			self::forget_cached_state();
+			$stored = null === $row ? null : (string) $row->option_value;
+			$to     = call_user_func( $next, self::normalize( null === $stored ? array() : maybe_unserialize( $stored ) ) );
+			if ( null === $to ) {
+				return null;
+			}
+			$value = maybe_serialize(
+				array(
+					'state' => $to,
+					'time'  => (int) $now,
+				)
+			);
+			if ( null === $stored ) {
+				$written = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')", self::OPTION, $value ) );
+			} else {
+				$written = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $value, self::OPTION, $stored ) );
+			}
+			if ( false === $written ) {
+				return null;
+			}
+			if ( 1 === $written ) {
+				self::forget_cached_state();
+				return $to;
+			}
+			// Another request wrote the row first: decide again from what it wrote.
+		}
+		// phpcs:enable
+		return null;
+	}
+
+	/**
+	 * Drops the state from the object cache after a write that bypassed the options API.
+	 */
+	private static function forget_cached_state() {
+		wp_cache_delete( self::OPTION, 'options' );
+		$notoptions = wp_cache_get( 'notoptions', 'options' );
+		if ( is_array( $notoptions ) && isset( $notoptions[ self::OPTION ] ) ) {
+			unset( $notoptions[ self::OPTION ] );
+			wp_cache_set( 'notoptions', $notoptions, 'options' );
+		}
 	}
 
 	/**
