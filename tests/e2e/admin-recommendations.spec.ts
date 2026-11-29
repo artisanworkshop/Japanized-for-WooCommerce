@@ -34,13 +34,16 @@ const isRoute = ( route: string ) => ( url: URL ) =>
  * Answers the box's requests: GET with the recommendations given in turn
  * (the last one from then on), POST dismiss with null.
  *
- * @param page    Page.
- * @param answers What GET answers, in turn; a number answers with that status.
+ * @param page     Page.
+ * @param answers  What GET answers, in turn; a number answers with that status.
+ * @param isHidden Whether "Hide recommendations" is saved as on: GET then
+ *                 answers null, as the server does.
  * @return The keys posted to dismiss, and the page errors.
  */
 const answerWith = async (
 	page: Page,
-	answers: Array< Recommendation | number >
+	answers: Array< Recommendation | number >,
+	isHidden: () => boolean = () => false
 ) => {
 	const dismissed: unknown[] = [];
 	const errors: string[] = [];
@@ -48,6 +51,10 @@ const answerWith = async (
 	let call = 0;
 	await page.route( isRoute( RECOMMENDATIONS ), async ( route: Route ) => {
 		expect( route.request().method() ).toBe( 'GET' );
+		if ( isHidden() ) {
+			await route.fulfill( { json: { recommendation: null } } );
+			return;
+		}
 		const answer = answers[ Math.min( call++, answers.length - 1 ) ];
 		await ( typeof answer === 'number'
 			? route.fulfill( { status: answer, json: { code: 'error' } } )
@@ -152,15 +159,16 @@ test.describe( 'Recommended box (#349)', () => {
 	} );
 
 	/**
-	 * Answers the settings screen's own GET with the hide setting given, and its
-	 * POST with what was posted, without saving.
+	 * Answers the settings screen's own GET with the hide setting kept here, and
+	 * its POST with what was posted, keeping the hide setting posted.
 	 *
 	 * @param page Page.
-	 * @param hide Saved "Hide recommendations".
-	 * @return The settings posted.
+	 * @param hide "Hide recommendations" saved at first.
+	 * @return The settings posted, and whether the hide setting is saved as on.
 	 */
-	const settingsWith = async ( page: Page, hide: '' | '1' ) => {
+	const settingsWith = async ( page: Page, hide: string ) => {
 		const saved: Record< string, unknown >[] = [];
+		let current = hide;
 		await page.route( isRoute( SETTINGS_ROUTE ), async ( route: Route ) => {
 			if ( route.request().method() !== 'POST' ) {
 				const real = ( await ( await route.fetch() ).json() ) as Record<
@@ -168,7 +176,7 @@ test.describe( 'Recommended box (#349)', () => {
 					unknown
 				>;
 				await route.fulfill( {
-					json: { ...real, 'hide-recommendations': hide },
+					json: { ...real, 'hide-recommendations': current },
 				} );
 				return;
 			}
@@ -177,16 +185,17 @@ test.describe( 'Recommended box (#349)', () => {
 				unknown
 			>;
 			saved.push( posted );
+			current = String( posted[ 'hide-recommendations' ] ?? current );
 			await route.fulfill( { json: posted } );
 		} );
-		return saved;
+		return { saved, isHidden: () => current === '1' };
 	};
 
 	test( '"Hide recommendations" removes the box once it is saved', async ( {
 		page,
 	} ) => {
-		await answerWith( page, [ { key: 'pro', url: PRO_URL } ] );
-		const saved = await settingsWith( page, '' );
+		const { saved, isHidden } = await settingsWith( page, '' );
+		await answerWith( page, [ { key: 'pro', url: PRO_URL } ], isHidden );
 		await page.goto( SETTINGS );
 		await expect( box( page ) ).toHaveCount( 1 );
 
@@ -206,8 +215,8 @@ test.describe( 'Recommended box (#349)', () => {
 	test( 'turning "Hide recommendations" off and saving brings the box back', async ( {
 		page,
 	} ) => {
-		await answerWith( page, [ { key: 'pro', url: PRO_URL } ] );
-		const saved = await settingsWith( page, '1' );
+		const { saved, isHidden } = await settingsWith( page, '1' );
+		await answerWith( page, [ { key: 'pro', url: PRO_URL } ], isHidden );
 		await page.goto( SETTINGS );
 		const toggle = page.getByRole( 'checkbox', {
 			name: 'Hide recommendations',
