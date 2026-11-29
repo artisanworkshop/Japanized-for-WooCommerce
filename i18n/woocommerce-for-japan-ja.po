@@ -2704,6 +2704,24 @@ msgstr "送信しません"
 msgid "Counting…"
 msgstr "集計中…"
 
+#: assets/js/build/admin/settings.js:1 assets/js/build/admin/settings.js:23
+msgctxt "settings screen box"
+msgid "Recommended"
+msgstr "おすすめ"
+
+#: assets/js/build/admin/settings.js:1
+msgid "Hide recommendations"
+msgstr "おすすめを表示しない"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"Stops the box at the top of this screen that suggests a paid plugin or "
+"service of the plugin author. The suggestion is chosen from data on this "
+"site only, and nothing is sent."
+msgstr ""
+"この画面の上部に出る、プラグイン作者の有料プラグイン・サービスの案内を止めま"
+"す。案内はサイト内の情報だけで選び、外へは何も送りません。"
+
 #. translators: 1: revenue band code, 2: its label, 3: order band code, 4: its label
 #: assets/js/build/admin/settings.js:2
 msgid "%1$s (%2$s), %3$s (%4$s)"
@@ -3679,6 +3697,48 @@ msgstr ""
 "ユーザー名と同じだと、そこからユーザー名が分かります。ユーザーのプロフィール"
 "で表示名を変えてください。"
 
+#: assets/js/build/admin/settings.js:23
+msgid "Paid plugin by Artisan Workshop LLC"
+msgstr "職人工房 合同会社の有料プラグイン"
+
+#: assets/js/build/admin/settings.js:23
+msgid ""
+"Add tiered cash on delivery fees, shipping data export for Yamato Transport "
+"B2, shipment tracking, postcode autofill in the Checkout block, scheduled "
+"plugin updates and more."
+msgstr ""
+"代引きの段階手数料、ヤマト運輸 B2 の出荷データ出力、配送追跡、チェックアウト"
+"ブロックの郵便番号自動入力、プラグインの定期アップデートなどを追加できます。"
+
+#: assets/js/build/admin/settings.js:23
+msgid "View the PRO version"
+msgstr "PRO 版を見る"
+
+#: assets/js/build/admin/settings.js:23
+msgid "Paid service by Shinobiashi Inc."
+msgstr "株式会社シノビアシの有料サービス"
+
+#: assets/js/build/admin/settings.js:23
+msgctxt "service name"
+msgid "omotegae"
+msgstr "omotegae（オモテガエ）"
+
+#: assets/js/build/admin/settings.js:23
+msgid ""
+"Gives your store a new look while its products and orders stay as they are. "
+"Three design proposals are free."
+msgstr ""
+"ストアの見た目を、商品や注文のデータはそのままに新しくします。デザイン 3 案を"
+"無料でお届けします。"
+
+#: assets/js/build/admin/settings.js:23
+msgid "View omotegae"
+msgstr "omotegae を見る"
+
+#: assets/js/build/admin/settings.js:23
+msgid "Dismiss this recommendation"
+msgstr "このおすすめを閉じる"
+
 #: assets/js/build/admin/settings.js:18
 msgid "Forbid file editing in the admin screens"
 msgstr "管理画面からのファイル編集を禁止"
@@ -3776,23 +3836,6 @@ msgstr "セキュリティ"
 #: assets/js/build/admin/settings.js:18
 msgid "Japanized for WooCommerce Settings"
 msgstr "Japanized for WooCommerce 設定"
-
-#: assets/js/build/admin/settings.js:18
-msgid "For those who are having trouble with WooCommerce"
-msgstr "WooCommerce でお困りの方へ"
-
-#: assets/js/build/admin/settings.js:18
-msgid ""
-"We are currently offering 30-minute paid Zoom consultations. A professional "
-"from Woo Agency will assess your current situation and suggest the best "
-"course of action."
-msgstr ""
-"現在、30分間( Zoom )の有料相談を提供しています。Woo Agency の専門家がお客様の"
-"現状を分析し、最適な解決策をご提案いたします。"
-
-#: assets/js/build/admin/settings.js:18
-msgid "有料相談に申し込む"
-msgstr "有料相談に申し込む"
 
 #: assets/js/build/blocks/delivery-block-editor.js:1
 msgid "This is a preview. The actual field will be shown on the frontend."
