@@ -107,7 +107,6 @@ class WC_Paidy_Admin_Notices {
 		$test_secret_key  = isset( $options['test_api_secret_key'] ) ? $options['test_api_secret_key'] : '';
 		$api_public_key   = isset( $options['api_public_key'] ) ? $options['api_public_key'] : '';
 		$api_secret_key   = isset( $options['api_secret_key'] ) ? $options['api_secret_key'] : '';
-		$show_pr_notice   = get_option( 'wc_paidy_show_pr_notice' );
 
 		if ( isset( $options['enabled'] ) && 'yes' === $options['enabled'] ) {
 			if ( empty( $show_ssl_notice ) ) {
@@ -137,11 +136,9 @@ class WC_Paidy_Admin_Notices {
 					/* translators: 1) setting link */
 					$this->add_admin_notice( 'keys', 'notice notice-error', sprintf( __( 'Paidy is in live mode however your test keys may not be valid. Live keys start with pk_live and sk_live. Please go to your settings and, <a href="%s">set your Paidy account keys</a>.', 'woocommerce-for-japan' ), $setting_link ), true );
 			}
-		} elseif ( empty( $show_pr_notice ) && get_option( 'wc-paygent-paidy' ) === false ) {
-			$paidy_link = 'https://paidy.com/merchant/application/';
-			/* translators: 1) Paidy PR link */
-			$this->add_admin_notice( 'paidy_pr', 'notice notice-info', sprintf( __( 'Paidy payment is a monthly postpaid payment that is adopted by Amazon and Yodobashi Camera. <a href="%s">Click here for details.</a>', 'woocommerce-for-japan' ), $paidy_link ), true );
 		}
+		// The Paidy notice of every admin page for stores without Paidy was removed in
+		// 3.3.0: the Payment tab of the settings screen suggests Paidy (JP4WC_Paidy_Card).
 	}
 
 	/**
@@ -168,9 +165,6 @@ class WC_Paidy_Admin_Notices {
 					break;
 				case 'ssl':
 					update_option( 'wc_paidy_show_ssl_notice', 'no' );
-					break;
-				case 'paidy_pr':
-					update_option( 'wc_paidy_show_pr_notice', 'no' );
 					break;
 			}
 		}
