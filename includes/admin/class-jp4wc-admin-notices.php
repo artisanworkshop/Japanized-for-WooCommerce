@@ -34,8 +34,9 @@ class JP4WC_Admin_Notices {
 	 * Options the notices stored: the dismissal of each notice.
 	 *
 	 * The first two are the notices that the last versions could close
-	 * (`ecbuddy` was the only key of the fetched content). The other four are
-	 * the dismissals of earlier promotional notices, from 2.3.x on, the newest
+	 * (`ecbuddy` was the only key of the fetched content). The third closed the
+	 * security checklist notice of 2.7.7 to 2.9.13. The other four are the
+	 * dismissals of earlier promotional notices, from 2.3.x on, the newest
 	 * first. Until 3.2.1 a review prompt whose script was no longer shipped
 	 * still wrote `jp4wc_2025031pr_hide_notice`.
 	 *
@@ -44,6 +45,7 @@ class JP4WC_Admin_Notices {
 	const LEFTOVER_OPTIONS = array(
 		'jp4wc_hide_ecbuddy_notice',
 		'jp4wc_hide_paypal_deprecation_notice',
+		'jp4wc_hide_security_check_notice',
 		'jp4wc_2025031pr_hide_notice',
 		'jp4wc_202502pr_hide_notice',
 		'jp4wc_pr_hide_notice',

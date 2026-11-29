@@ -24,6 +24,7 @@ class JP4WC_Promotion_Notice_Removal_Test extends WP_UnitTestCase {
 	private $leftover_options = array(
 		'jp4wc_hide_ecbuddy_notice',
 		'jp4wc_hide_paypal_deprecation_notice',
+		'jp4wc_hide_security_check_notice',
 		'jp4wc_2025031pr_hide_notice',
 		'jp4wc_202502pr_hide_notice',
 		'jp4wc_pr_hide_notice',
