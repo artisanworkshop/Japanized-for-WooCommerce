@@ -36,6 +36,10 @@ wp_clear_scheduled_hook( 'wc4jp_tracker_send_event' );
 delete_option( 'wc4jp-tracking' );
 delete_option( 'jp4wc_tracker_last_send' );
 
+// Left behind by the promotional notice and the PayPal notice, removed in 3.3.0: on every site.
+require_once __DIR__ . '/includes/admin/class-jp4wc-admin-notices.php';
+JP4WC_Admin_Notices::uninstall();
+
 // The security check: its WP-Cron events, options and downloaded files on every site, and closed notices.
 require_once __DIR__ . '/includes/admin/class-jp4wc-security-notice.php';
 JP4WC_Security_Feed::uninstall();

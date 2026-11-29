@@ -69,6 +69,11 @@ class JP4WC_Install {
 		set_transient( 'jp4wc_installing', 'yes', MINUTE_IN_SECONDS * 10 );
 
 		self::remove_usage_tracking();
+		// Remove what the admin notices removed in 3.3.0 stored. A request during an
+		// update may have loaded the class of an earlier version.
+		if ( method_exists( 'JP4WC_Admin_Notices', 'delete_leftovers' ) ) {
+			JP4WC_Admin_Notices::delete_leftovers();
+		}
 		self::update_jp4wc_version();
 		// Set up the security check, or remove its events and data when it is off.
 		if ( class_exists( 'JP4WC_Security_Feed', false ) ) {

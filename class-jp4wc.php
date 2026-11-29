@@ -128,7 +128,7 @@ if ( ! class_exists( 'JP4WC' ) ) :
 			// Admin product meta, created in on_plugins_loaded().
 			require_once JP4WC_INCLUDES_PATH . 'admin/class-jp4wc-admin-product-meta.php';
 
-			// Admin PR notice.
+			// Clean-up of the admin notices removed in 3.3.0, run by JP4WC_Install.
 			require_once JP4WC_INCLUDES_PATH . 'admin/class-jp4wc-admin-notices.php';
 
 			// Payment Gateway For Bank.
