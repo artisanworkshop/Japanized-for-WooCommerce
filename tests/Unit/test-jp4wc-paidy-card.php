@@ -247,6 +247,42 @@ class JP4WC_Paidy_Card_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A card closed for good by another request while the update checks the
+	 * orders stays closed: the state is read from the database again.
+	 */
+	public function test_update_keeps_a_card_closed_during_the_order_check() {
+		global $wpdb;
+		$this->closed_later( self::HALF_YEAR + DAY_IN_SECONDS );
+		$this->assertSame( 'later', get_option( JP4WC_Paidy_Card::OPTION )['state'], 'The state must be in the cache.' );
+		$closed = static function () use ( $wpdb ) {
+			// Another request saves "Don't show again"; this process keeps its cached value.
+			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Another process's write, which this process's cache does not see.
+				$wpdb->options,
+				array(
+					'option_value' => maybe_serialize(
+						array(
+							'state' => 'never',
+							'time'  => time(),
+						)
+					),
+				),
+				array( 'option_name' => JP4WC_Paidy_Card::OPTION )
+			);
+			return '1';
+		};
+		add_filter( 'pre_transient_' . JP4WC_Recommendations::ORDERS_CACHE, $closed );
+		try {
+			$this->assertFalse( JP4WC_Paidy_Card::reconsider( $this->now ) );
+		} finally {
+			remove_filter( 'pre_transient_' . JP4WC_Recommendations::ORDERS_CACHE, $closed );
+		}
+
+		wp_cache_delete( JP4WC_Paidy_Card::OPTION, 'options' );
+		$this->assertSame( 'never', JP4WC_Paidy_Card::state()['state'] );
+		$this->assertFalse( JP4WC_Paidy_Card::should_show() );
+	}
+
+	/**
 	 * The card shown again never comes back once closed, with "Later" too.
 	 */
 	public function test_card_shown_again_closed_with_later_never_comes_back() {

@@ -202,6 +202,12 @@ class JP4WC_Paidy_Card {
 		if ( ! JP4WC_Recommendations::has_paid_orders_in_last_30_days() ) {
 			return false;
 		}
+		// The order check can take a while: read the state from the database again,
+		// so a card closed for good meanwhile (a tab opened earlier) stays closed.
+		wp_cache_delete( self::OPTION, 'options' );
+		if ( self::LATER !== self::state()['state'] ) {
+			return false;
+		}
 		update_option(
 			self::OPTION,
 			array(
