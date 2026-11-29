@@ -81,6 +81,11 @@ Works smoothly with WooCommerce core features and popular extensions. Fully comp
 * Affiliate integration (A8.net, Access Trade, Value Commerce)
 * WooCommerce Blocks compatibility
 
+**Recommendations**
+* The top of the settings screen shows one suggestion at a time for a paid plugin or service of the plugin's author: wc4jp-pro.work (Artisan Workshop LLC) and shinobiashi.ai (Shinobiashi Inc.) are both run by the author of this plugin
+* It shows only to store managers whose admin is in Japanese, from 7 days after the first install, is chosen from data on the site only (whether JP4WC PRO is active, whether the theme is a block theme and whether there are recent orders) and sends nothing; a suggestion that is closed does not come back
+* "Hide recommendations" in the General tab turns it off
+
 Note: Paidy Checkout is also available as a standalone payment plugin.
 
 [youtube https://www.youtube.com/watch?v=mPYlDDuGzis]
