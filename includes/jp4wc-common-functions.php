@@ -103,10 +103,10 @@ if ( ! function_exists( 'jp4wc_has_orders_in_last_5_days' ) ) {
 	 * @return bool True if orders exist, false otherwise.
 	 */
 	function jp4wc_has_orders_in_last_5_days() {
-		// This gates a promo banner shown on every wp-admin page load (see
-		// JP4WC_Admin_Notices::admin_jp4wc_promotion()), so cache the
-		// result — exact freshness doesn't matter for a banner condition,
-		// and this avoids a fresh order query on every single admin request.
+		// This gates the redirect to the Paidy wizard, checked on every
+		// wp-admin request while it is pending (paidy_redirect_to_wizard()),
+		// so cache the result — exact freshness doesn't matter there, and
+		// this avoids a fresh order query on every single admin request.
 		// get_transient() also returns false on a cache miss, which is
 		// indistinguishable from a cached "false" (no recent orders) — use
 		// a non-boolean sentinel so the common "quiet store" case actually

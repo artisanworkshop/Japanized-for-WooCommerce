@@ -54,22 +54,6 @@ msgstr ""
 msgid "Thank you for installing with Japanized for WooCommerce."
 msgstr ""
 
-#: includes/admin/class-jp4wc-admin-notices.php:228
-msgid "【Important Notice】PayPal Integration Removal"
-msgstr ""
-
-#: includes/admin/class-jp4wc-admin-notices.php:230
-msgid "Starting with updates from February 2026, PayPal payment gateway will be removed from the Japanized for WooCommerce plugin."
-msgstr ""
-
-#: includes/admin/class-jp4wc-admin-notices.php:231
-msgid "If you are currently using PayPal, please consider installing the official PayPal plugin or using an alternative payment method."
-msgstr ""
-
-#: includes/admin/class-jp4wc-admin-notices.php:232
-msgid "Please prepare for this change before the update."
-msgstr ""
-
 #: includes/admin/class-jp4wc-admin-php-notice.php:34
 msgid "[Immediate response recommended]PHP Version notice!"
 msgstr ""
