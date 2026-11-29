@@ -4,10 +4,10 @@
 - タスク: issue #350 [販促表示の刷新] T3 Paidy 申し込みの導線を、初回だけの転送と決済タブのカードに変える（3.3.0）
 - オプション: auto-commit
 - 開始: 2026-11-30
-- PR: 未作成
-- 現在のステップ: 4（push・PR 作成）
-- Copilot: 依頼 0 回 / 未収束
-- Codex: 依頼 0 回 / 未収束
+- PR: #357 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/357
+- 現在のステップ: 6（G2 の依頼・待ち、Copilot のみ）
+- Copilot: 依頼 1 回 / 未収束
+- Codex: 依頼 1 回 / 収束（G1 で新規指摘なし）
 
 ## ログ
 | 日時(JST) | ステップ | 内容 |
@@ -18,3 +18,6 @@
 | 2026-11-30 | 2 | 見た目の確認（wp-env 8890、ja、Chrome）: 決済タブの先頭にカード、1280px・782px。wp-env で「あとで」を 181 日前にして `jp4wc_version` を 3.2.0 に下げ、支払い済みの注文を作ってフロントを 1 回開く → 状態が `again`、表示に戻ることを確認。3.2.1 が残したフラグは最初の管理画面で消えた（注文が無く転送なし）。終了後に注文とオプションを削除。wp-visual-diff はログインが要る管理画面の新しい UI のため対象外 |
 | 2026-11-30 | 3 | review-loop R1: APPROVE（Critical/High なし、独立サブエージェント併用）。Medium 3 件を修正: R1-1 転送の判定を GET に限る 5c41c59、R1-2 カードの再表示の前に状態を DB から読み直す d3f3bd5、R1-3 E2E の「出さない」をカードの答えのあとに確かめる 6320ba7。いずれもミューテーションで検出を確認。Low 1 件・対象外 1 件を backlog。composer test-local 1250 件 green |
 | 2026-11-30 | 3 | review-loop R2: APPROVE（R1-1〜3 すべて解消、新規 Critical/High なし。独立サブエージェントもミューテーションで測り直した）。差分起点より前のコードへの指摘 R2-X1（GET の操作リンクも転送に飲まれる、Low）を backlog |
+| 2026-11-30 | 4 | upstream へ push（ba7f34f、T=2026-11-29T22:56:50Z）、PR #357 作成（milestone Version 3.3.0） |
+| 2026-11-30 | 5-6 | CI green（ba7f34f）のあと G1 を依頼（T=2026-11-29T22:56:50Z、`--request-codex`）。Copilot・Codex とも応答 |
+| 2026-11-30 | 7 | G1: Codex 指摘なし → 収束。Copilot 2 件（G1-1・G1-2、カードの状態の読み書きの競合）を Medium として修正 ee2ccdf（`move()` の条件つきの書き込み）。テスト 2 件、ミューテーション 3 件 CAUGHT、1252 件 green。auto-commit。push（T=2026-11-29T23:10:30Z）、返信・Resolve・サマリコメント投稿 |
