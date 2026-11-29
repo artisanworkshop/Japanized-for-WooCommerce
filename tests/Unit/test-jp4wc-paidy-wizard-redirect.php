@@ -35,6 +35,13 @@ class JP4WC_Paidy_Wizard_Redirect_Test extends WP_UnitTestCase {
 	private $requests = array();
 
 	/**
+	 * $_SERVER['REQUEST_METHOD'] before the test, null when it was not set.
+	 *
+	 * @var string|null
+	 */
+	private $request_method;
+
+	/**
 	 * Set up test environment before each test.
 	 */
 	public function setUp(): void {
@@ -55,6 +62,9 @@ class JP4WC_Paidy_Wizard_Redirect_Test extends WP_UnitTestCase {
 		delete_option( self::FLAG );
 		delete_option( 'woocommerce_paidy_settings' );
 		delete_transient( self::ORDERS_CACHE );
+		// An admin page a browser opens.
+		$this->request_method      = isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Kept to restore it.
+		$_SERVER['REQUEST_METHOD'] = 'GET';
 	}
 
 	/**
@@ -64,6 +74,11 @@ class JP4WC_Paidy_Wizard_Redirect_Test extends WP_UnitTestCase {
 		remove_filter( 'pre_http_request', array( $this, 'record_request' ), 10 );
 		remove_filter( 'wp_doing_ajax', '__return_true' );
 		delete_transient( self::ORDERS_CACHE );
+		if ( null === $this->request_method ) {
+			unset( $_SERVER['REQUEST_METHOD'] );
+		} else {
+			$_SERVER['REQUEST_METHOD'] = $this->request_method;
+		}
 		update_option( 'jp4wc_version', JP4WC_VERSION );
 		parent::tearDown();
 	}
@@ -247,6 +262,16 @@ class JP4WC_Paidy_Wizard_Redirect_Test extends WP_UnitTestCase {
 		$this->assertNotFalse( get_option( self::FLAG, false ) );
 
 		$this->log_in_store_manager();
+
+		// A form post, whose work the redirect would drop: the plugins screen's bulk
+		// actions after a bulk activation, a meta box save of the block editor.
+		foreach ( array( 'POST', 'HEAD', '' ) as $method ) {
+			$_SERVER['REQUEST_METHOD'] = $method;
+			$this->assertNull( $this->redirect_to_wizard(), $method );
+		}
+		unset( $_SERVER['REQUEST_METHOD'] );
+		$this->assertNull( $this->redirect_to_wizard() );
+		$_SERVER['REQUEST_METHOD'] = 'GET';
 
 		// AJAX, a shopper's included.
 		add_filter( 'wp_doing_ajax', '__return_true' );

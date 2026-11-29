@@ -348,9 +348,11 @@ if ( ! class_exists( 'WC_Paidy' ) ) :
 		if ( ! get_option( 'paidy_do_activation_redirect', false ) ) {
 			return;
 		}
-		// admin_init also runs for AJAX (a shopper's included) and admin-post.php requests:
-		// keep the flag for an admin page a store manager opens.
-		if ( wp_doing_ajax() || ( isset( $GLOBALS['pagenow'] ) && 'admin-post.php' === $GLOBALS['pagenow'] ) || is_network_admin() || isset( $_GET['activate-multi'] ) || ! current_user_can( 'manage_woocommerce' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only tells a bulk activation apart, as WooCommerce does for its own redirect.
+		// admin_init also runs for AJAX (a shopper's included), admin-post.php and form
+		// posts, whose work a redirect would drop: keep the flag for an admin page a
+		// store manager opens.
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
+		if ( 'get' !== $method || wp_doing_ajax() || ( isset( $GLOBALS['pagenow'] ) && 'admin-post.php' === $GLOBALS['pagenow'] ) || is_network_admin() || isset( $_GET['activate-multi'] ) || ! current_user_can( 'manage_woocommerce' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only tells a bulk activation apart, as WooCommerce does for its own redirect.
 			return;
 		}
 		delete_option( 'paidy_do_activation_redirect' );

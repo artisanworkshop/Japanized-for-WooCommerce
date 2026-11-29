@@ -454,7 +454,17 @@ class WC_Paidy_Order_Status_Hooks_Test extends WP_UnitTestCase {
 		wp_get_current_user()->add_cap( 'manage_woocommerce' );
 		update_option( 'paidy_do_activation_redirect', true );
 		update_option( 'woocommerce_paidy_settings', array( 'enabled' => 'yes' ) );
-		paidy_redirect_to_wizard();
+		$request_method            = isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Kept to restore it.
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		try {
+			paidy_redirect_to_wizard();
+		} finally {
+			if ( null === $request_method ) {
+				unset( $_SERVER['REQUEST_METHOD'] );
+			} else {
+				$_SERVER['REQUEST_METHOD'] = $request_method;
+			}
+		}
 		$this->assertSame( $before, $this->callback_count( 'woocommerce_receipt_paidy' ) );
 		$this->assertFalse( get_option( 'paidy_do_activation_redirect', false ) );
 	}
