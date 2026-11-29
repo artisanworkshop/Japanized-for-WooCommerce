@@ -590,36 +590,56 @@
 	}
 }
 
-// Info Footer Styles
-.jp4wc-settings-info-footer {
-	margin-top: 40px;
-	padding-top: 30px;
-	border-top: 2px solid #ddd;
+// The "Recommended" box above the tabs (Recommendation.js): set apart from the
+// settings and their notices, without the colours of a warning.
+.jp4wc-recommendation {
+	position: relative;
+	display: flex;
+	margin: 0 0 24px;
+	padding: 16px 48px 16px 20px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
 
-	.jp4wc-consultation-notice {
-		background: #f8f9fa;
-		border: 1px solid #ddd;
-		border-left: 4px solid #8E24AA;
-		padding: 20px;
-		border-radius: 4px;
+	.jp4wc-recommendation__content {
+		min-width: 0;
+	}
 
-		h3 {
-			margin-top: 0;
-			margin-bottom: 15px;
-			font-size: 18px;
-			font-weight: 600;
-			color: #333;
-		}
+	.jp4wc-recommendation__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 8px;
+		margin: 0 0 6px;
+		font-size: 12px;
+		color: #50575e;
+	}
 
-		p {
-			margin-bottom: 20px;
-			line-height: 1.6;
-			color: #555;
-		}
+	.jp4wc-recommendation__label {
+		padding: 1px 8px;
+		border: 1px solid #8c8f94;
+		border-radius: 2px;
+		font-weight: 600;
+	}
 
-		.jp4wc-consultation-button {
-			margin-top: 15px;
-		}
+	.jp4wc-recommendation__title {
+		margin: 0 0 6px;
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.4;
+	}
+
+	.jp4wc-recommendation__text {
+		margin: 0 0 12px;
+		font-size: 13px;
+		line-height: 1.6;
+		color: #3c434a;
+	}
+
+	.jp4wc-recommendation__dismiss {
+		position: absolute;
+		top: 8px;
+		right: 8px;
 	}
 }
 

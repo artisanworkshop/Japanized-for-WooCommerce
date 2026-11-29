@@ -1,7 +1,7 @@
 /**
  * General Settings Component
  */
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import {
 	PanelBody,
 	PanelRow,
@@ -23,6 +23,7 @@ const GeneralSettings = ( {
 		const defaults = {
 			addressDisplay: true,
 			virtualOrder: true,
+			recommendations: true,
 		};
 		const saved = localStorage.getItem( 'jp4wc-general-panel-states' );
 		// Saved states predate panels added later, which open by default.
@@ -375,6 +376,37 @@ const GeneralSettings = ( {
 							/>
 						</div>
 					</div>
+				</PanelRow>
+			</PanelBody>
+
+			<PanelBody
+				title={ _x(
+					'Recommended',
+					'settings screen box',
+					'woocommerce-for-japan'
+				) }
+				opened={ panelStates.recommendations }
+				onToggle={ () => togglePanel( 'recommendations' ) }
+			>
+				<PanelRow>
+					<ToggleControl
+						__nextHasNoMarginBottom={ true }
+						label={ __(
+							'Hide recommendations',
+							'woocommerce-for-japan'
+						) }
+						help={ __(
+							'Stops the box at the top of this screen that suggests a paid plugin or service of the plugin author. The suggestion is chosen from data on this site only, and nothing is sent.',
+							'woocommerce-for-japan'
+						) }
+						checked={ settings?.[ 'hide-recommendations' ] === '1' }
+						onChange={ ( value ) =>
+							updateSetting(
+								'hide-recommendations',
+								value ? '1' : ''
+							)
+						}
+					/>
 				</PanelRow>
 			</PanelBody>
 

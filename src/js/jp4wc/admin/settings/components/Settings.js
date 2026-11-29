@@ -13,6 +13,7 @@ import PaymentSettings from './PaymentSettings';
 import LawSettings from './LawSettings';
 import AffiliateSettings from './AffiliateSettings';
 import SecuritySettings from './SecuritySettings';
+import Recommendation from './Recommendation';
 
 import './Settings.scss';
 
@@ -191,6 +192,10 @@ const Settings = () => {
 				</Notice>
 			) }
 
+			{ settings?.[ 'hide-recommendations' ] !== '1' && (
+				<Recommendation />
+			) }
+
 			<TabPanel
 				className="jp4wc-settings-tabs"
 				activeClass="is-active"
@@ -261,32 +266,6 @@ const Settings = () => {
 					</div>
 				) }
 			</TabPanel>
-
-			<div className="jp4wc-settings-info-footer">
-				<div className="jp4wc-consultation-notice">
-					<h3>
-						{ __(
-							'For those who are having trouble with WooCommerce',
-							'woocommerce-for-japan'
-						) }
-					</h3>
-					<p>
-						{ __(
-							'We are currently offering 30-minute paid Zoom consultations. A professional from Woo Agency will assess your current situation and suggest the best course of action.',
-							'woocommerce-for-japan'
-						) }
-					</p>
-					<a
-						href="https://calendar.google.com/calendar/appointments/AcZssZ3mnRQcAL8LU9tPWptKCm05Zge58Oy2jffVIIQ=?gv=true"
-						target="_blank"
-						rel="noopener noreferrer"
-						className="jp4wc-consultation-button button button-primary"
-						style={ { backgroundColor: '#8E24AA', borderColor: '#8E24AA' } }
-					>
-						{ __( '有料相談に申し込む', 'woocommerce-for-japan' ) }
-					</a>
-				</div>
-			</div>
 		</div>
 	);
 };

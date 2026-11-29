@@ -2359,6 +2359,20 @@ msgstr ""
 msgid "Counting…"
 msgstr ""
 
+#: assets/js/build/admin/settings.js:1
+#: assets/js/build/admin/settings.js:23
+msgctxt "settings screen box"
+msgid "Recommended"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Hide recommendations"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Stops the box at the top of this screen that suggests a paid plugin or service of the plugin author. The suggestion is chosen from data on this site only, and nothing is sent."
+msgstr ""
+
 #. translators: 1: revenue band code, 2: its label, 3: order band code, 4: its label
 #: assets/js/build/admin/settings.js:2
 #, js-format
@@ -3109,6 +3123,39 @@ msgstr ""
 msgid "For visitors who are not logged in, author pages (?author= links included) answer \"not found\", author links lead to the home page, and the users sitemap, comment classes and oEmbed leave user names out. For everyone, a failed login on the WordPress and WooCommerce forms, a lost password request and a wrong application password in the REST API get the same answer whether the user exists or not. Logged-in users see the site as before. Turn it off if your theme shows author pages. A display name that is the same as the user name still shows it: change the display name on the user's profile."
 msgstr ""
 
+#: assets/js/build/admin/settings.js:23
+msgid "Paid plugin by Artisan Workshop LLC"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgid "Add tiered cash on delivery fees, shipping data export for Yamato Transport B2, shipment tracking, postcode autofill in the Checkout block, scheduled plugin updates and more."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgid "View the PRO version"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgid "Paid service by Shinobiashi Inc."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgctxt "service name"
+msgid "omotegae"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgid "Gives your store a new look while its products and orders stay as they are. Three design proposals are free."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgid "View omotegae"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgid "Dismiss this recommendation"
+msgstr ""
+
 #: assets/js/build/admin/settings.js:18
 msgid "Forbid file editing in the admin screens"
 msgstr ""
@@ -3179,18 +3226,6 @@ msgstr ""
 
 #: assets/js/build/admin/settings.js:18
 msgid "Japanized for WooCommerce Settings"
-msgstr ""
-
-#: assets/js/build/admin/settings.js:18
-msgid "For those who are having trouble with WooCommerce"
-msgstr ""
-
-#: assets/js/build/admin/settings.js:18
-msgid "We are currently offering 30-minute paid Zoom consultations. A professional from Woo Agency will assess your current situation and suggest the best course of action."
-msgstr ""
-
-#: assets/js/build/admin/settings.js:18
-msgid "有料相談に申し込む"
 msgstr ""
 
 #: assets/js/build/blocks/delivery-block-editor.js:1
