@@ -5,8 +5,8 @@
 - オプション: auto-commit
 - 開始: 2026-11-30
 - PR: #357 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/357
-- 現在のステップ: 6（G2 の依頼・待ち、Copilot のみ）
-- Copilot: 依頼 1 回 / 未収束
+- 現在のステップ: 6（G3 の依頼・待ち、Copilot のみ）
+- Copilot: 依頼 2 回 / 未収束
 - Codex: 依頼 1 回 / 収束（G1 で新規指摘なし）
 
 ## ログ
@@ -21,3 +21,4 @@
 | 2026-11-30 | 4 | upstream へ push（ba7f34f、T=2026-11-29T22:56:50Z）、PR #357 作成（milestone Version 3.3.0） |
 | 2026-11-30 | 5-6 | CI green（ba7f34f）のあと G1 を依頼（T=2026-11-29T22:56:50Z、`--request-codex`）。Copilot・Codex とも応答 |
 | 2026-11-30 | 7 | G1: Codex 指摘なし → 収束。Copilot 2 件（G1-1・G1-2、カードの状態の読み書きの競合）を Medium として修正 ee2ccdf（`move()` の条件つきの書き込み）。テスト 2 件、ミューテーション 3 件 CAUGHT、1252 件 green。auto-commit。push（T=2026-11-29T23:10:30Z）、返信・Resolve・サマリコメント投稿 |
+| 2026-11-30 | 6-7 | G2（Copilot のみ、T=2026-11-29T23:11:20Z）: 新規 1 件 G2-1「ビルド済みの JS にカードが無い」→ 誤検知として保留（HEAD の settings.js に含まれ、ビルドし直しても差分なし）。返信・サマリコメント投稿、backlog に記録。新規指摘があったので未収束 → G3 を依頼 |
