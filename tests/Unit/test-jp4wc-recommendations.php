@@ -105,6 +105,29 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Order storages: HPOS and the posts table.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public function storage_provider() {
+		return array(
+			'HPOS'  => array( 'yes' ),
+			'posts' => array( 'no' ),
+		);
+	}
+
+	/**
+	 * Stores orders in HPOS or in the posts table (the bootstrap creates the HPOS tables).
+	 *
+	 * @param string $hpos Value of woocommerce_custom_orders_table_enabled.
+	 */
+	private function use_order_storage( $hpos ) {
+		update_option( 'woocommerce_custom_orders_table_enabled', $hpos );
+		update_option( 'woocommerce_custom_orders_table_data_sync_enabled', 'no' );
+		$this->assertSame( 'yes' === $hpos, Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() );
+	}
+
+	/**
 	 * Makes the store suit omotegae: JP4WC Pro is active and a paid order came in today.
 	 */
 	private function suit_omotegae() {
@@ -186,9 +209,15 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A store with JP4WC Pro, a classic theme and a paid order is offered omotegae.
+	 * A store with JP4WC Pro, a classic theme and a paid order is offered omotegae,
+	 * in either order storage.
+	 *
+	 * @dataProvider storage_provider
+	 *
+	 * @param string $hpos Value of woocommerce_custom_orders_table_enabled.
 	 */
-	public function test_omotegae_is_suggested_to_a_selling_classic_theme_store_with_pro() {
+	public function test_omotegae_is_suggested_to_a_selling_classic_theme_store_with_pro( $hpos ) {
+		$this->use_order_storage( $hpos );
 		$this->assertFalse( wp_is_block_theme() );
 		$this->suit_omotegae();
 
@@ -218,12 +247,12 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Orders that do not count as paid in the last 30 days.
+	 * Orders that do not count as paid in the last 30 days, in either order storage.
 	 *
-	 * @return array<string, array{0: string|null, 1: int}>
+	 * @return array<string, array{0: string|null, 1: int, 2: string}>
 	 */
 	public function orders_that_do_not_count() {
-		return array(
+		$orders = array(
 			'no order'                => array( null, 0 ),
 			'pending'                 => array( 'pending', 0 ),
 			'on hold'                 => array( 'on-hold', 0 ),
@@ -234,6 +263,13 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 			'failed'                  => array( 'failed', 0 ),
 			'checkout draft (Blocks)' => array( 'checkout-draft', 0 ),
 		);
+		$cases  = array();
+		foreach ( $this->storage_provider() as $storage => $hpos ) {
+			foreach ( $orders as $name => $order ) {
+				$cases[ $name . ', ' . $storage ] = array_merge( $order, $hpos );
+			}
+		}
+		return $cases;
 	}
 
 	/**
@@ -243,8 +279,10 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 	 *
 	 * @param string|null $status Status of the order, null for none.
 	 * @param int         $age    Seconds since the order was created.
+	 * @param string      $hpos   Value of woocommerce_custom_orders_table_enabled.
 	 */
-	public function test_store_without_recent_paid_order_is_not_offered_omotegae( $status, $age ) {
+	public function test_store_without_recent_paid_order_is_not_offered_omotegae( $status, $age, $hpos ) {
+		$this->use_order_storage( $hpos );
 		$this->set_static( 'pro_active', true );
 		if ( null !== $status ) {
 			$this->create_order( $status, $age );
@@ -255,9 +293,14 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A completed order of 29 days ago counts.
+	 * A completed order of 29 days ago counts, in either order storage.
+	 *
+	 * @dataProvider storage_provider
+	 *
+	 * @param string $hpos Value of woocommerce_custom_orders_table_enabled.
 	 */
-	public function test_completed_order_of_29_days_ago_counts() {
+	public function test_completed_order_of_29_days_ago_counts( $hpos ) {
+		$this->use_order_storage( $hpos );
 		$this->create_order( 'completed', 29 * DAY_IN_SECONDS );
 
 		$this->assertTrue( JP4WC_Recommendations::has_paid_orders_in_last_30_days() );
