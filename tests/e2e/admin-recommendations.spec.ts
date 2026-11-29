@@ -151,17 +151,27 @@ test.describe( 'Recommended box (#349)', () => {
 		}
 	} );
 
-	test( '"Hide recommendations" in the General tab removes the box and is saved', async ( {
-		page,
-	} ) => {
-		await answerWith( page, [ { key: 'pro', url: PRO_URL } ] );
+	/**
+	 * Answers the settings screen's own GET with the hide setting given, and its
+	 * POST with what was posted, without saving.
+	 *
+	 * @param page Page.
+	 * @param hide Saved "Hide recommendations".
+	 * @return The settings posted.
+	 */
+	const settingsWith = async ( page: Page, hide: '' | '1' ) => {
 		const saved: Record< string, unknown >[] = [];
 		await page.route( isRoute( SETTINGS_ROUTE ), async ( route: Route ) => {
 			if ( route.request().method() !== 'POST' ) {
-				await route.continue();
+				const real = ( await ( await route.fetch() ).json() ) as Record<
+					string,
+					unknown
+				>;
+				await route.fulfill( {
+					json: { ...real, 'hide-recommendations': hide },
+				} );
 				return;
 			}
-			// Answer as the site would, without saving.
 			const posted = route.request().postDataJSON() as Record<
 				string,
 				unknown
@@ -169,16 +179,48 @@ test.describe( 'Recommended box (#349)', () => {
 			saved.push( posted );
 			await route.fulfill( { json: posted } );
 		} );
+		return saved;
+	};
+
+	test( '"Hide recommendations" removes the box once it is saved', async ( {
+		page,
+	} ) => {
+		await answerWith( page, [ { key: 'pro', url: PRO_URL } ] );
+		const saved = await settingsWith( page, '' );
 		await page.goto( SETTINGS );
 		await expect( box( page ) ).toHaveCount( 1 );
 
 		await page
 			.getByRole( 'checkbox', { name: 'Hide recommendations' } )
 			.check();
+		// Not saved yet: the server still shows the box.
+		await expect( box( page ) ).toHaveCount( 1 );
+
 		await page.getByRole( 'button', { name: 'Save Settings' } ).click();
 
 		await expect.poll( () => saved.length ).toBe( 1 );
 		expect( saved[ 0 ][ 'hide-recommendations' ] ).toBe( '1' );
 		await expect( box( page ) ).toHaveCount( 0 );
+	} );
+
+	test( 'turning "Hide recommendations" off and saving brings the box back', async ( {
+		page,
+	} ) => {
+		await answerWith( page, [ { key: 'pro', url: PRO_URL } ] );
+		const saved = await settingsWith( page, '1' );
+		await page.goto( SETTINGS );
+		const toggle = page.getByRole( 'checkbox', {
+			name: 'Hide recommendations',
+		} );
+		await expect( toggle ).toBeChecked();
+		await expect( box( page ) ).toHaveCount( 0 );
+
+		await toggle.uncheck();
+		await expect( box( page ) ).toHaveCount( 0 );
+		await page.getByRole( 'button', { name: 'Save Settings' } ).click();
+
+		await expect.poll( () => saved.length ).toBe( 1 );
+		expect( saved[ 0 ][ 'hide-recommendations' ] ).toBe( '' );
+		await expect( box( page ) ).toHaveCount( 1 );
 	} );
 } );

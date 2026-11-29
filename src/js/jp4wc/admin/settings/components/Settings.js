@@ -49,6 +49,9 @@ const Settings = () => {
 	const [ saving, setSaving ] = useState( false );
 	const [ message, setMessage ] = useState( null );
 	const [ error, setError ] = useState( null );
+	// The saved "Hide recommendations", not the toggle being edited: the server
+	// chooses the recommendation with the saved one.
+	const [ hideRecommendations, setHideRecommendations ] = useState( false );
 
 	// Load settings from API
 	useEffect( () => {
@@ -64,6 +67,9 @@ const Settings = () => {
 				method: 'GET',
 			} );
 			setSettings( response );
+			setHideRecommendations(
+				response?.[ 'hide-recommendations' ] === '1'
+			);
 		} catch ( err ) {
 			setError(
 				err.message ||
@@ -87,6 +93,9 @@ const Settings = () => {
 			} );
 
 			setSettings( response );
+			setHideRecommendations(
+				response?.[ 'hide-recommendations' ] === '1'
+			);
 			setMessage(
 				__( 'Settings saved successfully.', 'woocommerce-for-japan' )
 			);
@@ -192,9 +201,7 @@ const Settings = () => {
 				</Notice>
 			) }
 
-			{ settings?.[ 'hide-recommendations' ] !== '1' && (
-				<Recommendation />
-			) }
+			{ ! hideRecommendations && <Recommendation /> }
 
 			<TabPanel
 				className="jp4wc-settings-tabs"
