@@ -448,11 +448,14 @@ class WC_Paidy_Order_Status_Hooks_Test extends WP_UnitTestCase {
 		paidy_redirect_to_wizard();
 		$this->assertSame( $before, $this->callback_count( 'woocommerce_receipt_paidy' ) );
 
-		// Paidy is enabled, so the redirect is not due and the flag stays.
+		// A store manager's admin page reads the setting: Paidy is enabled, so
+		// the redirect is not due, and the check removes the flag (#350).
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		wp_get_current_user()->add_cap( 'manage_woocommerce' );
 		update_option( 'paidy_do_activation_redirect', true );
 		update_option( 'woocommerce_paidy_settings', array( 'enabled' => 'yes' ) );
 		paidy_redirect_to_wizard();
 		$this->assertSame( $before, $this->callback_count( 'woocommerce_receipt_paidy' ) );
-		$this->assertNotFalse( get_option( 'paidy_do_activation_redirect', false ) );
+		$this->assertFalse( get_option( 'paidy_do_activation_redirect', false ) );
 	}
 }

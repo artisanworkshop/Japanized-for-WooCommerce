@@ -10,6 +10,7 @@ defined( 'ABSPATH' ) || exit;
 
 // Loaded here as well: an earlier version's JP4WC::includes() may load this file (#266).
 require_once __DIR__ . '/admin/class-jp4wc-recommendations.php';
+require_once __DIR__ . '/admin/class-jp4wc-paidy-card.php';
 
 /**
  * JP4WC_Install Class.
@@ -127,14 +128,18 @@ class JP4WC_Install {
 			add_option( 'jp4wc-first-installing', 'yes' );
 			// The settings screen's "Recommended" box waits 7 days from here.
 			JP4WC_Recommendations::record_first_install();
+			// The first admin page a store manager opens may open the Paidy wizard
+			// (paidy_redirect_to_wizard()). Only the first install sets this (#350).
+			update_option( 'paidy_do_activation_redirect', true );
 		} else {
 			delete_option( 'jp4wc-first-installing' );
+			// Versions before 3.3.0 set the redirect on every update, and it could
+			// wait there for days.
+			delete_option( 'paidy_do_activation_redirect' );
+			// The Paidy card closed with "Later" may come back once after an update.
+			JP4WC_Paidy_Card::after_update();
 		}
 		update_option( 'jp4wc_version', JP4WC_VERSION );
-		$paidy_do_activation_redirect = get_option( 'paidy_do_activation_redirect', false );
-		if ( ! $paidy_do_activation_redirect ) {
-			update_option( 'paidy_do_activation_redirect', true );
-		}
 	}
 }
 JP4WC_Install::init();

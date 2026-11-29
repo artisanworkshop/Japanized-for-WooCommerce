@@ -173,19 +173,9 @@ function jp4wc_bundled_translation_file() {
 	return $files[ $locale ];
 }
 
-// Register activation hook.
-register_activation_hook( __FILE__, 'jp4wc_activation_redirect' );
-// deactivation.
+// Deactivation. The redirect to the Paidy wizard is due only after the first
+// install (JP4WC_Install), never after an activation or a deactivation (#350).
 register_deactivation_hook( __FILE__, 'jp4wc_on_deactivation' );
-
-/**
- * Add option for activation redirect.
- *
- * @return void
- */
-function jp4wc_activation_redirect() {
-	add_option( 'paidy_do_activation_redirect', true );
-}
 
 /**
  * Flush rewrite rules on deactivate.
@@ -193,7 +183,6 @@ function jp4wc_activation_redirect() {
  * @return void
  */
 function jp4wc_on_deactivation() {
-	add_option( 'paidy_do_activation_redirect', true );
 	flush_rewrite_rules();
 	// Events of the security check (JP4WC_Security_Feed, not loaded without WooCommerce).
 	// After activation, JP4WC_Security_Feed::ensure_schedule() schedules the sync again on the next request.
@@ -339,25 +328,38 @@ if ( ! class_exists( 'WC_Paidy' ) ) :
 		new WC_Paidy_Admin_Notices();
 	}
 
-	// Redirect when the plugin is activated or updated.
+	// Redirect once after the first install.
 	add_action( 'admin_init', 'paidy_redirect_to_wizard' );
 
 	/**
-	 * Redirects to the Paidy wizard after plugin activation.
+	 * Redirects to the Paidy wizard once after the first install.
+	 *
+	 * JP4WC_Install sets `paidy_do_activation_redirect` on the first install
+	 * only. The first admin page a store manager opens then decides: it opens
+	 * the wizard when Paidy is off and the store had an order in the last 5
+	 * days, and removes the flag either way, so the wizard never opens days
+	 * later. From then on the card on the Payment tab of the settings screen
+	 * suggests Paidy (JP4WC_Paidy_Card, #350).
 	 */
 	function paidy_redirect_to_wizard() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Shared with the standalone Paidy for WooCommerce plugin; whichever loads first defines it (class_exists( 'WC_Paidy' )).
 		if ( ! class_exists( 'WC_Gateway_Paidy' ) ) {
 			return;
 		}
-		if ( get_option( 'paidy_do_activation_redirect', false ) ) {
-			// Read the setting rather than create a gateway, whose constructor adds its hooks again.
-			$settings = get_option( 'woocommerce_paidy_settings', array() );
-			$enabled  = is_array( $settings ) && isset( $settings['enabled'] ) ? $settings['enabled'] : 'no';
-			if ( 'yes' !== $enabled && jp4wc_has_orders_in_last_5_days() ) {
-				delete_option( 'paidy_do_activation_redirect' );
-				wp_safe_redirect( admin_url( 'admin.php?page=wc-admin&path=%2Fpaidy-on-boarding' ) );
-				exit;
-			}
+		if ( ! get_option( 'paidy_do_activation_redirect', false ) ) {
+			return;
+		}
+		// admin_init also runs for AJAX (a shopper's included) and admin-post.php requests:
+		// keep the flag for an admin page a store manager opens.
+		if ( wp_doing_ajax() || ( isset( $GLOBALS['pagenow'] ) && 'admin-post.php' === $GLOBALS['pagenow'] ) || is_network_admin() || isset( $_GET['activate-multi'] ) || ! current_user_can( 'manage_woocommerce' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only tells a bulk activation apart, as WooCommerce does for its own redirect.
+			return;
+		}
+		delete_option( 'paidy_do_activation_redirect' );
+		// Read the setting rather than create a gateway, whose constructor adds its hooks again.
+		$settings = get_option( 'woocommerce_paidy_settings', array() );
+		$enabled  = is_array( $settings ) && isset( $settings['enabled'] ) ? $settings['enabled'] : 'no';
+		if ( 'yes' !== $enabled && jp4wc_has_orders_in_last_5_days() ) {
+			wp_safe_redirect( admin_url( 'admin.php?page=wc-admin&path=%2Fpaidy-on-boarding' ) );
+			exit;
 		}
 	}
 

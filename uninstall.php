@@ -44,6 +44,10 @@ JP4WC_Admin_Notices::uninstall();
 require_once __DIR__ . '/includes/admin/class-jp4wc-recommendations.php';
 JP4WC_Recommendations::uninstall();
 
+// The Payment tab's "Apply for Paidy" card: its state on every site.
+require_once __DIR__ . '/includes/admin/class-jp4wc-paidy-card.php';
+JP4WC_Paidy_Card::uninstall();
+
 // The security check: its WP-Cron events, options and downloaded files on every site, and closed notices.
 require_once __DIR__ . '/includes/admin/class-jp4wc-security-notice.php';
 JP4WC_Security_Feed::uninstall();

@@ -18,6 +18,7 @@ require_once __DIR__ . '/class-jp4wc-settings-api.php';
 require_once __DIR__ . '/class-jp4wc-security-api.php';
 require_once __DIR__ . '/class-jp4wc-admin-php-notice.php';
 require_once __DIR__ . '/class-jp4wc-recommendations.php';
+require_once __DIR__ . '/class-jp4wc-paidy-card.php';
 
 /**
  * JP4WC Admin Settings Class by block.
@@ -130,6 +131,7 @@ class JP4WC_Admin_Settings {
 		$security->register_routes();
 
 		JP4WC_Recommendations::register_routes();
+		JP4WC_Paidy_Card::register_routes();
 	}
 
 	/**
