@@ -2024,6 +2024,18 @@ msgstr ""
 "Japanized for WooCommerce は利用可能ですが、動いておりません。WooCommerce を"
 "インストールして、アクティブにする必要があります。"
 
+#: woocommerce-for-japan.php:288
+msgid "Documentation"
+msgstr "ドキュメント"
+
+#: woocommerce-for-japan.php:289
+msgid "Support"
+msgstr "サポート"
+
+#: woocommerce-for-japan.php:292
+msgid "PRO version"
+msgstr "PRO 版"
+
 #: assets/js/build/admin/settings.js:1
 msgid "Address Display Setting"
 msgstr "顧客入力項目設定"
@@ -3588,6 +3600,7 @@ msgstr ""
 "再チェックはまだ終わっていません。WP-Cron で実行されるため、しばらくしてから"
 "このページを再読み込みして結果を確認してください。"
 
+#: woocommerce-for-japan.php:262
 #: assets/js/build/admin/settings.js:18
 msgid "Settings"
 msgstr "設定"
