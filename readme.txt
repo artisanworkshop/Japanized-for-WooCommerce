@@ -84,10 +84,10 @@ Works smoothly with WooCommerce core features and popular extensions. Fully comp
 **Recommendations**
 * The top of the settings screen shows one suggestion at a time for a paid plugin or service of the plugin's author: wc4jp-pro.work (Artisan Workshop LLC) and shinobiashi.ai (Shinobiashi Inc.) are both run by the author of this plugin
 * It shows only to store managers whose admin is in Japanese, from 7 days after the first install, is chosen from data on the site only (whether JP4WC PRO is active, whether the theme is a block theme and whether there are recent orders) and sends nothing; a suggestion that is closed does not come back
-* The plugin's row on the Plugins screen links to JP4WC PRO ("PRO version") on the same conditions, from the first day, besides "Documentation" and "Support"
+* Besides "Documentation" and "Support", the plugin's row on the Plugins screen links to JP4WC PRO ("PRO version") while JP4WC PRO is not active, for store managers whose admin is in Japanese, from the first day; this link cannot be closed, and closing the suggestion does not remove it
 * "Hide recommendations" in the General tab turns off both the suggestion and the "PRO version" link
 * Links to these sites that suggest something carry campaign parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`) that name only the place of the link and the item, never the site, the store or the user
-* The card on the Payment tab that suggests applying for Paidy shows while Paidy is not enabled, the store sells in yen and has not applied, in every admin language and without the 7-day wait, and "Hide recommendations" does not turn it off: "Later" hides it until an update at least 180 days later, which shows it once more only when the store has a paid order in the last 30 days, and "Don't show again" hides it for good
+* The card on the Payment tab that suggests applying for Paidy shows while Paidy is not enabled, the store sells in yen, has not applied and does not take Paidy through Paygent, in every admin language and without the 7-day wait, and "Hide recommendations" does not turn it off: "Later" hides it until an update at least 180 days later, which shows it once more only when the store has a paid order in the last 30 days, and "Don't show again" hides it for good
 
 Note: Paidy Checkout is also available as a standalone payment plugin.
 
