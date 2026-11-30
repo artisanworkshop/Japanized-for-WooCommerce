@@ -10,6 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
+// Builds the link. Loaded here too: during an update, an earlier version's includes() can load this file.
+require_once __DIR__ . '/class-jp4wc-recommendations.php';
+
 if ( ! class_exists( 'JP4WC_Admin_PHP_Notice', false ) ) :
 
 	/**
@@ -46,7 +49,7 @@ if ( ! class_exists( 'JP4WC_Admin_PHP_Notice', false ) ) :
 		public function render() {
 			wp_enqueue_style( 'jp4wc_admin_php_notice', JP4WC_URL_PATH . 'assets/css/dashboard-php-notice.css', array(), JP4WC_VERSION );
 
-			$php_notice_link = 'https://wc4jp-pro.work/php-updates-unavoidable-obligation/';
+			$php_notice_link = JP4WC_Recommendations::url( 'https://wc4jp-pro.work/php-updates-unavoidable-obligation/', 'php-update-article', 'dashboard-v1' );
 
 			include __DIR__ . '/views/html-admin-dashboard-php-notice.php';
 		}
