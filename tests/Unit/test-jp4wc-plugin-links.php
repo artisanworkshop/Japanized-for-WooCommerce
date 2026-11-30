@@ -229,45 +229,86 @@ class JP4WC_Plugin_Links_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The callbacks run while WooCommerce is inactive: they call no WooCommerce function.
+	 * Returns the source of a function.
+	 *
+	 * @param string $name Function.
+	 * @return string
+	 */
+	private function source_of( $name ) {
+		$function = new ReflectionFunction( $name );
+		return implode( '', array_slice( file( $function->getFileName() ), $function->getStartLine() - 1, $function->getEndLine() - $function->getStartLine() + 1 ) );
+	}
+
+	/**
+	 * The callbacks run while WooCommerce is inactive: they use no WooCommerce function or class.
 	 *
 	 * The Plugins screen lists the plugin without WooCommerce too. The tests
-	 * always load WooCommerce, so the source is checked instead.
+	 * always load WooCommerce, so the source is checked instead: calls of
+	 * wc_*(), woocommerce_*(), get_woocommerce_*() and WC() (namespaced or
+	 * not), and any use of a WC_* or WooCommerce class.
 	 */
-	public function test_row_link_callbacks_call_no_woocommerce_function() {
-		$calls = array();
+	public function test_row_link_callbacks_use_no_woocommerce_code() {
+		$names = array( T_STRING, T_NAME_FULLY_QUALIFIED, T_NAME_QUALIFIED );
+		$uses  = array();
 		foreach ( array( 'jp4wc_plugin_action_links', 'jp4wc_plugin_row_meta', 'jp4wc_plugin_row_links_pro' ) as $name ) {
-			$function = new ReflectionFunction( $name );
-			$lines    = array_slice( file( $function->getFileName() ), $function->getStartLine() - 1, $function->getEndLine() - $function->getStartLine() + 1 );
-			$tokens   = array_values(
+			$tokens = array_values(
 				array_filter(
-					token_get_all( '<?php ' . implode( '', $lines ) ),
+					token_get_all( '<?php ' . $this->source_of( $name ) ),
 					static function ( $token ) {
 						return ! is_array( $token ) || ! in_array( $token[0], array( T_WHITESPACE, T_COMMENT, T_DOC_COMMENT ), true );
 					}
 				)
 			);
 			foreach ( $tokens as $i => $token ) {
-				if ( is_array( $token ) && T_STRING === $token[0] && isset( $tokens[ $i + 1 ] ) && '(' === $tokens[ $i + 1 ] && preg_match( '/^(wc_|woocommerce_|WC$|get_woocommerce_)/i', $token[1] ) ) {
-					$calls[] = $name . ': ' . $token[1];
+				if ( ! is_array( $token ) || ! in_array( $token[0], $names, true ) || ! isset( $tokens[ $i + 1 ] ) ) {
+					continue;
+				}
+				$next  = $tokens[ $i + 1 ];
+				$short = ltrim( $token[1], '\\' );
+				$call  = '(' === $next && preg_match( '/^(wc_|woocommerce_|get_woocommerce_|WC$)/i', $short );
+				$class = ( ( is_array( $next ) && T_DOUBLE_COLON === $next[0] ) || ( isset( $tokens[ $i - 1 ] ) && is_array( $tokens[ $i - 1 ] ) && T_NEW === $tokens[ $i - 1 ][0] ) ) && preg_match( '/^(WC_|WooCommerce)/', $short );
+				if ( $call || $class ) {
+					$uses[] = $name . ': ' . $token[1];
 				}
 			}
 		}
-		$this->assertSame( array(), $calls );
+		$this->assertSame( array(), $uses );
 	}
 
 	/**
-	 * Without JP4WC_Recommendations (WooCommerce inactive), the row links to JP4WC PRO only through it.
+	 * What needs WooCommerce runs only after a check that it is there.
 	 *
-	 * The PRO link needs the class, so the check that it is loaded comes first.
+	 * The tests always load WooCommerce, so the order is checked on the source:
+	 * "Settings" links to a screen that exists only with WooCommerce, and the
+	 * PRO link needs JP4WC_Recommendations, which JP4WC loads only with it.
 	 */
-	public function test_pro_link_checks_that_the_recommendations_are_loaded() {
-		$function = new ReflectionFunction( 'jp4wc_plugin_row_links_pro' );
-		$source   = implode( '', array_slice( file( $function->getFileName() ), $function->getStartLine() - 1, $function->getEndLine() - $function->getStartLine() + 1 ) );
-
-		$guard = strpos( $source, "class_exists( 'JP4WC_Recommendations', false )" );
+	public function test_woocommerce_dependent_links_check_first() {
+		$actions = $this->source_of( 'jp4wc_plugin_action_links' );
+		$guard   = strpos( $actions, "if ( ! class_exists( 'WooCommerce', false )" );
 		$this->assertNotFalse( $guard );
-		$this->assertLessThan( strpos( $source, 'JP4WC_Recommendations::' ), $guard );
+		$this->assertLessThan( strpos( $actions, "admin_url( 'admin.php?page=jp4wc-settings' )" ), $guard );
+
+		$pro   = $this->source_of( 'jp4wc_plugin_row_links_pro' );
+		$guard = strpos( $pro, "if ( ! class_exists( 'JP4WC_Recommendations', false )" );
+		$this->assertNotFalse( $guard );
+		$this->assertLessThan( strpos( $pro, 'JP4WC_Recommendations::' ), $guard );
+
+		$row  = $this->source_of( 'jp4wc_plugin_row_meta' );
+		$when = strpos( $row, 'if ( jp4wc_plugin_row_links_pro() ) {' );
+		$this->assertNotFalse( $when );
+		$this->assertSame( 1, substr_count( $row, 'JP4WC_Recommendations::' ) );
+		$this->assertLessThan( strpos( $row, 'JP4WC_Recommendations::url(' ), $when );
+	}
+
+	/**
+	 * Links that another plugin's filter broke into a non-array still get the plugin's links.
+	 */
+	public function test_non_array_links_are_taken_as_a_list() {
+		$actions = apply_filters( 'plugin_action_links_' . $this->plugin_file(), false, $this->plugin_file(), array(), 'all' );
+		$this->assertSame( array( 'Settings' ), array_keys( $this->hrefs( $actions ) ) );
+
+		$row = apply_filters( 'plugin_row_meta', false, $this->plugin_file(), array(), 'all' );
+		$this->assertSame( array( 'Documentation', 'Support', 'PRO version' ), array_keys( $this->hrefs( $row ) ) );
 	}
 
 	/**
