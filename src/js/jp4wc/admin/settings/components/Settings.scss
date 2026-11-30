@@ -643,6 +643,36 @@
 	}
 }
 
+// The "Apply for Paidy" card of the Payment tab (PaidyCard.js).
+.jp4wc-paidy-card {
+	margin: 0 0 24px;
+	padding: 16px 20px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-left: 4px solid #3858e9;
+	border-radius: 4px;
+
+	.jp4wc-paidy-card__title {
+		margin: 0 0 6px;
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.4;
+	}
+
+	.jp4wc-paidy-card__text {
+		margin: 0 0 12px;
+		font-size: 13px;
+		line-height: 1.6;
+		color: #3c434a;
+	}
+
+	.jp4wc-paidy-card__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+}
+
 // "Save as PDF" prints the report of the free check alone (SecurityScan.js):
 // everything but the report and the elements that hold it is left out.
 @media print {

@@ -1439,12 +1439,6 @@ msgstr ""
 msgid "Paidy is in live mode however your test keys may not be valid. Live keys start with pk_live and sk_live. Please go to your settings and, <a href=\"%s\">set your Paidy account keys</a>."
 msgstr ""
 
-#. translators: 1) Paidy PR link
-#: includes/gateways/paidy/class-wc-paidy-admin-notices.php:143
-#, php-format
-msgid "Paidy payment is a monthly postpaid payment that is adopted by Amazon and Yodobashi Camera. <a href=\"%s\">Click here for details.</a>"
-msgstr ""
-
 #: includes/gateways/paidy/class-wc-paidy-admin-notices.php:156
 #: includes/gateways/paidy/class-wc-paidy-apply-admin-dashboard.php:101
 msgid "Action failed. Please refresh the page and retry."
@@ -2371,6 +2365,28 @@ msgstr ""
 
 #: assets/js/build/admin/settings.js:1
 msgid "Stops the box at the top of this screen that suggests a paid plugin or service of the plugin author. The suggestion is chosen from data on this site only, and nothing is sent."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Offer Paidy at checkout"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "With Paidy, customers pay for their purchases together the following month, using only an email address and a mobile phone number. You can apply and set it up from this plugin."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Apply for Paidy"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgctxt "Paidy card"
+msgid "Later"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgctxt "Paidy card"
+msgid "Don't show again"
 msgstr ""
 
 #. translators: 1: revenue band code, 2: its label, 3: order band code, 4: its label

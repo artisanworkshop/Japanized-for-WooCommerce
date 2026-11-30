@@ -12,6 +12,7 @@ import {
 	Notice,
 } from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
+import PaidyCard from './PaidyCard';
 
 const PaymentSettings = ( {
 	settings,
@@ -50,6 +51,8 @@ const PaymentSettings = ( {
 
 	return (
 		<div className="jp4wc-payment-settings">
+			<PaidyCard />
+
 			<PanelBody
 				title={ __( 'Payment Method', 'woocommerce-for-japan' ) }
 				opened={ panelStates.paymentMethod }

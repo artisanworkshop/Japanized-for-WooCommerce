@@ -27,6 +27,7 @@ class JP4WC_Load_At_Plugins_Loaded_Test extends WP_UnitTestCase {
 			'PHP notice, dashboard'          => array( 'includes/admin/class-jp4wc-admin-php-notice.php', 'JP4WC_Admin_PHP_Notice' ),
 			'removed notices clean-up, init' => array( 'includes/admin/class-jp4wc-admin-notices.php', 'JP4WC_Admin_Notices' ),
 			'recommendations, rest_api_init' => array( 'includes/admin/class-jp4wc-recommendations.php', 'JP4WC_Recommendations' ),
+			'Paidy card, rest_api_init'      => array( 'includes/admin/class-jp4wc-paidy-card.php', 'JP4WC_Paidy_Card' ),
 			'delivery fields, init 0'        => array( 'includes/blocks/class-jp4wc-delivery-blocks-integration.php', 'JP4WC_Delivery_Blocks_Integration' ),
 			'yomigana fields, init 0'        => array( 'includes/blocks/class-jp4wc-yomigana-blocks-integration.php', 'JP4WC_Yomigana_Blocks_Integration' ),
 			'post office bank block, init 5' => array( 'includes/blocks/class-wc-payments-postofficebank-blocks-support.php', 'WC_Payments_PostOfficeBank_Blocks_Support' ),
