@@ -45,6 +45,10 @@ Works smoothly with WooCommerce core features and popular extensions. Fully comp
 * Auto-fill address from postal code using Yahoo! API integration
 * Company name field support
 
+**Price Display**
+* Amounts in Japanese yen shown as "1,000円" instead of "¥1,000" (off by default), in the store, the Cart and Checkout blocks, emails and the admin
+* WooCommerce's currency position setting is kept as it is, so turning this off brings it back
+
 **Shipping & Delivery**
 * Delivery date and time selection at checkout
 * Delivery time slot management
@@ -158,6 +162,10 @@ Yes, absolutely! All features are modular and can be enabled or disabled individ
 = Is the plugin compatible with multilingual sites? =
 
 Yes, the plugin is compatible with WPML and other multilingual plugins. It automatically detects the language and adjusts features accordingly. Japanese-specific features are only applied when the site language is set to Japanese.
+
+= How do I show prices as "1,000円" instead of "¥1,000"? =
+
+Turn on **Show yen amounts as "1,000円"** in WooCommerce → JP4WC Settings → General Settings → Price Display Setting. It changes amounts in Japanese yen wherever WooCommerce shows them: the shop, the Cart and Checkout blocks, emails and the admin. While it is on, the currency position on WooCommerce's General settings is not used for yen and cannot be changed there; turning it off brings back the position saved there. Developers can change the symbol with the `jp4wc_yen_suffix_symbol` filter.
 
 = How do I set up delivery date and time selection? =
 
