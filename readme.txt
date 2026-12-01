@@ -82,7 +82,7 @@ Works smoothly with WooCommerce core features and popular extensions. Fully comp
 **Additional Features**
 * Email template optimization for Japanese format
 * Address validation for Japanese postal codes
-* Affiliate integration (A8.net, Access Trade, Value Commerce)
+* Affiliate integration (A8.net, felmat)
 * WooCommerce Blocks compatibility
 
 **Recommendations**
@@ -96,6 +96,20 @@ Works smoothly with WooCommerce core features and popular extensions. Fully comp
 Note: Paidy Checkout is also available as a standalone payment plugin.
 
 [youtube https://www.youtube.com/watch?v=mPYlDDuGzis]
+
+= Japanized for WooCommerce PRO (paid add-on) =
+
+Every feature of this plugin is free and needs no license key. For stores that want to save more time on daily shipping and payment work, the author of this plugin also sells [Japanized for WooCommerce PRO](https://wc4jp-pro.work/product/jp4wc-pro/), a separate add-on (GPLv3) that runs on top of this plugin and adds:
+
+* COD fees in tiers by order amount, including a progressive method like the rate tables of carriers
+* Delivery company and tracking number on orders, with a tracking link on the order page and in emails (Yamato Transport, Sagawa Express and Japan Post)
+* Yamato Transport B2 Cloud: export orders to the B2 format and import tracking numbers in bulk
+* Postal code auto-fill (with your Google Maps Geocoding API key) and noshi (熨斗) selection in the Checkout block
+* Conversion tracking for ChatGPT Ads
+* Scheduled updates of the plugins and themes you choose, kept off Japanese national holidays and your closed days, with notifications by email, Slack, Discord or Chatwork
+* Your own coming soon page
+
+PRO is sold on wc4jp-pro.work, not on WordPress.org, and questions about it go there; the WordPress.org support forum is for this free plugin.
 
 = External Services =
 
@@ -128,11 +142,11 @@ The manual installation method involves downloading and uploading our plugin to 
 
 == Screenshots ==
 
-1. General Settings - Configure name reading (Yomigana) fields, address display options, and honorific titles.
+1. General Settings - Configure name reading (Yomigana) fields, honorific titles, Classic Checkout options, showing yen amounts as "1,000円", the address fields to hide for virtual products, and hiding recommendations.
 2. Shipment Settings - Set up delivery date designation, delivery time zones, holidays, and shipping notification options.
 3. Payment Settings - Enable and configure Japanese payment methods including bank transfer, postal transfer, pay at store, and extra charge settings.
 4. Law Settings - Configure Specified Commercial Transaction Law (特定商取引法) information including shop name, company details, owner information, and legal notices.
-5. Affiliate Settings - Set up affiliate tracking for Japanese affiliate networks including A8.net, Felmat (ValueCommerce), and Access Trade.
+5. Affiliate Settings - Set up affiliate tracking for the Japanese affiliate networks A8.net and felmat.
 6. Checkout Block - WooCommerce Blocks checkout page displaying Japanese address format, name reading fields, and delivery date/time selection.
 7. Classic Checkout - Traditional WooCommerce checkout page with Japanese localization features including address fields and delivery options.
 8. Security - Check installed plugins, themes and WordPress against known vulnerabilities, see a score for each of the four requirements of the Credit Card Security Guidelines with the items that need action and how to fix them, turn on the login attempt limiter and the hardening options, and see what uses XML-RPC.
@@ -181,7 +195,7 @@ For support, please visit the [plugin support forum](https://wordpress.org/suppo
 
 = Is this plugin free? =
 
-Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license.
+Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license, and none of its features is locked behind a license key or a paid upgrade. Japanized for WooCommerce PRO is a separate paid add-on by the same author for stores that want more (see "Japanized for WooCommerce PRO (paid add-on)" in the Description).
 
 == Changelog ==
 
