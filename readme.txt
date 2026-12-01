@@ -128,11 +128,11 @@ The manual installation method involves downloading and uploading our plugin to 
 
 == Screenshots ==
 
-1. General Settings - Configure name reading (Yomigana) fields, address display options, and honorific titles.
+1. General Settings - Configure name reading (Yomigana) fields, honorific titles, Classic Checkout options, showing yen amounts as "1,000円", the address fields to hide for virtual products, and hiding recommendations.
 2. Shipment Settings - Set up delivery date designation, delivery time zones, holidays, and shipping notification options.
 3. Payment Settings - Enable and configure Japanese payment methods including bank transfer, postal transfer, pay at store, and extra charge settings.
 4. Law Settings - Configure Specified Commercial Transaction Law (特定商取引法) information including shop name, company details, owner information, and legal notices.
-5. Affiliate Settings - Set up affiliate tracking for Japanese affiliate networks including A8.net, Felmat (ValueCommerce), and Access Trade.
+5. Affiliate Settings - Set up affiliate tracking for the Japanese affiliate networks A8.net and felmat.
 6. Checkout Block - WooCommerce Blocks checkout page displaying Japanese address format, name reading fields, and delivery date/time selection.
 7. Classic Checkout - Traditional WooCommerce checkout page with Japanese localization features including address fields and delivery options.
 8. Security - Check installed plugins, themes and WordPress against known vulnerabilities, see a score for each of the four requirements of the Credit Card Security Guidelines with the items that need action and how to fix them, turn on the login attempt limiter and the hardening options, and see what uses XML-RPC.
