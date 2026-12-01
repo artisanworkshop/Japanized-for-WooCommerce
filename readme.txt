@@ -5,7 +5,7 @@ Tags: woocommerce, ecommerce, e-commerce, Japanese
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 3.2.1
+Stable tag: 3.3.0
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -185,6 +185,13 @@ Yes, Japanized for WooCommerce is completely free and open source under the GPLv
 
 == Changelog ==
 
+= 3.3.0 - 2026-12-01 =
+* **Added** - An option on the General tab to show amounts in Japanese yen as "1,000円" instead of "¥1,000" (off by default). It applies wherever WooCommerce shows prices: the shop, the Cart and Checkout blocks, e-mails and the admin. While it is on and the store currency is Japanese yen, WooCommerce's "Currency position" is not used for yen and cannot be changed; turning it off brings back the saved position. The symbol can be changed with the `jp4wc_yen_suffix_symbol` filter (#344)
+* **Added** - A "Recommended" box above the tabs of the settings screen that suggests one paid plugin or service of the plugin author that fits the store (JP4WC PRO, or omotegae for a store with a classic theme and recent orders). It is chosen from data on the site only and sends nothing. It shows only to users who manage WooCommerce and use the admin in Japanese, not during the first 7 days after the first install and not for 30 days after it is closed; a closed suggestion does not come back, and "Hide recommendations" on the General tab turns it off. The paid consultation link at the bottom of the settings screen was removed (#349)
+* **Added** - "Settings", "Documentation" and "Support" links in the plugin's row on the Plugins screen, and a "PRO version" link for users who manage WooCommerce and use the admin in Japanese while JP4WC PRO is not active ("Hide recommendations" turns it off) (#351)
+* **Changed** - The Paidy application wizard now opens automatically only once, after the first install, instead of after every update, and only on an admin page opened by a user who manages WooCommerce. Stores that do not use Paidy see an "Apply for Paidy" card at the top of the Payment tab instead, which can be put off ("Later"; it comes back once after 180 days when the store has recent orders) or dismissed for good. The Paidy notice on every admin page was removed (#350)
+* **Removed** - The promotional notice shown on every admin page and the ended PayPal notice. The plugin no longer fetches notice content from wc.artws.info; it connects there only for the vulnerability feed and the free security check described under External Services (#348)
+
 = 3.2.1 - 2026-11-29 =
 * **Changed** - The security check's admin notice is now short and shows how severe the findings are at a glance: one line with the number of known vulnerabilities, a badge for each severity and a button to the Security tab, then one closed row each for WordPress, plugins and themes with the highest severity, the number of affected items and how many have no fix yet. Opening a row lists the affected versions and links to each vulnerability record. When a Critical vulnerability is found, the notice says "Act now" and the row with it is highlighted. A notice closed before the update stays closed until the findings change (#340)
 
@@ -231,6 +238,9 @@ Yes, Japanized for WooCommerce is completely free and open source under the GPLv
 [View complete changelog](https://wc.artws.info/doc/detail-woocommerce-for-japan/wc4jp-change-log/)
 
 == Upgrade Notice ==
+
+= 3.3.0 =
+3.3.0 removes the promotional notice on every admin page and no longer fetches its content from wc.artws.info. The settings screen shows one recommendation chosen from data on the site instead, which you can turn off on the General tab.
 
 = 3.0.2 =
 3.0.2 follows the revised terms of use and privacy policy of the free security check, in force from 2026-11-05. If you used the free check, read them and agree again on the Security tab to run it again. The daily vulnerability check keeps running as before.
