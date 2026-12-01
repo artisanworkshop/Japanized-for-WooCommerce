@@ -5,7 +5,7 @@
 - 開始: 2026-12-01
 - 運用: auto-commit
 - PR: #359 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/359
-- 現在のステップ: 完了（最終報告。マージ待ち）
+- 現在のステップ: 完了（PR #359 マージ済み）
 - Copilot: 依頼 2 回 / 収束（G2 で新規指摘なし、Approval recommended。G1 の 1 件は誤検知で保留）
 - Codex: 依頼 1 回 / 収束（G1 で新規指摘なし）
 
@@ -28,3 +28,4 @@
 | 2026-12-01 18:37 | 6 | G2: `request-gate-review.sh 359 --since 2026-12-01T09:36:58Z --copilot-only --wait-ci`（c4f55d4、CI green） |
 | 2026-12-01 18:50 | 7-8 | G2: Copilot 新規指摘なし（Approval recommended）→ 両 bot 収束。最終報告 |
 | 2026-12-01 19:05 | 8 | 最終報告の後、E2E（admin-settings・admin-recommendations）10 件 green、Copilot の遅れたレビューなし（gate-threads status）。ブラウザーで見ていない確認項目を最終報告に追記 |
+| 2026-12-01 19:05 | - | PR #359 マージ（squash b8a6df8）。post-merge: ブランチ削除（ローカル・upstream）、CLAUDE.md / AGENTS.md に蒸留 |
