@@ -112,10 +112,12 @@ class JP4WC_Admin_Settings {
 			'jp4wc-admin-settings',
 			'jp4wcSettings',
 			array(
-				'apiUrl'   => rest_url( 'jp4wc/v1/settings' ),
-				'nonce'    => wp_create_nonce( 'wp_rest' ),
-				'siteUrl'  => get_site_url(),
-				'adminUrl' => admin_url(),
+				'apiUrl'        => rest_url( 'jp4wc/v1/settings' ),
+				'nonce'         => wp_create_nonce( 'wp_rest' ),
+				'siteUrl'       => get_site_url(),
+				'adminUrl'      => admin_url(),
+				// Read only: the settings response is saved back by the screen.
+				'storeCurrency' => get_woocommerce_currency(),
 			)
 		);
 	}
