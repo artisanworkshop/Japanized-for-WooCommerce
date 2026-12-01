@@ -49,6 +49,25 @@ test( 'settings page loads without JS errors', async ( { page } ) => {
 } );
 
 // ---------------------------------------------------------------------------
+// Link to JP4WC PRO in the General tab (#351)
+// ---------------------------------------------------------------------------
+
+test( 'the General tab links to JP4WC PRO with the campaign parameters only', async ( {
+	page,
+} ) => {
+	await login( page, BASE_URL );
+	await page.goto( `${ BASE_URL }/wp-admin/admin.php?page=jp4wc-settings` );
+
+	const link = page.locator( '.jp4wc-pro-notice a' );
+	await expect( link ).toHaveAttribute(
+		'href',
+		'https://wc4jp-pro.work/product/jp4wc-pro/?utm_source=jp4wc&utm_medium=plugin-admin&utm_campaign=pro&utm_content=general-postcode-v1',
+		{ timeout: 15_000 }
+	);
+	await expect( link ).toHaveAttribute( 'target', '_blank' );
+} );
+
+// ---------------------------------------------------------------------------
 // Yomigana setting
 // ---------------------------------------------------------------------------
 

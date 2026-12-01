@@ -11,6 +11,7 @@ import {
 	Notice,
 } from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
+import { campaignUrl } from './campaign-url';
 
 const GeneralSettings = ( {
 	settings,
@@ -259,7 +260,11 @@ const GeneralSettings = ( {
 							) }
 							{ ' ' }
 							<a
-								href="https://wc4jp-pro.work/product/jp4wc-pro/"
+								href={ campaignUrl(
+									'https://wc4jp-pro.work/product/jp4wc-pro/',
+									'pro',
+									'general-postcode-v1'
+								) }
 								target="_blank"
 								rel="noopener noreferrer"
 							>

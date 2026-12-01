@@ -237,6 +237,94 @@ function jp4wc_fallback_notice() {
 	<?php
 }
 
+// Links in the plugin's row on the Plugins screen, which lists the plugin without WooCommerce too (#351).
+add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'jp4wc_plugin_action_links' );
+add_filter( 'plugin_row_meta', 'jp4wc_plugin_row_meta', 10, 2 );
+
+/**
+ * Adds "Settings" to the action links of the plugin's row on the Plugins screen.
+ *
+ * The settings screen exists only while WooCommerce is active and opens only
+ * for store managers. The network admin has no settings screen and uses
+ * another filter, so the link is not added there.
+ *
+ * @since 3.3.0
+ * @param array $links Action links of the row.
+ * @return array
+ */
+function jp4wc_plugin_action_links( $links ) {
+	$links = (array) $links;
+	if ( ! class_exists( 'WooCommerce', false ) || ! current_user_can( 'manage_woocommerce' ) ) {
+		return $links;
+	}
+	$label = jp4wc_with_bundled_translation(
+		static function () {
+			return __( 'Settings', 'woocommerce-for-japan' );
+		}
+	);
+	array_unshift( $links, sprintf( '<a href="%s">%s</a>', esc_url( admin_url( 'admin.php?page=jp4wc-settings' ) ), esc_html( $label ) ) );
+	return $links;
+}
+
+/**
+ * Adds "Documentation", "Support" and "PRO version" to the plugin's row on the Plugins screen.
+ *
+ * Only the link to JP4WC PRO carries campaign parameters (place and item
+ * only), and it shows only when jp4wc_plugin_row_links_pro() allows it.
+ *
+ * @since 3.3.0
+ * @param array  $links Links below the plugin's description.
+ * @param string $file  Plugin file relative to the plugins directory.
+ * @return array
+ */
+function jp4wc_plugin_row_meta( $links, $file ) {
+	if ( plugin_basename( __FILE__ ) !== $file ) {
+		return $links;
+	}
+	$links = (array) $links;
+	$items = jp4wc_with_bundled_translation(
+		static function () {
+			$items = array(
+				array( 'https://artisanworkshop.github.io/Japanized-for-WooCommerce/', __( 'Documentation', 'woocommerce-for-japan' ) ),
+				array( 'https://wordpress.org/support/plugin/woocommerce-for-japan/', __( 'Support', 'woocommerce-for-japan' ) ),
+			);
+			if ( jp4wc_plugin_row_links_pro() ) {
+				$items[] = array( JP4WC_Recommendations::url( 'https://wc4jp-pro.work/product/jp4wc-pro/', 'pro', 'plugins-row-v1' ), __( 'PRO version', 'woocommerce-for-japan' ) );
+			}
+			return $items;
+		}
+	);
+	foreach ( $items as $item ) {
+		$links[] = sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>', esc_url( $item[0] ), esc_html( $item[1] ) );
+	}
+	return $links;
+}
+
+/**
+ * Tells whether the plugin's row on the Plugins screen links to JP4WC PRO.
+ *
+ * As for the Recommended box of the settings screen (JP4WC_Recommendations),
+ * only for store managers whose admin is in Japanese, while JP4WC PRO is
+ * inactive and unless the store turned recommendations off; unlike the box,
+ * from the first day. Not in the network admin, where the setting read would
+ * be the main site's. JP4WC_Recommendations is loaded only while WooCommerce
+ * is active, and during an update this file can run with the includes/ of a
+ * version without it.
+ *
+ * @since 3.3.0
+ * @return bool
+ */
+function jp4wc_plugin_row_links_pro() {
+	if ( ! class_exists( 'JP4WC_Recommendations', false ) || ! method_exists( 'JP4WC_Recommendations', 'url' ) || ! method_exists( 'JP4WC_Recommendations', 'is_pro_active' ) || ! defined( 'JP4WC_Recommendations::HIDE_OPTION' ) ) {
+		return false;
+	}
+	return ! is_network_admin()
+		&& current_user_can( 'manage_woocommerce' )
+		&& 'ja' === get_user_locale()
+		&& '1' !== get_option( JP4WC_Recommendations::HIDE_OPTION, '' )
+		&& ! JP4WC_Recommendations::is_pro_active();
+}
+
 /**
  * WC Detection
  */

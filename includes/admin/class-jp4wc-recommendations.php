@@ -226,10 +226,12 @@ class JP4WC_Recommendations {
 	 * Adds the campaign parameters to a link to the author's sites.
 	 *
 	 * Only the place and the item go into them: never the site's URL, a store,
-	 * user or version.
+	 * user or version. Every link of the plugin to the author's sites that
+	 * suggests something takes them from here (the settings screen's script
+	 * has the same in campaign-url.js).
 	 *
 	 * @param string $url      Page.
-	 * @param string $campaign `utm_campaign`: the key of the item.
+	 * @param string $campaign `utm_campaign`: the key of the item, or the name of the article.
 	 * @param string $content  `utm_content`: the place and the version of its text.
 	 * @return string
 	 */

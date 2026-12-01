@@ -1788,6 +1788,18 @@ msgstr ""
 msgid "Japanized for WooCommerce is enabled but not effective. It requires WooCommerce in order to work."
 msgstr ""
 
+#: woocommerce-for-japan.php:288
+msgid "Documentation"
+msgstr ""
+
+#: woocommerce-for-japan.php:289
+msgid "Support"
+msgstr ""
+
+#: woocommerce-for-japan.php:292
+msgid "PRO version"
+msgstr ""
+
 #: assets/js/build/admin/settings.js:1
 msgid "Address Display Setting"
 msgstr ""
@@ -3071,6 +3083,7 @@ msgstr ""
 msgid "The re-check has not finished yet. It runs with WP-Cron, so reload this page later to see the results."
 msgstr ""
 
+#: woocommerce-for-japan.php:262
 #: assets/js/build/admin/settings.js:18
 msgid "Settings"
 msgstr ""
