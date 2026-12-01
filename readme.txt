@@ -97,6 +97,20 @@ Note: Paidy Checkout is also available as a standalone payment plugin.
 
 [youtube https://www.youtube.com/watch?v=mPYlDDuGzis]
 
+= Japanized for WooCommerce PRO (paid add-on) =
+
+Every feature of this plugin is free and needs no license key. For stores that want to save more time on daily shipping and payment work, the author of this plugin also sells [Japanized for WooCommerce PRO](https://wc4jp-pro.work/product/jp4wc-pro/), a separate add-on (GPLv3) that runs on top of this plugin and adds:
+
+* COD fees in tiers by order amount, including a progressive method like the rate tables of carriers
+* Delivery company and tracking number on orders, with a tracking link on the order page and in emails (Yamato Transport, Sagawa Express and Japan Post)
+* Yamato Transport B2 Cloud: export orders to the B2 format and import tracking numbers in bulk
+* Postal code auto-fill (with your Google Maps Geocoding API key) and noshi (熨斗) selection in the Checkout block
+* Conversion tracking for ChatGPT Ads
+* Scheduled updates of the plugins and themes you choose, kept off Japanese national holidays and your closed days, with notifications by email, Slack, Discord or Chatwork
+* Your own coming soon page
+
+PRO is sold on wc4jp-pro.work, not on WordPress.org, and questions about it go there; the WordPress.org support forum is for this free plugin.
+
 = External Services =
 
 This plugin connects to the following third-party services:
@@ -181,7 +195,7 @@ For support, please visit the [plugin support forum](https://wordpress.org/suppo
 
 = Is this plugin free? =
 
-Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license.
+Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license, and none of its features is locked behind a license key or a paid upgrade. Japanized for WooCommerce PRO is a separate paid add-on by the same author for stores that want more (see "Japanized for WooCommerce PRO (paid add-on)" in the Description).
 
 == Changelog ==
 
