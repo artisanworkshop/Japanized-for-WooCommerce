@@ -4575,7 +4575,7 @@ msgid "The username, email address or password is incorrect."
 msgstr "ユーザー名、メールアドレス、またはパスワードが正しくありません。"
 
 #. translators: 1: URL of the General tab of Japanized for WooCommerce, 2: currency position stored in WooCommerce, such as "Left".
-#: includes/class-jp4wc-yen-suffix.php:294
+#: includes/class-jp4wc-yen-suffix.php:295
 #, php-format
 msgid ""
 "Amounts in Japanese yen are shown as \"1,000円\" by the <a "

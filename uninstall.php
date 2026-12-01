@@ -44,7 +44,7 @@ JP4WC_Admin_Notices::uninstall();
 require_once __DIR__ . '/includes/admin/class-jp4wc-recommendations.php';
 JP4WC_Recommendations::uninstall();
 
-// The "1,000円" display setting on every site. WooCommerce's currency position was never written.
+// The "1,000円" display setting on every site. WooCommerce's currency position keeps the store's own value.
 require_once __DIR__ . '/includes/class-jp4wc-yen-suffix.php';
 JP4WC_Yen_Suffix::uninstall();
 

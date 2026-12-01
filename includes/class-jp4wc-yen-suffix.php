@@ -26,11 +26,12 @@ defined( 'ABSPATH' ) || exit;
  *   `woocommerce_currency_pos` option (11.3.1 and earlier), so the reads of
  *   that option are changed while the store currency is yen.
  *
- * The stored `woocommerce_currency_pos` is never changed, so turning the
- * setting off brings back the position the store had. While the reads are
- * changed, writes of that option are refused and the field on WooCommerce's
- * General settings is disabled, or saving those settings would store the
- * changed value.
+ * The changed value ("right") is never stored, so turning the setting off
+ * brings back the position the store had. While the reads are changed,
+ * writes of that option are refused and the field on WooCommerce's General
+ * settings is disabled, or saving those settings would store the changed
+ * value. The only write is the position sent from those settings while the
+ * store currency is not yen (save_position_setting()).
  *
  * Loading this file adds no hooks: uninstall.php loads it as well.
  * JP4WC::includes() calls init().
@@ -307,7 +308,8 @@ class JP4WC_Yen_Suffix {
 	/**
 	 * Delete the setting on every site.
 	 *
-	 * WooCommerce's `woocommerce_currency_pos` is never written, so it is left alone.
+	 * WooCommerce's `woocommerce_currency_pos` holds the store's own position
+	 * (the changed value is never stored), so it is left alone.
 	 */
 	public static function uninstall() {
 		if ( ! is_multisite() ) {
