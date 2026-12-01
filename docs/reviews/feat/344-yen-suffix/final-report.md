@@ -13,7 +13,8 @@
   - 593bf67 docs: say which write of the currency position the yen suffix makes（R2-1）
   - 58e088b docs: record the review-loop rounds of #344
   - c4f55d4 docs: record dev-cycle gate round 1
-  - （この記録のコミット）docs: record dev-cycle final report
+  - be07b51 docs: record dev-cycle final report
+  - （この追記のコミット）docs: add the E2E run to the dev-cycle final report
 - Issue からの逸脱（計画承認時に決定したもの + 実装で足したもの。PR 本文に記載）:
   - WooCommerce の通貨のプルダウンも「日本円 (円)」になる（ラベルを `get_woocommerce_currency_symbol( $code )` で作るため）
   - フックは常に登録し、コールバックで設定を見る
@@ -48,6 +49,9 @@ R2 で APPROVE（R1 の指摘すべて解消。ミューテーション 3 件 CA
 - CI: https://github.com/artisanworkshop/Japanized-for-WooCommerce/actions/runs/46618280212 green（PHP 8.3 / WP 6.7 / WC 10.2.2、PHP 8.4 / WP 6.9 / WC 10.6.2、PHP 8.5 / WP latest / WC latest、PHPCS）
 - 品質チェック: `composer lint` green、`composer test-local` 1286 件 green。新しいテスト + 翻訳 + 読み込みのテストを WooCommerce 11.3.1 でも実行（58 件 green）
 - 見た目: `wp-visual-diff` でオフ（既定）の /shop/・/product/jacket/・/cart/（1280px）を main と比べて差なし（exit 0。wp-env に商品画像のファイルが無く前後とも同じ画像が欠けるため `--allow-broken --allow-same-dom`）。オンはブラウザーで確認（商品ページ・Cart ブロック・クラシックのチェックアウトの代引き手数料と合計・WooCommerce の一般設定の無効化と説明・通貨のプルダウン・一般タブのパネルと USD のときの注意）。WooCommerce の一般設定をフォームから保存しても保存値が変わらないことも確認
+
+- E2E: wp-env のテストサイトで `admin-settings.spec.ts`・`admin-recommendations.spec.ts`（一般タブを開くもの）10 件 green（CI は E2E を走らせない）
+- Issue #344 の確認項目のうち、ブラウザーで見ていないもの（テストでのみ確認）: Checkout ブロックと代引き手数料の行（開発サイトのチェックアウトはショートコード版。Store API のテストで `currency_suffix` を確認）、ミニカート、メール、注文一覧・注文編集、アナリティクス（いずれも `wc_price()` または Store API / `wcSettings` の経路で、テストが通る経路と同じ）
 
 ## 次にできること（人間の判断）
 - PR 本文の文言（一般タブのラベル・説明・注意、WooCommerce の一般設定の説明）の確認

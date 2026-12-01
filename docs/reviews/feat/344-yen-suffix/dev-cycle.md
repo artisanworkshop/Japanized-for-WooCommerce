@@ -27,3 +27,4 @@
 | 2026-12-01 18:36 | 7 | G1: CI green（3 行 + PHPCS）。Codex 指摘なし → 収束。Copilot 1 件（JSON に文字列が無い）は誤検知で保留。修正なし |
 | 2026-12-01 18:37 | 6 | G2: `request-gate-review.sh 359 --since 2026-12-01T09:36:58Z --copilot-only --wait-ci`（c4f55d4、CI green） |
 | 2026-12-01 18:50 | 7-8 | G2: Copilot 新規指摘なし（Approval recommended）→ 両 bot 収束。最終報告 |
+| 2026-12-01 19:05 | 8 | 最終報告の後、E2E（admin-settings・admin-recommendations）10 件 green、Copilot の遅れたレビューなし（gate-threads status）。ブラウザーで見ていない確認項目を最終報告に追記 |
