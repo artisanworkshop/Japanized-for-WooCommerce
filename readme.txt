@@ -82,7 +82,7 @@ Works smoothly with WooCommerce core features and popular extensions. Fully comp
 **Additional Features**
 * Email template optimization for Japanese format
 * Address validation for Japanese postal codes
-* Affiliate integration (A8.net, Access Trade, Value Commerce)
+* Affiliate integration (A8.net, felmat)
 * WooCommerce Blocks compatibility
 
 **Recommendations**
