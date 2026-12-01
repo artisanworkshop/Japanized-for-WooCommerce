@@ -204,7 +204,7 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 					// Offered as a checkout option value and saved to orders as is.
 					$value = sanitize_text_field( $value );
 				}
-				if ( in_array( $key, array( 'security-scan', 'login-limit', 'hide-rest-users', 'hide-user-names', 'disallow-file-edit', 'disable-xmlrpc', 'hide-recommendations' ), true ) ) {
+				if ( in_array( $key, array( 'security-scan', 'login-limit', 'hide-rest-users', 'hide-user-names', 'disallow-file-edit', 'disable-xmlrpc', 'hide-recommendations', 'yen-suffix' ), true ) ) {
 					// Anything but on is off, the way the other checkboxes are saved.
 					$value = ( '1' === $value || true === $value ) ? '1' : '';
 				}
@@ -279,6 +279,7 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 			'disable-xmlrpc',
 			'xmlrpc-allow',
 			'hide-recommendations',
+			'yen-suffix',
 			// Shipment settings.
 			'delivery-date',
 			'delivery-date-required',

@@ -2401,6 +2401,22 @@ msgctxt "Paidy card"
 msgid "Don't show again"
 msgstr ""
 
+#: assets/js/build/admin/settings.js:1
+msgid "Price Display Setting"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Show yen amounts as \"1,000円\""
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Puts 円 after amounts in Japanese yen instead of ¥ before them, in the store, in emails and in the admin. While this is on, the currency position setting of WooCommerce is not used for yen."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "The store currency is not Japanese yen. This setting changes only amounts in Japanese yen."
+msgstr ""
+
 #. translators: 1: revenue band code, 2: its label, 3: order band code, 4: its label
 #: assets/js/build/admin/settings.js:2
 #, js-format
@@ -3808,4 +3824,10 @@ msgstr ""
 
 #: includes/class-jp4wc-security-hardening.php:413
 msgid "The username, email address or password is incorrect."
+msgstr ""
+
+#. translators: 1: URL of the General tab of Japanized for WooCommerce, 2: currency position stored in WooCommerce, such as "Left".
+#: includes/class-jp4wc-yen-suffix.php:295
+#, php-format
+msgid "Amounts in Japanese yen are shown as \"1,000円\" by the <a href=\"%1$s\">setting of Japanized for WooCommerce</a>, so this setting is not used for them. Turning that setting off brings back the position saved here: %2$s."
 msgstr ""

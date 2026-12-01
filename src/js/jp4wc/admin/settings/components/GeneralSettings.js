@@ -23,6 +23,7 @@ const GeneralSettings = ( {
 	const [ panelStates, setPanelStates ] = useState( () => {
 		const defaults = {
 			addressDisplay: true,
+			priceDisplay: true,
 			virtualOrder: true,
 			recommendations: true,
 		};
@@ -276,6 +277,40 @@ const GeneralSettings = ( {
 						</span>
 					</div>
 				</div>
+			</PanelBody>
+
+			<PanelBody
+				title={ __( 'Price Display Setting', 'woocommerce-for-japan' ) }
+				opened={ panelStates.priceDisplay }
+				onToggle={ () => togglePanel( 'priceDisplay' ) }
+			>
+				<PanelRow>
+					<ToggleControl
+						__nextHasNoMarginBottom={ true }
+						label={ __(
+							'Show yen amounts as "1,000円"',
+							'woocommerce-for-japan'
+						) }
+						help={ __(
+							'Puts 円 after amounts in Japanese yen instead of ¥ before them, in the store, in emails and in the admin. While this is on, the currency position setting of WooCommerce is not used for yen.',
+							'woocommerce-for-japan'
+						) }
+						checked={ settings?.[ 'yen-suffix' ] === '1' }
+						onChange={ ( value ) =>
+							updateSetting( 'yen-suffix', value ? '1' : '' )
+						}
+					/>
+				</PanelRow>
+				{ settings?.[ 'yen-suffix' ] === '1' &&
+					window.jp4wcSettings?.storeCurrency &&
+					window.jp4wcSettings.storeCurrency !== 'JPY' && (
+						<Notice status="warning" isDismissible={ false }>
+							{ __(
+								'The store currency is not Japanese yen. This setting changes only amounts in Japanese yen.',
+								'woocommerce-for-japan'
+							) }
+						</Notice>
+					) }
 			</PanelBody>
 
 			<PanelBody
