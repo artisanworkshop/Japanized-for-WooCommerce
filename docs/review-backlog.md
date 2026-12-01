@@ -374,3 +374,4 @@
 | 2026-12-01 | R1-L5 | Low | .wordpress-org/screenshot-1.png・readme の Screenshots（feat/344-yen-suffix R1） | 一般タブに「金額の表示設定」パネルが加わった。3.3.0 のバンプでスクリーンショットと説明を差し替える（計画どおり） | 未起票 |
 | 2026-12-01 | R1-X1 | Low | readme.txt FAQ「Is the plugin compatible with multilingual sites?」（feat/344-yen-suffix R1、既存） | 「Japanese-specific features are only applied when the site language is set to Japanese」は既存の機能にも当てはまらず、「1,000円」表記（サイトの言語と関係なく効く）でさらに不正確 | 未起票 |
 | 2026-12-01 | R1-X2 | Low | readme.txt FAQ の配送日時・郵便番号自動入力（feat/344-yen-suffix R1、既存） | 「WooCommerce → Settings → Japan Settings → …」は今の画面（WooCommerce → JP4WC Settings）と合わない | 未起票 |
+| 2026-12-01 | G1-1 | - | i18n/woocommerce-for-japan-ja-6d3c6b0664a2454846605529637d2ce3.json（feat/344-yen-suffix G1、Copilot） | 「新しい 4 文字列が JSON に無い」→ 誤検知として保留。58e088b の JSON に訳つきで入っており、CI の翻訳ファイルのテストも通過（1 行の JSON の差分を読み違えた。#294 と同じ） | 対応不要 |
