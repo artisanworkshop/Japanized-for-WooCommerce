@@ -79,7 +79,7 @@ class JP4WC_Yen_Suffix {
 		add_filter( 'wc_price_args', array( __CLASS__, 'price_args' ), 20 );
 		add_filter( 'option_woocommerce_currency_pos', array( __CLASS__, 'currency_position' ) );
 		add_filter( 'pre_update_option_woocommerce_currency_pos', array( __CLASS__, 'keep_stored_position' ), 10, 2 );
-		add_filter( 'woocommerce_admin_settings_sanitize_option_woocommerce_currency_pos', array( __CLASS__, 'skip_unsent_position' ), 10, 3 );
+		add_filter( 'woocommerce_admin_settings_sanitize_option_woocommerce_currency_pos', array( __CLASS__, 'save_position_setting' ), 10, 3 );
 		add_filter( 'woocommerce_general_settings', array( __CLASS__, 'lock_position_setting' ) );
 	}
 
@@ -218,23 +218,39 @@ class JP4WC_Yen_Suffix {
 	}
 
 	/**
-	 * Leave the currency position as stored when WooCommerce's General settings
-	 * are saved without it.
+	 * Save the currency position from WooCommerce's General settings while the
+	 * setting is on.
 	 *
-	 * The field is disabled by lock_position_setting(), so the form does not
-	 * send it, and WooCommerce would save the field's default ("left") in its
-	 * place.
-	 * Returning null makes WooCommerce skip the option. This holds while the
-	 * setting is on even when the same save changes the store currency from
-	 * yen to another one, before which the field was disabled.
+	 * Not sent: the field is disabled by lock_position_setting(), and
+	 * WooCommerce would save the field's default ("left") in its place.
+	 * Returning null makes WooCommerce skip the option, also when the same save
+	 * changes the store currency from yen to another one, before which the
+	 * field was disabled.
+	 *
+	 * Sent while the store currency is not yen: the field was enabled, and the
+	 * value is written here. WooCommerce writes the options only after all of
+	 * them are sanitized, the currency first, so a save that also changes the
+	 * currency to yen would have keep_stored_position() refuse it.
+	 *
+	 * Only WC_Admin_Settings::save_fields() applies this filter.
 	 *
 	 * @param mixed      $value     Value WooCommerce is about to save.
 	 * @param array      $option    Settings field.
 	 * @param mixed|null $raw_value Value sent by the form, or null when it was not sent.
 	 * @return mixed|null
 	 */
-	public static function skip_unsent_position( $value, $option, $raw_value ) {
-		return ( null === $raw_value && self::enabled() ) ? null : $value;
+	public static function save_position_setting( $value, $option, $raw_value ) {
+		if ( ! self::enabled() ) {
+			return $value;
+		}
+		if ( null === $raw_value ) {
+			return null;
+		}
+		if ( null !== $value && ! self::rewrites_position() ) {
+			update_option( 'woocommerce_currency_pos', $value );
+			return null;
+		}
+		return $value;
 	}
 
 	/**

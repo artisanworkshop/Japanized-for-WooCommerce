@@ -46,7 +46,7 @@ class JP4WC_Yen_Suffix_Test extends WP_UnitTestCase {
 		$this->assertSame( 20, has_filter( 'wc_price_args', array( 'JP4WC_Yen_Suffix', 'price_args' ) ) );
 		$this->assertSame( 10, has_filter( 'option_woocommerce_currency_pos', array( 'JP4WC_Yen_Suffix', 'currency_position' ) ) );
 		$this->assertSame( 10, has_filter( 'pre_update_option_woocommerce_currency_pos', array( 'JP4WC_Yen_Suffix', 'keep_stored_position' ) ) );
-		$this->assertSame( 10, has_filter( 'woocommerce_admin_settings_sanitize_option_woocommerce_currency_pos', array( 'JP4WC_Yen_Suffix', 'skip_unsent_position' ) ) );
+		$this->assertSame( 10, has_filter( 'woocommerce_admin_settings_sanitize_option_woocommerce_currency_pos', array( 'JP4WC_Yen_Suffix', 'save_position_setting' ) ) );
 		$this->assertSame( 10, has_filter( 'woocommerce_general_settings', array( 'JP4WC_Yen_Suffix', 'lock_position_setting' ) ) );
 		// Added before woocommerce_init, which builds checkout field labels with wc_price().
 		$this->assertContains( realpath( dirname( __DIR__, 2 ) . '/includes/class-jp4wc-yen-suffix.php' ), $GLOBALS['jp4wc_tests_plugins_loaded_state']['files'] );
@@ -96,8 +96,8 @@ class JP4WC_Yen_Suffix_Test extends WP_UnitTestCase {
 		$this->assertSame( '1,000円', $this->price_text( 1000 ) );
 		$this->assertSame( '-1,000円', $this->price_text( -1000 ) );
 		$this->assertSame( '1,000円', $this->price_text( 1000, array( 'currency' => 'JPY' ) ) );
-		// The symbol keeps the span themes style.
-		$this->assertStringContainsString( '<span class="woocommerce-Price-currencySymbol" translate="no" dir="auto">円</span>', wc_price( 1000 ) );
+		// The symbol keeps the span themes style (WooCommerce 11.2 added attributes to it).
+		$this->assertMatchesRegularExpression( '#<span class="woocommerce-Price-currencySymbol"[^>]*>円</span>#', wc_price( 1000 ) );
 	}
 
 	/**
@@ -266,6 +266,63 @@ class JP4WC_Yen_Suffix_Test extends WP_UnitTestCase {
 			)
 		);
 		$this->assertSame( 'right_space', $this->stored_row() );
+	}
+
+	/**
+	 * In a store with another currency the field is enabled: a save that also
+	 * changes the currency to yen stores the position sent with it (R1-2).
+	 * WooCommerce writes the currency first, after which writes of the
+	 * position are refused.
+	 */
+	public function test_saving_general_settings_that_switch_to_yen_stores_the_sent_position() {
+		update_option( 'woocommerce_currency', 'USD' );
+		$this->turn_on();
+		$fields = array(
+			$this->field( $this->general_settings(), 'woocommerce_currency' ),
+			$this->field( $this->general_settings(), 'woocommerce_currency_pos' ),
+		);
+		$this->assertArrayNotHasKey( 'disabled', isset( $fields[1]['custom_attributes'] ) ? $fields[1]['custom_attributes'] : array() );
+
+		WC_Admin_Settings::save_fields(
+			$fields,
+			array(
+				'woocommerce_currency'     => 'JPY',
+				'woocommerce_currency_pos' => 'right_space',
+			)
+		);
+		$this->assertSame( 'JPY', get_option( 'woocommerce_currency' ) );
+		$this->assertSame( 'right_space', $this->stored_row() );
+		$this->assertSame( 'right', get_option( 'woocommerce_currency_pos' ) );
+
+		// "right" equals the value read while the setting is on, and is stored too.
+		update_option( 'woocommerce_currency', 'USD' );
+		WC_Admin_Settings::save_fields(
+			$fields,
+			array(
+				'woocommerce_currency'     => 'JPY',
+				'woocommerce_currency_pos' => 'right',
+			)
+		);
+		$this->assertSame( 'right', $this->stored_row() );
+	}
+
+	/**
+	 * The explanation on WooCommerce's General settings is translated from the
+	 * bundled translation, which a language pack may not have yet (R1-3).
+	 */
+	public function test_general_settings_explanation_uses_the_bundled_translation() {
+		$this->turn_on();
+		$locale = static function () {
+			return 'ja';
+		};
+		add_filter( 'pre_determine_locale', $locale );
+		try {
+			$field = $this->field( $this->general_settings(), 'woocommerce_currency_pos' );
+		} finally {
+			remove_filter( 'pre_determine_locale', $locale );
+		}
+
+		$this->assertStringContainsString( 'Japanized for WooCommerce の設定</a>で日本円の金額を「1,000円」の形で表示しているため', $field['desc'] );
 	}
 
 	/**
