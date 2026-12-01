@@ -165,7 +165,7 @@ Yes, the plugin is compatible with WPML and other multilingual plugins. It autom
 
 = How do I show prices as "1,000円" instead of "¥1,000"? =
 
-Turn on **Show yen amounts as "1,000円"** in WooCommerce → JP4WC Settings → General Settings → Price Display Setting. It changes amounts in Japanese yen wherever WooCommerce shows them: the shop, the Cart and Checkout blocks, emails and the admin. While it is on, the currency position on WooCommerce's General settings is not used for yen and cannot be changed there; turning it off brings back the position saved there. Developers can change the symbol with the `jp4wc_yen_suffix_symbol` filter.
+Turn on **Show yen amounts as "1,000円"** in WooCommerce → JP4WC Settings → General Settings → Price Display Setting. It changes amounts in Japanese yen wherever WooCommerce shows them: the shop, the Cart and Checkout blocks, emails and the admin. While it is on, the currency position on WooCommerce's General settings is not used for yen, and it cannot be changed there while the store currency is Japanese yen; turning the setting off brings back the position saved there. Developers can change the symbol with the `jp4wc_yen_suffix_symbol` filter.
 
 = How do I set up delivery date and time selection? =
 

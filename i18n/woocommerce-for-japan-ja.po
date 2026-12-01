@@ -2766,8 +2766,8 @@ msgid ""
 "setting of WooCommerce is not used for yen."
 msgstr ""
 "ストア・メール・管理画面で、日本円の金額の前に ¥ を付ける代わりに、後ろに"
-"「円」を付けます。オンの間、日本円には WooCommerce の「通貨の位置」の設定を使"
-"いません。"
+"「円」を付けます。オンの間、日本円には WooCommerce の「通貨記号の位置」の設定"
+"を使いません。"
 
 #: assets/js/build/admin/settings.js:1
 msgid ""
@@ -4575,7 +4575,7 @@ msgid "The username, email address or password is incorrect."
 msgstr "ユーザー名、メールアドレス、またはパスワードが正しくありません。"
 
 #. translators: 1: URL of the General tab of Japanized for WooCommerce, 2: currency position stored in WooCommerce, such as "Left".
-#: includes/class-jp4wc-yen-suffix.php:278
+#: includes/class-jp4wc-yen-suffix.php:294
 #, php-format
 msgid ""
 "Amounts in Japanese yen are shown as \"1,000円\" by the <a "
