@@ -177,6 +177,10 @@ if ( ! class_exists( 'JP4WC' ) ) :
 			require_once JP4WC_INCLUDES_PATH . 'class-jp4wc-subscriptions.php';
 			// Add Virtual setting.
 			require_once JP4WC_INCLUDES_PATH . 'class-jp4wc-virtual.php';
+			// Amounts in Japanese yen shown as "1,000円". Its filters are added here,
+			// before woocommerce_init, where checkout field labels use wc_price().
+			require_once JP4WC_INCLUDES_PATH . 'class-jp4wc-yen-suffix.php';
+			JP4WC_Yen_Suffix::init();
 			// Security check: vulnerability feed, matching and admin notice.
 			require_once JP4WC_INCLUDES_PATH . 'class-jp4wc-security-feed.php';
 			require_once JP4WC_INCLUDES_PATH . 'class-jp4wc-login-limiter.php';

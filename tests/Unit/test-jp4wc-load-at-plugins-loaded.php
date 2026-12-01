@@ -47,6 +47,7 @@ class JP4WC_Load_At_Plugins_Loaded_Test extends WP_UnitTestCase {
 			'security hardening, REST'       => array( 'includes/class-jp4wc-security-hardening.php', 'JP4WC_Security_Hardening' ),
 			'free security check, REST'      => array( 'includes/class-jp4wc-security-scan.php', 'JP4WC_Security_Scan' ),
 			'XML-RPC guard, xmlrpc_methods'  => array( 'includes/class-jp4wc-xmlrpc-guard.php', 'JP4WC_XMLRPC_Guard' ),
+			'yen suffix, wc_price'           => array( 'includes/class-jp4wc-yen-suffix.php', 'JP4WC_Yen_Suffix' ),
 		);
 	}
 
