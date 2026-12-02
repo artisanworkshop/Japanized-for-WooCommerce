@@ -18,6 +18,15 @@ export const SEVERITY_ORDER = [ 'critical', 'high', 'medium', 'low' ];
 export const REQUIREMENT_ORDER = [ 'vuln', 'admin', 'data', 'malware' ];
 
 /**
+ * The suggestion that may follow the way to fix a check when it fails
+ * (SecuritySuggestion, 3.4.0): check ID => key of the suggestion.
+ *
+ * Kept out of checkLabels(), which the free check's report (SecurityScan)
+ * reads as well: no suggestion goes there.
+ */
+export const checkSuggestions = { 'V-04': 'pro' };
+
+/**
  * Returns the severity of a vulnerability record from its CVSS rating, as
  * the check takes it for V-01: a record without a rating counts as medium.
  *

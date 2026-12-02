@@ -292,6 +292,7 @@ class JP4WC_Security_API_Test extends WP_UnitTestCase {
 		$this->assertSame( $requested_at, $data['recheck']['requested_at'] );
 		$this->assertTrue( $data['recheck']['pending'] );
 		$this->assertGreaterThan( 0, $data['recheck']['retry_after'] );
+		$this->assertSame( $this->get_findings()->get_data()['suggestions'], $data['suggestions'], 'The tab shows this answer as well.' );
 		$this->assertTrue( $this->get_findings()->get_data()['recheck']['pending'] );
 
 		self::store( array(), array(), array( 'checked_at' => $requested_at + 1 ) );
@@ -763,6 +764,104 @@ class JP4WC_Security_API_Test extends WP_UnitTestCase {
 
 		$this->assertCount( count( JP4WC_Security_Checks::CHECKS ), $data['checks'] );
 		$this->assertSame( 'pass', $data['requirements']['admin']['status'] );
+	}
+
+	/**
+	 * The view says which paid options the tab may point to, for the user who
+	 * asks: only store managers whose admin is in Japanese, unless the store
+	 * turned recommendations off (3.4.0, #352).
+	 */
+	public function test_view_reports_the_suggestions_for_the_current_user() {
+		$none = array(
+			'pro'      => false,
+			'security' => false,
+		);
+		$pro  = new ReflectionProperty( 'JP4WC_Recommendations', 'pro_active' );
+		delete_option( JP4WC_Recommendations::HIDE_OPTION );
+		$pro->setValue( null, false );
+		try {
+			$this->assertSame( $none, $this->get_findings()->get_data()['suggestions'], 'The admin is not in Japanese.' );
+
+			update_user_meta( get_current_user_id(), 'locale', 'ja' );
+			$this->assertSame(
+				array(
+					'pro'      => true,
+					'security' => true,
+				),
+				$this->get_findings()->get_data()['suggestions']
+			);
+
+			$pro->setValue( null, true );
+			$this->assertSame(
+				array(
+					'pro'      => false,
+					'security' => true,
+				),
+				$this->get_findings()->get_data()['suggestions'],
+				'JP4WC PRO is active.'
+			);
+
+			update_option( JP4WC_Security_Feed::SETTING, '' );
+			$data = $this->get_findings()->get_data();
+			$this->assertFalse( $data['enabled'] );
+			$this->assertTrue( $data['suggestions']['security'], 'Reported with the security check off as well: no check has failed then.' );
+
+			update_option( JP4WC_Recommendations::HIDE_OPTION, '1' );
+			$this->assertSame( $none, $this->get_findings()->get_data()['suggestions'], 'Recommendations are turned off.' );
+			$this->assertSame( array(), $this->requests, 'Nothing is sent.' );
+		} finally {
+			$pro->setValue( null, null );
+			delete_option( JP4WC_Recommendations::HIDE_OPTION );
+		}
+	}
+
+	/**
+	 * While this plugin is updated, the recommendations class of an earlier
+	 * version can be the one loaded: the view then allows no suggestion.
+	 *
+	 * PHPUnit always loads this version's class, so the guard is pinned by a source check.
+	 */
+	public function test_suggestions_check_the_class_they_come_from() {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+		$code = (string) file_get_contents( TESTS_PLUGIN_DIR . '/includes/admin/class-jp4wc-security-api.php' );
+
+		$this->assertMatchesRegularExpression(
+			"/class_exists\\( 'JP4WC_Recommendations', false \\) && method_exists\\( 'JP4WC_Recommendations', 'security_tab' \\)\\s+\\? JP4WC_Recommendations::security_tab\\( get_current_user_id\\(\\) \\)/",
+			$code
+		);
+		$this->assertSame( 1, substr_count( $code, 'JP4WC_Recommendations::security_tab( ' ), 'Called only behind the guard.' );
+	}
+
+	/**
+	 * The suggestions stay out of the free check of wc.artws.info: its terms
+	 * keep the data sent and the reports out of sales and advertising (#352).
+	 */
+	public function test_suggestions_stay_out_of_the_free_check() {
+		$components = TESTS_PLUGIN_DIR . '/src/js/jp4wc/admin/settings/components/';
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+		$panel = file_get_contents( $components . 'SecurityScan.js' );
+		$this->assertIsString( $panel );
+		foreach ( array( 'SecuritySuggestion', 'checkSuggestions', 'campaign-url', 'utm_', 'wc4jp-pro.work', 'suggestions' ) as $word ) {
+			$this->assertStringNotContainsString( $word, $panel, $word );
+		}
+
+		// What is sent to the free check is not built from the view that carries the suggestions (its keys are pinned in test-jp4wc-security-scan.php).
+		$payload = JP4WC_Security_Scan::payload();
+		$this->assertStringNotContainsString( 'suggestion', (string) wp_json_encode( $payload ) );
+
+		$server = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( TESTS_PLUGIN_DIR . '/plugins/artws-security-hub/includes', FilesystemIterator::SKIP_DOTS ) );
+		$count  = 0;
+		foreach ( $server as $file ) {
+			if ( 'php' !== $file->getExtension() ) {
+				continue;
+			}
+			++$count;
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+			$code = (string) file_get_contents( $file->getPathname() );
+			$this->assertStringNotContainsString( 'utm_', $code, $file->getFilename() );
+			$this->assertStringNotContainsString( 'wc4jp-pro.work', $code, $file->getFilename() );
+		}
+		$this->assertGreaterThan( 0, $count, 'The server plugin was read.' );
 	}
 
 	/**

@@ -13,6 +13,7 @@ require_once dirname( __DIR__ ) . '/class-jp4wc-login-limiter.php';
 require_once dirname( __DIR__ ) . '/class-jp4wc-security-hardening.php';
 require_once dirname( __DIR__ ) . '/class-jp4wc-xmlrpc-guard.php';
 require_once dirname( __DIR__ ) . '/class-jp4wc-security-scan.php';
+require_once __DIR__ . '/class-jp4wc-recommendations.php';
 
 /**
  * JP4WC_Security_API
@@ -300,7 +301,8 @@ class JP4WC_Security_API extends WP_REST_Controller {
 	 *     recheck: array{requested_at: int, done_at: int, pending: bool, retry_after: int},
 	 *     login_limit: array{enabled: bool, active: bool, protected_by: array{type: string, name: string}|null},
 	 *     hardening: array{rest_users: array{enabled: bool}, file_edit: array{enabled: bool, defined_elsewhere: bool, forbidden: bool, allowed_by_constant: bool}},
-	 *     xmlrpc: array{enabled: bool, allow: string[], readable: bool, usage: array, login_protected: bool}
+	 *     xmlrpc: array{enabled: bool, allow: string[], readable: bool, usage: array, login_protected: bool},
+	 *     suggestions: array{pro: bool, security: bool}
 	 * }
 	 *         Requirement status: pass when every check passed, action when one
 	 *         failed, otherwise unknown. vulnerabilities is null without data.
@@ -313,6 +315,9 @@ class JP4WC_Security_API extends WP_REST_Controller {
 	 *         record of the calls (JP4WC_XMLRPC_Guard::view()); readable is
 	 *         false when the record could not be read; login_protected says
 	 *         whether login attempts through XML-RPC are limited.
+	 *         suggestions (3.4.0): which one-line pointers to a paid plugin
+	 *         or service the tab may show to the current user beside a failed
+	 *         check (JP4WC_Recommendations::security_tab()).
 	 */
 	public static function view() {
 		$protected_by = JP4WC_Login_Limiter::protected_by();
@@ -337,6 +342,13 @@ class JP4WC_Security_API extends WP_REST_Controller {
 			'xmlrpc'          => JP4WC_XMLRPC_Guard::view() + array(
 				'login_protected' => method_exists( 'JP4WC_Security_Checks', 'xmlrpc_login_protected' ) && JP4WC_Security_Checks::xmlrpc_login_protected(),
 			),
+			// The paid options the tab may point to (3.4.0). An earlier version's class, loaded while this plugin is updated, cannot tell.
+			'suggestions'     => class_exists( 'JP4WC_Recommendations', false ) && method_exists( 'JP4WC_Recommendations', 'security_tab' )
+				? JP4WC_Recommendations::security_tab( get_current_user_id() )
+				: array(
+					'pro'      => false,
+					'security' => false,
+				),
 			'enabled'         => JP4WC_Security_Feed::is_enabled(),
 			'checked_at'      => 0,
 			'score'           => null,

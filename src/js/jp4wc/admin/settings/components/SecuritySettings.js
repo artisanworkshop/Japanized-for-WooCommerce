@@ -33,8 +33,10 @@ import {
 	requirementLabels,
 	severityLabels,
 	checkLabels,
+	checkSuggestions,
 } from './security-labels';
 import SecurityScan from './SecurityScan';
+import SecuritySuggestion from './SecuritySuggestion';
 
 /**
  * How often the tab asks for the result while a re-check runs, and for how long.
@@ -414,6 +416,19 @@ const FindingsTable = ( { view } ) => {
 									<td>
 										{ checks[ row.check.check_id ]?.fix ||
 											'' }
+										{ view.suggestions?.[
+											checkSuggestions[
+												row.check.check_id
+											]
+										] === true && (
+											<SecuritySuggestion
+												item={
+													checkSuggestions[
+														row.check.check_id
+													]
+												}
+											/>
+										) }
 									</td>
 									<td>—</td>
 								</>
@@ -1427,6 +1442,12 @@ const SecuritySettings = ( {
 						: __( 'Save Settings', 'woocommerce-for-japan' ) }
 				</Button>
 			</div>
+
+			{ /* Outside the free check's panel: its report is never used to suggest anything. */ }
+			{ view?.suggestions?.security === true &&
+				view.checks.some( ( check ) => check.status === 'fail' ) && (
+					<SecuritySuggestion item="security" />
+				) }
 
 			<Credits view={ view } />
 		</div>

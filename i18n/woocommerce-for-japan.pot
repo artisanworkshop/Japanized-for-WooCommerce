@@ -2376,10 +2376,6 @@ msgid "Hide recommendations"
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
-msgid "Stops the box at the top of this screen that suggests a paid plugin or service of the plugin author. The suggestion is chosen from data on this site only, and nothing is sent."
-msgstr ""
-
-#: assets/js/build/admin/settings.js:1
 msgid "Offer Paidy at checkout"
 msgstr ""
 
@@ -2415,6 +2411,10 @@ msgstr ""
 
 #: assets/js/build/admin/settings.js:1
 msgid "The store currency is not Japanese yen. This setting changes only amounts in Japanese yen."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Stops the suggestions of a paid plugin or service of the plugin author: the box at the top of this screen, the lines on the Security tab and the \"PRO version\" link on the Plugins screen. They are chosen from data on this site only, and nothing is sent."
 msgstr ""
 
 #. translators: 1: revenue band code, 2: its label, 3: order band code, 4: its label
@@ -2797,6 +2797,22 @@ msgstr ""
 msgid "The lowest score of the four requirements."
 msgstr ""
 
+#: assets/js/build/admin/settings.js:10
+msgid "To leave updates to a tool: the scheduled updates of Japanized for WooCommerce PRO update the plugins and themes you choose together on a set day and time."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:10
+msgid "Paid service by Artisan Workshop LLC"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:10
+msgid "To leave these measures to someone: Security for WooCommerce is a maintenance service that takes care of updates, protection against login attacks and protection against malware for you."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:10
+msgid "View the service"
+msgstr ""
+
 #. translators: 1: checks passed, 2: checks that need action, 3: checks that could not be run
 #: assets/js/build/admin/settings.js:11
 #, js-format
@@ -3168,6 +3184,7 @@ msgstr ""
 msgid "For visitors who are not logged in, author pages (?author= links included) answer \"not found\", author links lead to the home page, and the users sitemap, comment classes and oEmbed leave user names out. For everyone, a failed login on the WordPress and WooCommerce forms, a lost password request and a wrong application password in the REST API get the same answer whether the user exists or not. Logged-in users see the site as before. Turn it off if your theme shows author pages. A display name that is the same as the user name still shows it: change the display name on the user's profile."
 msgstr ""
 
+#: assets/js/build/admin/settings.js:10
 #: assets/js/build/admin/settings.js:23
 msgid "Paid plugin by Artisan Workshop LLC"
 msgstr ""
@@ -3176,6 +3193,7 @@ msgstr ""
 msgid "Add tiered cash on delivery fees, shipping data export for Yamato Transport B2, shipment tracking, postcode autofill in the Checkout block, scheduled plugin updates and more."
 msgstr ""
 
+#: assets/js/build/admin/settings.js:10
 #: assets/js/build/admin/settings.js:23
 msgid "View the PRO version"
 msgstr ""
