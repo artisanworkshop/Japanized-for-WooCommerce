@@ -401,22 +401,37 @@ test.describe( 'PRO pointers on the settings tabs (#353)', () => {
 	test( '"Hide recommendations" saved removes the Payment line, not the postal code notice', async ( {
 		page,
 	} ) => {
-		const { posted } = await stub( page, {
+		const { posted, reads } = await stub( page, {
 			saved: { 'hide-recommendations': '' },
 			cod: true,
 		} );
 		const { errors } = await open( page, 'payment' );
 		await expect( lines( page ) ).toHaveCount( 1 );
 
+		// Turned on but not saved: the Payment line stays.
 		await openTab( page, 'General Settings' );
 		await page
 			.getByRole( 'checkbox', { name: 'Hide recommendations' } )
 			.check();
+		await openTab( page, 'Payment Settings' );
+		await expect( page.locator( '.jp4wc-payment-settings' ) ).toBeVisible();
+		await expect( lines( page ) ).toHaveCount( 1 );
+		expect( reads.tabs ).toBe( 1 );
+
+		// Saved: once the tabs are read again, the postal code notice is still there.
+		await openTab( page, 'General Settings' );
+		const reread = page.waitForResponse( ( response ) =>
+			isRoute( TABS_ROUTE )( new URL( response.url() ) )
+		);
 		await page.getByRole( 'button', { name: 'Save Settings' } ).click();
-		await expect.poll( () => posted.length ).toBe( 1 );
+		await reread;
+		await settle( page );
+		expect( posted ).toHaveLength( 1 );
 		expect( posted[ 0 ][ 'hide-recommendations' ] ).toBe( '1' );
+		expect( reads.tabs ).toBe( 2 );
 		await expect( postcodeNotice( page ) ).toHaveCount( 1 );
 
+		// The Payment line is gone.
 		await openTab( page, 'Payment Settings' );
 		await expect( page.locator( '.jp4wc-payment-settings' ) ).toBeVisible();
 		await expect( lines( page ) ).toHaveCount( 0 );

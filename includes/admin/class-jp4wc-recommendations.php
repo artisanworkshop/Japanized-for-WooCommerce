@@ -320,6 +320,7 @@ class JP4WC_Recommendations {
 	 * Unlike the box, they do not wait after the install or after a
 	 * suggestion was closed.
 	 *
+	 * @since 3.4.0
 	 * @param int $user_id User.
 	 * @return bool
 	 */
@@ -337,6 +338,7 @@ class JP4WC_Recommendations {
 	 * Reads the settings only: the gateways are not loaded, and the fee is
 	 * not looked at.
 	 *
+	 * @since 3.4.0
 	 * @return bool
 	 */
 	private static function is_cod_enabled() {
