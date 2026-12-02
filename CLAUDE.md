@@ -172,7 +172,7 @@ gh workflow run testing.yml --repo artisanworkshop/Japanized-for-WooCommerce --r
 ```
 A `testing.yml` change that matters only on the tag-deploy path can be checked without a tag: push a throwaway branch with a caller workflow (`on: push: branches: [<branch>]`, `uses: ./.github/workflows/testing.yml`, plus a job that `needs` it), then delete the branch (#326 G2-1); `workflow_dispatch` only runs workflows that exist on the default branch.
 
-Pinned WC versions = latest patch of the minor current 6 and 12 months ago — refresh them about every 6 months, together with the `exclude` list derived from each WC's `Requires at least` (WooCommerce supports WordPress L-1, so older WP × newer WC pairs are impossible installs).
+Pinned WC versions = latest patch of the minor current 6 and 12 months ago — refresh them about every 6 months, together with the `exclude` list derived from each WC's `Requires at least` (WooCommerce supports WordPress L-1, so older WP × newer WC pairs are impossible installs). A PHP × WP pair that the core handbook's PHP compatibility table marks unsupported is excluded too: PHP 8.5 needs WP 6.9, since WP 6.7 / 6.8's `WP_Date_Query` indexes an array with the null `$wpdb->blogs` and phpunit turns the PHP 8.5 deprecation into errors in every order-count test (3.3.0 full run). A new pinned WP or PHP version gets checked against that table.
 
 ## Payment Gateways
 

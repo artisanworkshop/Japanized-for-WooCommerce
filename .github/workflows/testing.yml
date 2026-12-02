@@ -4,8 +4,8 @@
 #           oldest WP/WC with the oldest PHP and the newest with the newest
 #           (3 jobs). Every pinned version still runs at least once.
 #   full  — tag pushes (called from the deploy workflow), manual runs and the
-#           weekly schedule: every PHP × WP × WC combination that WooCommerce
-#           itself supports.
+#           weekly schedule: every PHP × WP × WC combination that WordPress
+#           and WooCommerce themselves support.
 #
 # WooCommerce versions: latest, plus the latest patch of the minor that was
 # current 6 months ago and 12 months ago. Refresh the two pinned versions
@@ -17,6 +17,17 @@
 #   WC latest (11.2, 2026-10)  requires WP 7.0  → WP latest only
 #   WC 10.6.2  (2026-03)       requires WP 6.8  → WP latest, 6.9
 #   WC 10.2.2  (2025-09)       requires WP 6.7  → WP latest, 6.9, 6.7
+#
+# A PHP × WP pair that WordPress itself does not support is excluded too
+# (the PHP compatibility table of the core handbook:
+# https://make.wordpress.org/core/handbook/references/php-compatibility-and-wordpress-versions/).
+# WordPress core raises deprecations of its own there, and phpunit.xml turns
+# them into errors inside the code under test.
+#
+#   PHP 8.5  supported from WP 6.9  → WP latest, 6.9 (WP 6.7 and 6.8 index
+#                                     $known_columns with the null
+#                                     $wpdb->blogs in WP_Date_Query, which
+#                                     every date query of an order count hits)
 name: Testing
 
 on:
@@ -132,7 +143,8 @@ jobs:
             "exclude": [
               { "wp-version": "6.9", "wc-version": "latest" },
               { "wp-version": "6.7", "wc-version": "latest" },
-              { "wp-version": "6.7", "wc-version": "10.6.2" }
+              { "wp-version": "6.7", "wc-version": "10.6.2" },
+              { "php-version": "8.5", "wp-version": "6.7" }
             ]
           }
           JSON
