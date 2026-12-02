@@ -257,6 +257,35 @@ class JP4WC_Recommendations {
 	}
 
 	/**
+	 * Tells which one-line suggestions the Security tab may show to a user
+	 * (issue #352).
+	 *
+	 * `pro`: the scheduled updates of JP4WC PRO, beside the automatic updates
+	 * check (V-04). `security`: the maintenance service, at the bottom of the
+	 * tab. Both need a user who can manage WooCommerce and uses the admin in
+	 * Japanese, and a store that did not turn recommendations off; unlike the
+	 * box, they do not wait after the install or after a suggestion was
+	 * closed. The tab shows them only beside a check that failed, which it
+	 * tells from the checks run on this site: nothing here reads the report
+	 * of the free check of wc.artws.info, and nothing is sent.
+	 *
+	 * @since 3.4.0
+	 * @param int $user_id User.
+	 * @return array{pro: bool, security: bool}
+	 */
+	public static function security_tab( $user_id ) {
+		$user_id = (int) $user_id;
+		$allowed = user_can( $user_id, 'manage_woocommerce' )
+			&& 'ja' === get_user_locale( $user_id )
+			&& '1' !== get_option( self::HIDE_OPTION, '' );
+
+		return array(
+			'pro'      => $allowed && ! self::is_pro_active(),
+			'security' => $allowed,
+		);
+	}
+
+	/**
 	 * Tells whether the store has an order in the last 30 days that is
 	 * processing or completed.
 	 *

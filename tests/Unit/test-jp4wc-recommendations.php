@@ -354,6 +354,74 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The Security tab may show both of its lines to a store manager whose
+	 * admin is in Japanese, and the PRO one only while JP4WC PRO is inactive (#352).
+	 */
+	public function test_security_tab_lines_for_a_japanese_store_manager() {
+		$both = array(
+			'pro'      => true,
+			'security' => true,
+		);
+		$this->assertSame( $both, JP4WC_Recommendations::security_tab( $this->user_id ) );
+
+		$this->set_static( 'pro_active', true );
+		$this->assertSame(
+			array(
+				'pro'      => false,
+				'security' => true,
+			),
+			JP4WC_Recommendations::security_tab( $this->user_id )
+		);
+	}
+
+	/**
+	 * Unlike the box, the lines of the Security tab do not wait after the
+	 * install or after the user closed a suggestion.
+	 */
+	public function test_security_tab_lines_do_not_wait() {
+		update_option( JP4WC_Recommendations::INSTALLED_AT_OPTION, $this->now, false );
+		$this->assertTrue( JP4WC_Recommendations::dismiss( $this->user_id, 'pro', $this->now ) );
+		$this->assertNull( $this->selected_key(), 'The box waits.' );
+
+		$this->assertSame(
+			array(
+				'pro'      => true,
+				'security' => true,
+			),
+			JP4WC_Recommendations::security_tab( $this->user_id )
+		);
+	}
+
+	/**
+	 * The Security tab shows no line to another locale, without the
+	 * capability, or when the store turned recommendations off.
+	 */
+	public function test_security_tab_lines_follow_the_conditions_of_the_box() {
+		$none = array(
+			'pro'      => false,
+			'security' => false,
+		);
+
+		foreach ( array( 'en_US', 'ja_JP', '' ) as $locale ) {
+			update_user_meta( $this->user_id, 'locale', $locale );
+			$this->assertSame( $none, JP4WC_Recommendations::security_tab( $this->user_id ), $locale );
+		}
+		update_user_meta( $this->user_id, 'locale', 'ja' );
+
+		$editor = self::factory()->user->create( array( 'role' => 'editor' ) );
+		update_user_meta( $editor, 'locale', 'ja' );
+		$this->assertSame( $none, JP4WC_Recommendations::security_tab( $editor ) );
+		$this->assertSame( $none, JP4WC_Recommendations::security_tab( 0 ) );
+
+		update_option( JP4WC_Recommendations::HIDE_OPTION, '1' );
+		$this->assertSame( $none, JP4WC_Recommendations::security_tab( $this->user_id ) );
+
+		update_option( JP4WC_Recommendations::HIDE_OPTION, '' );
+		$this->assertTrue( JP4WC_Recommendations::security_tab( $this->user_id )['security'] );
+		$this->assertSame( array(), $this->requests, 'Nothing is sent.' );
+	}
+
+	/**
 	 * Nothing shows during the first 7 days after the first install.
 	 */
 	public function test_waits_7_days_after_the_first_install() {
