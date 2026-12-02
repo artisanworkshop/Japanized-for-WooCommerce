@@ -2414,7 +2414,7 @@ msgid "The store currency is not Japanese yen. This setting changes only amounts
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
-msgid "Stops the suggestions of a paid plugin or service of the plugin author on this screen, and the \"PRO version\" link on the Plugins screen. They are chosen from data on this site only, and nothing is sent."
+msgid "Stops the suggestions of a paid plugin or service of the plugin author: the box at the top of this screen, the lines on the Security tab and the \"PRO version\" link on the Plugins screen. They are chosen from data on this site only, and nothing is sent."
 msgstr ""
 
 #. translators: 1: revenue band code, 2: its label, 3: order band code, 4: its label
