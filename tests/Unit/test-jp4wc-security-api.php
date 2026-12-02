@@ -292,6 +292,7 @@ class JP4WC_Security_API_Test extends WP_UnitTestCase {
 		$this->assertSame( $requested_at, $data['recheck']['requested_at'] );
 		$this->assertTrue( $data['recheck']['pending'] );
 		$this->assertGreaterThan( 0, $data['recheck']['retry_after'] );
+		$this->assertSame( $this->get_findings()->get_data()['suggestions'], $data['suggestions'], 'The tab shows this answer as well.' );
 		$this->assertTrue( $this->get_findings()->get_data()['recheck']['pending'] );
 
 		self::store( array(), array(), array( 'checked_at' => $requested_at + 1 ) );
@@ -815,6 +816,23 @@ class JP4WC_Security_API_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * While this plugin is updated, the recommendations class of an earlier
+	 * version can be the one loaded: the view then allows no suggestion.
+	 *
+	 * PHPUnit always loads this version's class, so the guard is pinned by a source check.
+	 */
+	public function test_suggestions_check_the_class_they_come_from() {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+		$code = (string) file_get_contents( TESTS_PLUGIN_DIR . '/includes/admin/class-jp4wc-security-api.php' );
+
+		$this->assertMatchesRegularExpression(
+			"/class_exists\\( 'JP4WC_Recommendations', false \\) && method_exists\\( 'JP4WC_Recommendations', 'security_tab' \\)\\s+\\? JP4WC_Recommendations::security_tab\\( get_current_user_id\\(\\) \\)/",
+			$code
+		);
+		$this->assertSame( 1, substr_count( $code, 'JP4WC_Recommendations::security_tab( ' ), 'Called only behind the guard.' );
+	}
+
+	/**
 	 * The suggestions stay out of the free check of wc.artws.info: its terms
 	 * keep the data sent and the reports out of sales and advertising (#352).
 	 */
@@ -827,7 +845,7 @@ class JP4WC_Security_API_Test extends WP_UnitTestCase {
 			$this->assertStringNotContainsString( $word, $panel, $word );
 		}
 
-		// What is sent to the free check is not built from the view that carries the suggestions.
+		// What is sent to the free check is not built from the view that carries the suggestions (its keys are pinned in test-jp4wc-security-scan.php).
 		$payload = JP4WC_Security_Scan::payload();
 		$this->assertStringNotContainsString( 'suggestion', (string) wp_json_encode( $payload ) );
 

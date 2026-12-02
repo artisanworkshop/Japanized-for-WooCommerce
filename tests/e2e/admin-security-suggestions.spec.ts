@@ -14,6 +14,8 @@ import { login } from './utils/helpers';
 const BASE_URL = process.env.WP_BASE_URL ?? 'http://localhost:8891';
 const SECURITY_TAB = `${ BASE_URL }/wp-admin/admin.php?page=jp4wc-settings&tab=security`;
 const FINDINGS = '/jp4wc/v1/security/findings';
+const SETTINGS_ROUTE = '/jp4wc/v1/settings';
+const SETTINGS = `${ BASE_URL }/wp-admin/admin.php?page=jp4wc-settings`;
 const NOW = Math.floor( Date.now() / 1000 );
 
 const PRO_URL =
@@ -59,6 +61,53 @@ const settle = ( page: Page ) =>
 	);
 
 /**
+ * Returns the part of the findings that says which checks failed.
+ *
+ * @param failed IDs of the checks that failed; the others passed.
+ * @return Values of the findings.
+ */
+const findingsWith = ( failed: string[] ) => {
+	const checks = CHECKS.map( ( [ id, requirement, severity ] ) => ( {
+		check_id: id,
+		requirement,
+		severity,
+		status: failed.includes( id ) ? 'fail' : 'pass',
+	} ) );
+	const requirements = Object.fromEntries(
+		[ 'vuln', 'admin', 'data', 'malware' ].map( ( key ) => {
+			const own = checks.filter( ( check ) => check.requirement === key );
+			const fail = own.filter(
+				( check ) => check.status === 'fail'
+			).length;
+			return [
+				key,
+				{
+					score: fail > 0 ? 90 : 100,
+					status: fail > 0 ? 'action' : 'pass',
+					pass: own.length - fail,
+					fail,
+					unknown: 0,
+				},
+			];
+		} )
+	);
+	return {
+		enabled: true,
+		checked_at: NOW - 3600,
+		score: {
+			total: failed.length > 0 ? 90 : 100,
+			vuln: requirements.vuln.score,
+			admin: requirements.admin.score,
+			data: requirements.data.score,
+			malware: requirements.malware.score,
+		},
+		requirements,
+		checks,
+		vulnerabilities: null,
+	};
+};
+
+/**
  * Opens the Security tab with the checks that failed and the suggestions the
  * server allows, and waits until the answer is on screen.
  *
@@ -92,47 +141,10 @@ const openWith = async (
 			unknown
 		>;
 		delete real.suggestions;
-		const checks = CHECKS.map( ( [ id, requirement, severity ] ) => ( {
-			check_id: id,
-			requirement,
-			severity,
-			status: failed.includes( id ) ? 'fail' : 'pass',
-		} ) );
-		const requirements = Object.fromEntries(
-			[ 'vuln', 'admin', 'data', 'malware' ].map( ( key ) => {
-				const own = checks.filter(
-					( check ) => check.requirement === key
-				);
-				const fail = own.filter(
-					( check ) => check.status === 'fail'
-				).length;
-				return [
-					key,
-					{
-						score: fail > 0 ? 90 : 100,
-						status: fail > 0 ? 'action' : 'pass',
-						pass: own.length - fail,
-						fail,
-						unknown: 0,
-					},
-				];
-			} )
-		);
 		await route.fulfill( {
 			json: {
 				...real,
-				enabled: true,
-				checked_at: NOW - 3600,
-				score: {
-					total: failed.length > 0 ? 90 : 100,
-					vuln: requirements.vuln.score,
-					admin: requirements.admin.score,
-					data: requirements.data.score,
-					malware: requirements.malware.score,
-				},
-				requirements,
-				checks,
-				vulnerabilities: null,
+				...findingsWith( failed ),
 				...( suggestions ? { suggestions } : {} ),
 			},
 		} );
@@ -148,6 +160,54 @@ const openWith = async (
 	).toBeVisible();
 	await settle( page );
 	return { errors, otherHosts };
+};
+
+/**
+ * Answers the findings with failed checks and, as the server does, with
+ * suggestions only while "Hide recommendations" is not saved as on; the
+ * settings route keeps what is saved, so the site's settings stay as they are.
+ *
+ * @param page Page.
+ * @return The settings posted.
+ */
+const withSavedSetting = async ( page: Page ) => {
+	const saved: Record< string, unknown >[] = [];
+	let hidden = '';
+	await page.route( isRoute( SETTINGS_ROUTE ), async ( route: Route ) => {
+		if ( route.request().method() !== 'POST' ) {
+			const real = ( await ( await route.fetch() ).json() ) as Record<
+				string,
+				unknown
+			>;
+			await route.fulfill( {
+				json: { ...real, 'hide-recommendations': hidden },
+			} );
+			return;
+		}
+		const posted = route.request().postDataJSON() as Record<
+			string,
+			unknown
+		>;
+		saved.push( posted );
+		hidden = String( posted[ 'hide-recommendations' ] ?? hidden );
+		await route.fulfill( { json: posted } );
+	} );
+	await page.route( isRoute( FINDINGS ), async ( route: Route ) => {
+		expect( route.request().method() ).toBe( 'GET' );
+		const real = ( await ( await route.fetch() ).json() ) as Record<
+			string,
+			unknown
+		>;
+		const shown = hidden !== '1';
+		await route.fulfill( {
+			json: {
+				...real,
+				...findingsWith( [ 'V-04', 'A-01' ] ),
+				suggestions: { pro: shown, security: shown },
+			},
+		} );
+	} );
+	return saved;
 };
 
 const lines = ( page: Page ) => page.locator( '.jp4wc-security-suggestion' );
@@ -224,11 +284,13 @@ test.describe( 'paid options on the Security tab (#352)', () => {
 					'.jp4wc-security-settings .jp4wc-settings-footer'
 				),
 				service: position( '.jp4wc-security-suggestion.is-security' ),
+				credits: position( '.jp4wc-security-credits' ),
 			};
 		} );
 		expect( order.scan ).toBeGreaterThan( -1 );
-		expect( order.service ).toBeGreaterThan( order.scan );
+		expect( order.footer ).toBeGreaterThan( order.scan );
 		expect( order.service ).toBeGreaterThan( order.footer );
+		expect( order.credits ).toBeGreaterThan( order.service );
 
 		// Showing the lines asks nothing of the seller's site.
 		expect( otherHosts ).not.toContain( 'wc4jp-pro.work' );
@@ -290,4 +352,43 @@ test.describe( 'paid options on the Security tab (#352)', () => {
 			expect( errors ).toEqual( [] );
 		} );
 	}
+
+	test( 'the lines follow "Hide recommendations" as saved, not as edited', async ( {
+		page,
+	} ) => {
+		const saved = await withSavedSetting( page );
+		await page.goto( SETTINGS );
+		await page
+			.getByRole( 'checkbox', { name: 'Hide recommendations' } )
+			.check();
+
+		// Edited but not saved: the server still allows the lines.
+		await page.getByRole( 'tab', { name: 'Security' } ).click();
+		await expect( lines( page ) ).toHaveCount( 2 );
+
+		// Saved from this tab: the findings are read again, without the lines.
+		await page.getByRole( 'button', { name: 'Save Settings' } ).click();
+		await expect.poll( () => saved.length ).toBe( 1 );
+		expect( saved[ 0 ][ 'hide-recommendations' ] ).toBe( '1' );
+		await expect( lines( page ) ).toHaveCount( 0 );
+		await expect( v04Row( page ) ).toHaveCount( 1 );
+
+		// Turned off again but not saved: still hidden when the tab is opened again.
+		await page.getByRole( 'tab', { name: 'General' } ).click();
+		await page
+			.getByRole( 'checkbox', { name: 'Hide recommendations' } )
+			.uncheck();
+		await page.getByRole( 'tab', { name: 'Security' } ).click();
+		const answered = page.waitForResponse( ( response ) =>
+			isRoute( FINDINGS )( new URL( response.url() ) )
+		);
+		await expect( v04Row( page ) ).toHaveCount( 1 );
+		await answered.catch( () => {} );
+		await settle( page );
+		await expect( lines( page ) ).toHaveCount( 0 );
+
+		await page.getByRole( 'button', { name: 'Save Settings' } ).click();
+		await expect.poll( () => saved.length ).toBe( 2 );
+		await expect( lines( page ) ).toHaveCount( 2 );
+	} );
 } );

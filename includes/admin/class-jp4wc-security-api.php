@@ -13,6 +13,7 @@ require_once dirname( __DIR__ ) . '/class-jp4wc-login-limiter.php';
 require_once dirname( __DIR__ ) . '/class-jp4wc-security-hardening.php';
 require_once dirname( __DIR__ ) . '/class-jp4wc-xmlrpc-guard.php';
 require_once dirname( __DIR__ ) . '/class-jp4wc-security-scan.php';
+require_once __DIR__ . '/class-jp4wc-recommendations.php';
 
 /**
  * JP4WC_Security_API

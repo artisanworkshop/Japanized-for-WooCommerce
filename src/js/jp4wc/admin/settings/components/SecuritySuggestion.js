@@ -8,8 +8,9 @@
  * JP4WC_Recommendations::security_tab()); the tab shows them only while a
  * check run on this site failed. They never go into the free check of
  * wc.artws.info (SecurityScan), whose terms keep its data and reports out of
- * sales and advertising, the texts are fixed, with nothing about the store
- * in them, and showing or following one sends nothing.
+ * sales and advertising, and the texts are fixed, with nothing about the
+ * store in them. Showing one sends nothing; its link carries only the
+ * campaign parameters of campaignUrl().
  */
 import { __ } from '@wordpress/i18n';
 import { campaignUrl } from './campaign-url';
