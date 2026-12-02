@@ -460,8 +460,18 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 		$this->assertFalse( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'], 'COD disabled.' );
 		update_option( 'woocommerce_cod_settings', array( 'enabled' => 'yes' ) );
 		$this->assertTrue( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'], 'COD enabled.' );
-		update_option( 'woocommerce_cod_settings', 'yes' );
-		$this->assertFalse( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'], 'Malformed COD settings.' );
+		// A malformed value is read through a filter: writing it would run
+		// WooCommerce's own listener on the option, which wants an array once
+		// the gateways are loaded.
+		$malformed = static function () {
+			return 'yes';
+		};
+		add_filter( 'pre_option_woocommerce_cod_settings', $malformed );
+		try {
+			$this->assertFalse( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'], 'Malformed COD settings.' );
+		} finally {
+			remove_filter( 'pre_option_woocommerce_cod_settings', $malformed );
+		}
 
 		delete_option( 'woocommerce_cod_settings' );
 		update_option( 'woocommerce_cod2_settings', array( 'enabled' => 'yes' ) );
