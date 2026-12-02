@@ -2716,15 +2716,6 @@ msgid "Hide recommendations"
 msgstr "おすすめを表示しない"
 
 #: assets/js/build/admin/settings.js:1
-msgid ""
-"Stops the box at the top of this screen that suggests a paid plugin or "
-"service of the plugin author. The suggestion is chosen from data on this "
-"site only, and nothing is sent."
-msgstr ""
-"この画面の上部に出る、プラグイン作者の有料プラグイン・サービスの案内を止めま"
-"す。案内はサイト内の情報だけで選び、外へは何も送りません。"
-
-#: assets/js/build/admin/settings.js:1
 msgid "Offer Paidy at checkout"
 msgstr "Paidy のあと払いを導入できます"
 
@@ -2776,6 +2767,16 @@ msgid ""
 msgstr ""
 "ストアの通貨が日本円ではありません。この設定で変わるのは日本円の金額だけで"
 "す。"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"Stops the suggestions of a paid plugin or service of the plugin author: the "
+"box at the top of this screen and the lines on the Security tab. They are "
+"chosen from data on this site only, and nothing is sent."
+msgstr ""
+"この画面の上部の枠と、セキュリティタブの 1 行に出る、プラグイン作者の有料プラ"
+"グイン・サービスの案内を止めます。案内はサイト内の情報だけで選び、外へは何も"
+"送りません。"
 
 #. translators: 1: revenue band code, 2: its label, 3: order band code, 4: its label
 #: assets/js/build/admin/settings.js:2
@@ -3233,6 +3234,32 @@ msgstr "充足"
 #: assets/js/build/admin/settings.js:10
 msgid "The lowest score of the four requirements."
 msgstr "4要件のうち最も低い点数です。"
+
+#: assets/js/build/admin/settings.js:10
+msgid ""
+"To leave updates to a tool: the scheduled updates of Japanized for "
+"WooCommerce PRO update the plugins and themes you choose together on a set "
+"day and time."
+msgstr ""
+"更新を任せたい場合: Japanized for WooCommerce PRO の定期アップデートは、選ん"
+"だプラグインとテーマを決まった曜日・時刻にまとめて更新します。"
+
+#: assets/js/build/admin/settings.js:10
+msgid "Paid service by Artisan Workshop LLC"
+msgstr "職人工房 合同会社の有料サービス"
+
+#: assets/js/build/admin/settings.js:10
+msgid ""
+"To leave these measures to someone: Security for WooCommerce is a "
+"maintenance service that takes care of updates, protection against login "
+"attacks and protection against malware for you."
+msgstr ""
+"対応を任せたい場合: セキュリティー対策 for WooCommerce は、更新・ログインの不"
+"正対策・マルウェア対策を代行する保守サービスです。"
+
+#: assets/js/build/admin/settings.js:10
+msgid "View the service"
+msgstr "サービスを見る"
 
 #. translators: 1: checks passed, 2: checks that need action, 3: checks that could not be run
 #: assets/js/build/admin/settings.js:11

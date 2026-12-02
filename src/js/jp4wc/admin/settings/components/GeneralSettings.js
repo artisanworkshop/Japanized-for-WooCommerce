@@ -436,7 +436,7 @@ const GeneralSettings = ( {
 							'woocommerce-for-japan'
 						) }
 						help={ __(
-							'Stops the box at the top of this screen that suggests a paid plugin or service of the plugin author. The suggestion is chosen from data on this site only, and nothing is sent.',
+							'Stops the suggestions of a paid plugin or service of the plugin author: the box at the top of this screen and the lines on the Security tab. They are chosen from data on this site only, and nothing is sent.',
 							'woocommerce-for-japan'
 						) }
 						checked={ settings?.[ 'hide-recommendations' ] === '1' }

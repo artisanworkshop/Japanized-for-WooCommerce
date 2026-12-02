@@ -643,6 +643,38 @@
 	}
 }
 
+// A one-line pointer to a paid plugin or service on the Security tab
+// (SecuritySuggestion.js): neutral colors, so it does not read as a result of
+// the check or a warning.
+.jp4wc-security-suggestion {
+	margin: 16px 0;
+	padding: 8px 12px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	font-size: 13px;
+	line-height: 1.6;
+	color: #3c434a;
+
+	// In the "How to fix" cell, below the way to fix it yourself.
+	.jp4wc-security-findings & {
+		margin: 8px 0 0;
+		font-size: 12px;
+	}
+
+	.jp4wc-security-suggestion__provider {
+		display: inline-block;
+		margin-right: 4px;
+		padding: 0 6px;
+		border: 1px solid #8c8f94;
+		border-radius: 2px;
+		font-size: 11px;
+		font-weight: 600;
+		color: #50575e;
+		white-space: nowrap;
+	}
+}
+
 // The "Apply for Paidy" card of the Payment tab (PaidyCard.js).
 .jp4wc-paidy-card {
 	margin: 0 0 24px;
