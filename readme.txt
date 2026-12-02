@@ -5,7 +5,7 @@ Tags: woocommerce, ecommerce, e-commerce, Japanese
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 3.3.0
+Stable tag: 3.4.0
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -199,6 +199,9 @@ For support, please visit the [plugin support forum](https://wordpress.org/suppo
 Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license, and none of its features is locked behind a license key or a paid upgrade. Japanized for WooCommerce PRO is a separate paid add-on by the same author for stores that want more (see "Japanized for WooCommerce PRO (paid add-on)" in the Description).
 
 == Changelog ==
+
+= 3.4.0 - 2026-12-03 =
+* **Added** - On the Security tab, a one-line pointer to a paid option of the plugin author beside checks that need action: after the "How to fix" text of the automatic updates check, the scheduled updates of JP4WC PRO (while JP4WC PRO is not active), and at the bottom of the tab, the maintenance service "Security for WooCommerce" (while any check fails). The lines are fixed text chosen from the check results on the site only, send nothing and are not part of the free security check. They show only to users who manage WooCommerce and use the admin in Japanese, and "Hide recommendations" on the General tab turns them off (#352)
 
 = 3.3.0 - 2026-12-02 =
 * **Added** - An option on the General tab to show amounts in Japanese yen as "1,000円" instead of "¥1,000" (off by default). It applies wherever WooCommerce shows prices: the shop, the Cart and Checkout blocks, e-mails and the admin. While it is on and the store currency is Japanese yen, WooCommerce's "Currency position" is not used for yen and cannot be changed; turning it off brings back the saved position. The symbol can be changed with the `jp4wc_yen_suffix_symbol` filter (#344)
