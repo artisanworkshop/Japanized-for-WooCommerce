@@ -12,12 +12,14 @@ import {
 	__experimentalNumberControl as NumberControl,
 } from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
+import TabSuggestion from './TabSuggestion';
 
 const ShipmentSettings = ( {
 	settings,
 	updateSetting,
 	saveSettings,
 	saving,
+	suggestion,
 } ) => {
 	const [ timeZones, setTimeZones ] = useState( settings?.timeZones || [] );
 
@@ -561,6 +563,9 @@ const ShipmentSettings = ( {
 					</div>
 				</PanelRow>
 			</PanelBody>
+
+			{ /* After the delivery date and time settings: one line while either is on. */ }
+			{ suggestion && <TabSuggestion item="shipment" /> }
 
 			<PanelBody
 				title={ __(

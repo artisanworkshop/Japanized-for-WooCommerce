@@ -13,12 +13,14 @@ import {
 } from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
 import PaidyCard from './PaidyCard';
+import TabSuggestion from './TabSuggestion';
 
 const PaymentSettings = ( {
 	settings,
 	updateSetting,
 	saveSettings,
 	saving,
+	suggestion,
 } ) => {
 	// Panel open state management
 	const [ panelStates, setPanelStates ] = useState( () => {
@@ -293,6 +295,9 @@ const PaymentSettings = ( {
 					/>
 				</PanelRow>
 			</PanelBody>
+
+			{ /* Below the COD fee settings: the server shows it while cash on delivery is enabled. */ }
+			{ suggestion && <TabSuggestion item="payment" /> }
 
 			<div className="jp4wc-settings-footer">
 				<Button

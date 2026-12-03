@@ -18,6 +18,7 @@ const GeneralSettings = ( {
 	updateSetting,
 	saveSettings,
 	saving,
+	suggestion,
 } ) => {
 	// Panel open state management
 	const [ panelStates, setPanelStates ] = useState( () => {
@@ -252,30 +253,33 @@ const GeneralSettings = ( {
 						</PanelRow>
 					) }
 
-					<div className="jp4wc-pro-notice">
-						<span className="jp4wc-pro-notice__icon">ℹ</span>
-						<span>
-							{ __(
-								'Automatic zip code entry for Checkout Block is implemented in Japanized for WooCommerce PRO. If you want to use Automatic zip code entry with Checkout Block, please purchase Japanized for WooCommerce PRO.',
-								'woocommerce-for-japan'
-							) }
-							{ ' ' }
-							<a
-								href={ campaignUrl(
-									'https://wc4jp-pro.work/product/jp4wc-pro/',
-									'pro',
-									'general-postcode-v1'
-								) }
-								target="_blank"
-								rel="noopener noreferrer"
-							>
+					{ /* Also explains a limit of this plugin: hidden only while JP4WC PRO is active. */ }
+					{ suggestion && (
+						<div className="jp4wc-pro-notice">
+							<span className="jp4wc-pro-notice__icon">ℹ</span>
+							<span>
 								{ __(
-									'Learn more about PRO',
+									'Automatic zip code entry for Checkout Block is implemented in Japanized for WooCommerce PRO. If you want to use Automatic zip code entry with Checkout Block, please purchase Japanized for WooCommerce PRO.',
 									'woocommerce-for-japan'
 								) }
-							</a>
-						</span>
-					</div>
+								{ ' ' }
+								<a
+									href={ campaignUrl(
+										'https://wc4jp-pro.work/product/jp4wc-pro/',
+										'pro',
+										'general-postcode-v1'
+									) }
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									{ __(
+										'Learn more about PRO',
+										'woocommerce-for-japan'
+									) }
+								</a>
+							</span>
+						</div>
+					) }
 				</div>
 			</PanelBody>
 
@@ -436,7 +440,7 @@ const GeneralSettings = ( {
 							'woocommerce-for-japan'
 						) }
 						help={ __(
-							'Stops the suggestions of a paid plugin or service of the plugin author: the box at the top of this screen, the lines on the Security tab and the "PRO version" link on the Plugins screen. They are chosen from data on this site only, and nothing is sent.',
+							'Stops the suggestions of a paid plugin or service of the plugin author: the box at the top of this screen, the lines on the Payment, Shipment and Security tabs and the "PRO version" link on the Plugins screen. They are chosen from data on this site only, and nothing is sent.',
 							'woocommerce-for-japan'
 						) }
 						checked={ settings?.[ 'hide-recommendations' ] === '1' }
