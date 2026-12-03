@@ -4,8 +4,8 @@
 - タスク: #354 T7 「おすすめ」枠に Token Expiry Notifier・Japanized Documents・相談の案内を追加する
 - 開始: 2026-12-03
 - PR: #366 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/366
-- 現在のステップ: 7(G2 記録 → Copilot へ G3 依頼)
-- Copilot: 依頼 2 回 / 未収束(G1 新規 2 件・G2 本文 1 件、すべて保留)
+- 現在のステップ: 8(完了)
+- Copilot: 依頼 3 回 / 上限(G1 2 件・G2 本文 1 件・G3 本文 1 件、すべて保留。修正が要るものは無し)
 - Codex: 依頼 1 回 / 収束(G1 で新規指摘なし)
 - オプション: auto-commit
 
@@ -20,3 +20,5 @@
 | 2026-12-03 14:44 | 4 | upstream へ初回 push(T=2026-12-03T05:44:03Z、HEAD 8a932059)、PR #366 作成(milestone Version 3.4.0) |
 | 2026-12-03 14:55 | 6-7 | CI green の後に依頼(Codex は `@codex review`、Copilot は登録確認済み)。G1: Codex 0 件(収束)、Copilot 2 件(G1-1 スクリーンショット: 誤検知で保留、G1-2 V2 の販売状況: リリース前の確認で保留)。修正なし |
 | 2026-12-03 15:21 | 7 | G1 の記録 dc278a5c を push(T=2026-12-03T05:56:42Z)、G1-1 に保留の返信、サマリコメント。CI green の後に Copilot へ G2 を依頼。G2: 新規スレッド 0、本文 1 件(G2-1 翻訳ファイルの実行時の確認: 確認済みで保留)。修正なし |
+| 2026-12-03 15:33 | 7 | G2 の記録 7d0a0e32 を push(T=2026-12-03T06:22:17Z)、サマリコメント。CI green の後に Copilot へ G3 を依頼。G3: 新規スレッド 0、本文 1 件(G3-1 ボタンの訳が JSON に無い: 誤検知で保留)。3 回目なので再依頼しない |
+| 2026-12-03 | 8 | 最終報告(final-report.md) |
