@@ -422,6 +422,195 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Turns off every setting the lines of the General, Shipment and Payment tabs read.
+	 */
+	private function turn_off_tab_features() {
+		delete_option( 'woocommerce_cod_settings' );
+		delete_option( 'woocommerce_cod2_settings' );
+		delete_option( 'wc4jp-cod2' );
+		delete_option( 'wc4jp-delivery-date' );
+		delete_option( 'wc4jp-delivery-time-zone' );
+	}
+
+	/**
+	 * Builds the answer for the tab lines.
+	 *
+	 * @param bool $general  General tab.
+	 * @param bool $shipment Shipment tab.
+	 * @param bool $payment  Payment tab.
+	 * @return array{general: bool, shipment: bool, payment: bool}
+	 */
+	private function tabs( $general, $shipment, $payment ) {
+		return array(
+			'general'  => $general,
+			'shipment' => $shipment,
+			'payment'  => $payment,
+		);
+	}
+
+	/**
+	 * The Payment tab line shows while cash on delivery is enabled: WooCommerce's
+	 * COD, or COD for Subscriptions with both its module and its own "Enable" (#353).
+	 */
+	public function test_payment_tab_line_follows_cash_on_delivery() {
+		$this->turn_off_tab_features();
+		$this->assertSame( $this->tabs( true, false, false ), JP4WC_Recommendations::settings_tabs( $this->user_id ) );
+
+		update_option( 'woocommerce_cod_settings', array( 'enabled' => 'no' ) );
+		$this->assertFalse( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'], 'COD disabled.' );
+		update_option( 'woocommerce_cod_settings', array( 'enabled' => 'yes' ) );
+		$this->assertTrue( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'], 'COD enabled.' );
+		// A malformed value is read through a filter: writing it would run
+		// WooCommerce's own listener on the option, which wants an array once
+		// the gateways are loaded.
+		$malformed = static function () {
+			return 'yes';
+		};
+		add_filter( 'pre_option_woocommerce_cod_settings', $malformed );
+		try {
+			$this->assertFalse( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'], 'Malformed COD settings.' );
+		} finally {
+			remove_filter( 'pre_option_woocommerce_cod_settings', $malformed );
+		}
+
+		delete_option( 'woocommerce_cod_settings' );
+		update_option( 'woocommerce_cod2_settings', array( 'enabled' => 'yes' ) );
+		$this->assertFalse( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'], 'COD2 enabled without its module.' );
+		update_option( 'wc4jp-cod2', '1' );
+		$this->assertTrue( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'], 'COD2 module and gateway enabled.' );
+		update_option( 'woocommerce_cod2_settings', array( 'enabled' => 'no' ) );
+		$this->assertFalse( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'], 'COD2 module on, gateway disabled.' );
+		delete_option( 'woocommerce_cod2_settings' );
+		$this->assertFalse( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'], 'COD2 module on, gateway never saved.' );
+
+		$this->assertFalse( JP4WC_Recommendations::settings_tabs( $this->user_id )['shipment'] );
+		$this->assertSame( array(), $this->requests, 'Nothing is sent.' );
+	}
+
+	/**
+	 * The Shipment tab line shows while the delivery date or the delivery time zone is on (#353).
+	 */
+	public function test_shipment_tab_line_follows_the_delivery_settings() {
+		$this->turn_off_tab_features();
+		update_option( 'wc4jp-delivery-date', '' );
+		update_option( 'wc4jp-delivery-time-zone', '' );
+		$this->assertFalse( JP4WC_Recommendations::settings_tabs( $this->user_id )['shipment'] );
+
+		update_option( 'wc4jp-delivery-date', '1' );
+		$this->assertSame( $this->tabs( true, true, false ), JP4WC_Recommendations::settings_tabs( $this->user_id ), 'Delivery date.' );
+
+		update_option( 'wc4jp-delivery-date', '' );
+		update_option( 'wc4jp-delivery-time-zone', '1' );
+		$this->assertTrue( JP4WC_Recommendations::settings_tabs( $this->user_id )['shipment'], 'Delivery time zone.' );
+
+		update_option( 'wc4jp-delivery-date', '1' );
+		$this->assertTrue( JP4WC_Recommendations::settings_tabs( $this->user_id )['shipment'], 'Both, still one line.' );
+	}
+
+	/**
+	 * A store with JP4WC PRO active sees none of the tab lines, the General
+	 * tab's postal code notice included (#353).
+	 */
+	public function test_tab_lines_hide_when_pro_is_active() {
+		update_option( 'woocommerce_cod_settings', array( 'enabled' => 'yes' ) );
+		update_option( 'wc4jp-delivery-date', '1' );
+		$this->assertSame( $this->tabs( true, true, true ), JP4WC_Recommendations::settings_tabs( $this->user_id ) );
+
+		$this->set_static( 'pro_active', true );
+		$this->assertSame( $this->tabs( false, false, false ), JP4WC_Recommendations::settings_tabs( $this->user_id ) );
+	}
+
+	/**
+	 * The Shipment and Payment lines follow the conditions of the Security tab
+	 * lines; the General tab's notice, which also explains a limit of this
+	 * plugin, stays for another locale, without the capability and when
+	 * recommendations are off (#353).
+	 */
+	public function test_tab_lines_follow_the_conditions_of_the_security_tab() {
+		update_option( 'woocommerce_cod_settings', array( 'enabled' => 'yes' ) );
+		update_option( 'wc4jp-delivery-time-zone', '1' );
+		$general_only = $this->tabs( true, false, false );
+
+		foreach ( array( 'en_US', 'ja_JP', '' ) as $locale ) {
+			update_user_meta( $this->user_id, 'locale', $locale );
+			$this->assertSame( $general_only, JP4WC_Recommendations::settings_tabs( $this->user_id ), $locale );
+		}
+		update_user_meta( $this->user_id, 'locale', 'ja' );
+
+		$editor = self::factory()->user->create( array( 'role' => 'editor' ) );
+		update_user_meta( $editor, 'locale', 'ja' );
+		$this->assertSame( $general_only, JP4WC_Recommendations::settings_tabs( $editor ) );
+		$this->assertSame( $general_only, JP4WC_Recommendations::settings_tabs( 0 ) );
+
+		update_option( JP4WC_Recommendations::HIDE_OPTION, '1' );
+		$this->assertSame( $general_only, JP4WC_Recommendations::settings_tabs( $this->user_id ) );
+
+		update_option( JP4WC_Recommendations::HIDE_OPTION, '' );
+		$this->assertSame( $this->tabs( true, true, true ), JP4WC_Recommendations::settings_tabs( $this->user_id ) );
+		$this->assertSame( array(), $this->requests, 'Nothing is sent.' );
+	}
+
+	/**
+	 * Unlike the box, the tab lines do not wait after the install or after the
+	 * user closed a suggestion (#353).
+	 */
+	public function test_tab_lines_do_not_wait() {
+		update_option( 'woocommerce_cod_settings', array( 'enabled' => 'yes' ) );
+		update_option( 'wc4jp-delivery-date', '1' );
+		update_option( JP4WC_Recommendations::INSTALLED_AT_OPTION, $this->now, false );
+		$this->assertTrue( JP4WC_Recommendations::dismiss( $this->user_id, 'pro', $this->now ) );
+		$this->assertNull( $this->selected_key(), 'The box waits.' );
+
+		$this->assertSame( $this->tabs( true, true, true ), JP4WC_Recommendations::settings_tabs( $this->user_id ) );
+	}
+
+	/**
+	 * Whether cash on delivery is enabled is read from the settings: the
+	 * payment gateways are not loaded (WC()->payment_gateways can be null).
+	 */
+	public function test_tab_lines_do_not_load_the_payment_gateways() {
+		update_option( 'wc4jp-cod2', '1' );
+		update_option( 'woocommerce_cod2_settings', array( 'enabled' => 'yes' ) );
+
+		$gateways = new ReflectionProperty( 'WC_Payment_Gateways', '_instance' );
+		$paypal   = property_exists( 'WC_Gateway_Paypal', 'instance' ) ? new ReflectionProperty( 'WC_Gateway_Paypal', 'instance' ) : null;
+		$saved    = $gateways->getValue();
+		$saved_pp = $paypal ? $paypal->getValue() : null;
+		$gateways->setValue( null, null );
+		try {
+			$this->assertTrue( JP4WC_Recommendations::settings_tabs( $this->user_id )['payment'] );
+			$this->assertNull( $gateways->getValue(), 'The gateway list was not loaded.' );
+		} finally {
+			$gateways->setValue( null, $saved );
+			if ( $paypal ) {
+				$paypal->setValue( null, $saved_pp );
+			}
+		}
+	}
+
+	/**
+	 * GET /jp4wc/v1/recommendations/tabs gives the three lines to a store
+	 * manager, and only to one.
+	 */
+	public function test_rest_get_tabs() {
+		update_option( 'woocommerce_cod_settings', array( 'enabled' => 'yes' ) );
+		update_option( 'wc4jp-delivery-date', '' );
+		update_option( 'wc4jp-delivery-time-zone', '' );
+
+		$response = $this->dispatch( 'GET', '/jp4wc/v1/recommendations/tabs' );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( $this->tabs( true, false, true ), $response->get_data() );
+
+		update_option( JP4WC_Recommendations::HIDE_OPTION, '1' );
+		$this->assertSame( $this->tabs( true, false, false ), $this->dispatch( 'GET', '/jp4wc/v1/recommendations/tabs' )->get_data() );
+
+		$editor = self::factory()->user->create( array( 'role' => 'editor' ) );
+		wp_set_current_user( $editor );
+		$this->assertSame( 403, rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/jp4wc/v1/recommendations/tabs' ) )->get_status() );
+		$this->assertSame( array(), $this->requests );
+	}
+
+	/**
 	 * Nothing shows during the first 7 days after the first install.
 	 */
 	public function test_waits_7_days_after_the_first_install() {

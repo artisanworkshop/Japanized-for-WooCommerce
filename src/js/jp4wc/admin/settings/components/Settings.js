@@ -1,7 +1,7 @@
 /**
  * Main Settings Component
  */
-import { useState, useEffect } from '@wordpress/element';
+import { useState, useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { TabPanel, Notice, Spinner } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
@@ -52,12 +52,34 @@ const Settings = () => {
 	// The saved "Hide recommendations", not the toggle being edited: the server
 	// chooses the recommendation with the saved one.
 	const [ hideRecommendations, setHideRecommendations ] = useState( false );
+	// The PRO lines of the General, Shipment and Payment tabs, which the
+	// server chooses from the saved settings (/jp4wc/v1/recommendations/tabs).
+	const [ tabSuggestions, setTabSuggestions ] = useState( null );
+	const tabSuggestionsRequest = useRef( 0 );
 
 	// Load settings from API
 	useEffect( () => {
 		loadSettings();
 	}, [] );
 
+
+	// Read after the settings load and after each save, so that the lines
+	// follow the saved settings, never the ones being edited. An answer to an
+	// earlier request is dropped.
+	const loadTabSuggestions = async () => {
+		const request = ++tabSuggestionsRequest.current;
+		let response = null;
+		try {
+			response = await apiFetch( {
+				path: '/jp4wc/v1/recommendations/tabs',
+			} );
+		} catch ( err ) {
+			// No line when it cannot be read.
+		}
+		if ( request === tabSuggestionsRequest.current ) {
+			setTabSuggestions( response );
+		}
+	};
 
 	const loadSettings = async () => {
 		setLoading( true );
@@ -70,6 +92,7 @@ const Settings = () => {
 			setHideRecommendations(
 				response?.[ 'hide-recommendations' ] === '1'
 			);
+			loadTabSuggestions();
 		} catch ( err ) {
 			setError(
 				err.message ||
@@ -96,6 +119,7 @@ const Settings = () => {
 			setHideRecommendations(
 				response?.[ 'hide-recommendations' ] === '1'
 			);
+			loadTabSuggestions();
 			setMessage(
 				__( 'Settings saved successfully.', 'woocommerce-for-japan' )
 			);
@@ -217,6 +241,7 @@ const Settings = () => {
 								updateSetting={ updateSetting }
 								saveSettings={ saveSettings }
 								saving={ saving }
+								suggestion={ tabSuggestions?.general === true }
 							/>
 						) }
 						{ tab.name === 'shipment' && (
@@ -225,6 +250,7 @@ const Settings = () => {
 								updateSetting={ updateSetting }
 								saveSettings={ saveSettings }
 								saving={ saving }
+								suggestion={ tabSuggestions?.shipment === true }
 							/>
 						) }
 						{ tab.name === 'payment' && (
@@ -233,6 +259,7 @@ const Settings = () => {
 								updateSetting={ updateSetting }
 								saveSettings={ saveSettings }
 								saving={ saving }
+								suggestion={ tabSuggestions?.payment === true }
 							/>
 						) }
 						{ tab.name === 'law' && (

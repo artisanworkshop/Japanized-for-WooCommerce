@@ -274,15 +274,83 @@ class JP4WC_Recommendations {
 	 * @return array{pro: bool, security: bool}
 	 */
 	public static function security_tab( $user_id ) {
-		$user_id = (int) $user_id;
-		$allowed = user_can( $user_id, 'manage_woocommerce' )
-			&& 'ja' === get_user_locale( $user_id )
-			&& '1' !== get_option( self::HIDE_OPTION, '' );
+		$allowed = self::lines_allowed( (int) $user_id );
 
 		return array(
 			'pro'      => $allowed && ! self::is_pro_active(),
 			'security' => $allowed,
 		);
+	}
+
+	/**
+	 * Tells which one-line pointers to JP4WC PRO the General, Shipment and
+	 * Payment tabs may show to a user (issue #353), one per tab at most.
+	 *
+	 * `payment`: the tiered COD fees, while cash on delivery (COD, or COD for
+	 * Subscriptions) is enabled. `shipment`: the Yamato Transport B2 Cloud
+	 * export and the tracking numbers, while the delivery date or the delivery
+	 * time zone is on. Both need what the Security tab lines need (see
+	 * security_tab()), and JP4WC PRO inactive. `general`: the notice that the
+	 * postal code auto-fill of the Checkout block is in JP4WC PRO, which also
+	 * explains a limit of this plugin, so it needs only JP4WC PRO inactive.
+	 *
+	 * Everything is read from saved settings: the settings screen reads this
+	 * again after each save, and nothing is sent.
+	 *
+	 * @since 3.4.0
+	 * @param int $user_id User.
+	 * @return array{general: bool, shipment: bool, payment: bool}
+	 */
+	public static function settings_tabs( $user_id ) {
+		$pro     = ! self::is_pro_active();
+		$allowed = $pro && self::lines_allowed( (int) $user_id );
+
+		return array(
+			'general'  => $pro,
+			'shipment' => $allowed && ( (bool) get_option( 'wc4jp-delivery-date' ) || (bool) get_option( 'wc4jp-delivery-time-zone' ) ),
+			'payment'  => $allowed && self::is_cod_enabled(),
+		);
+	}
+
+	/**
+	 * Tells whether the one-line pointers beside settings and checks may show
+	 * to a user: one who can manage WooCommerce and uses the admin in Japanese,
+	 * in a store that did not turn recommendations off.
+	 *
+	 * Unlike the box, they do not wait after the install or after a
+	 * suggestion was closed.
+	 *
+	 * @since 3.4.0
+	 * @param int $user_id User.
+	 * @return bool
+	 */
+	private static function lines_allowed( $user_id ) {
+		return user_can( $user_id, 'manage_woocommerce' )
+			&& 'ja' === get_user_locale( $user_id )
+			&& '1' !== get_option( self::HIDE_OPTION, '' );
+	}
+
+	/**
+	 * Tells whether cash on delivery is enabled: WooCommerce's COD, or COD for
+	 * Subscriptions, which needs both its module (`wc4jp-cod2`) and its own
+	 * "Enable" setting.
+	 *
+	 * Reads the settings only: the gateways are not loaded, and the fee is
+	 * not looked at.
+	 *
+	 * @since 3.4.0
+	 * @return bool
+	 */
+	private static function is_cod_enabled() {
+		$cod = get_option( 'woocommerce_cod_settings', array() );
+		if ( is_array( $cod ) && isset( $cod['enabled'] ) && 'yes' === $cod['enabled'] ) {
+			return true;
+		}
+		if ( ! get_option( 'wc4jp-cod2' ) ) {
+			return false;
+		}
+		$cod2 = get_option( 'woocommerce_cod2_settings', array() );
+		return is_array( $cod2 ) && isset( $cod2['enabled'] ) && 'yes' === $cod2['enabled'];
 	}
 
 	/**
@@ -331,8 +399,9 @@ class JP4WC_Recommendations {
 
 	/**
 	 * Registers GET /jp4wc/v1/recommendations, which gives the item the box
-	 * shows to the current user, and POST /jp4wc/v1/recommendations/dismiss,
-	 * which closes one.
+	 * shows to the current user, POST /jp4wc/v1/recommendations/dismiss,
+	 * which closes one, and GET /jp4wc/v1/recommendations/tabs (3.4.0), which
+	 * gives the lines of the General, Shipment and Payment tabs.
 	 *
 	 * They are not part of /jp4wc/v1/settings, whose every save sends the whole
 	 * settings object back.
@@ -364,6 +433,17 @@ class JP4WC_Recommendations {
 							'required' => true,
 						),
 					),
+				),
+			)
+		);
+		register_rest_route(
+			'jp4wc/v1',
+			'/recommendations/tabs',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( __CLASS__, 'rest_get_tabs' ),
+					'permission_callback' => array( __CLASS__, 'rest_get_permissions_check' ),
 				),
 			)
 		);
@@ -412,6 +492,16 @@ class JP4WC_Recommendations {
 				'recommendation' => self::select( get_current_user_id(), time() ),
 			)
 		);
+	}
+
+	/**
+	 * Answers GET /jp4wc/v1/recommendations/tabs.
+	 *
+	 * @since 3.4.0
+	 * @return WP_REST_Response
+	 */
+	public static function rest_get_tabs() {
+		return rest_ensure_response( self::settings_tabs( get_current_user_id() ) );
 	}
 
 	/**

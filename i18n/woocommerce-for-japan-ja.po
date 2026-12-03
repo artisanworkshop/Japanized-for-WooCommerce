@@ -2771,13 +2771,29 @@ msgstr ""
 #: assets/js/build/admin/settings.js:1
 msgid ""
 "Stops the suggestions of a paid plugin or service of the plugin author: the "
-"box at the top of this screen, the lines on the Security tab and the \"PRO "
-"version\" link on the Plugins screen. They are chosen from data on this site "
-"only, and nothing is sent."
+"box at the top of this screen, the lines on the Payment, Shipment and "
+"Security tabs and the \"PRO version\" link on the Plugins screen. They are "
+"chosen from data on this site only, and nothing is sent."
 msgstr ""
-"この画面の上部の枠、セキュリティタブの 1 行、プラグイン一覧の「PRO 版」のリン"
-"クに出る、プラグイン作者の有料プラグイン・サービスの案内を止めます。案内はサ"
-"イト内の情報だけで選び、外へは何も送りません。"
+"この画面の上部の枠、決済・配送・セキュリティタブの 1 行、プラグイン一覧の"
+"「PRO 版」のリンクに出る、プラグイン作者の有料プラグイン・サービスの案内を止"
+"めます。案内はサイト内の情報だけで選び、外へは何も送りません。"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"To change the COD fee in tiers by order amount, you can use the tiered fees "
+"of Japanized for WooCommerce PRO."
+msgstr ""
+"注文金額に応じて代引き手数料を段階的に変えたい場合は、Japanized for "
+"WooCommerce PRO の段階手数料が使えます。"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"Japanized for WooCommerce PRO adds shipping data export for Yamato Transport "
+"B2 Cloud and tracking numbers for your customers."
+msgstr ""
+"ヤマト運輸 B2 クラウド用の出荷データの出力と、追跡番号の案内は、Japanized "
+"for WooCommerce PRO で追加できます。"
 
 #. translators: 1: revenue band code, 2: its label, 3: order band code, 4: its label
 #: assets/js/build/admin/settings.js:2
@@ -3781,6 +3797,7 @@ msgstr ""
 "ユーザー名と同じだと、そこからユーザー名が分かります。ユーザーのプロフィール"
 "で表示名を変えてください。"
 
+#: assets/js/build/admin/settings.js:1
 #: assets/js/build/admin/settings.js:10
 #: assets/js/build/admin/settings.js:23
 msgid "Paid plugin by Artisan Workshop LLC"
@@ -3795,6 +3812,7 @@ msgstr ""
 "代引きの段階手数料、ヤマト運輸 B2 の出荷データ出力、配送追跡、チェックアウト"
 "ブロックの郵便番号自動入力、プラグインの定期アップデートなどを追加できます。"
 
+#: assets/js/build/admin/settings.js:1
 #: assets/js/build/admin/settings.js:10
 #: assets/js/build/admin/settings.js:23
 msgid "View the PRO version"

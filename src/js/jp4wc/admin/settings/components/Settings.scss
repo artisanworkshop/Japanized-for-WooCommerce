@@ -644,9 +644,11 @@
 }
 
 // A one-line pointer to a paid plugin or service on the Security tab
-// (SecuritySuggestion.js): neutral colors, so it does not read as a result of
-// the check or a warning.
-.jp4wc-security-suggestion {
+// (SecuritySuggestion.js) and to JP4WC PRO between the panels of the Payment
+// and Shipment tabs (TabSuggestion.js): neutral colors, so it does not read
+// as a result of the check, a warning or a description of a setting.
+.jp4wc-security-suggestion,
+.jp4wc-tab-suggestion {
 	margin: 16px 0;
 	padding: 8px 12px;
 	background: #f6f7f7;
@@ -662,7 +664,8 @@
 		font-size: 12px;
 	}
 
-	.jp4wc-security-suggestion__provider {
+	.jp4wc-security-suggestion__provider,
+	.jp4wc-tab-suggestion__provider {
 		display: inline-block;
 		margin-right: 4px;
 		padding: 0 6px;
