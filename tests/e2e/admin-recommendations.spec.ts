@@ -111,6 +111,53 @@ test.describe( 'Recommended box (#349)', () => {
 		expect( errors ).toEqual( [] );
 	} );
 
+	test( 'the items added in 3.4.0 show their provider, name and link (#354)', async ( {
+		page,
+	} ) => {
+		const items = [
+			{
+				key: 'ten',
+				url: 'https://shinobiashi.ai/plugins/token-expiry-notifier/?utm_source=jp4wc&utm_medium=plugin-admin&utm_campaign=ten&utm_content=settings-top-v1',
+				provider: 'Paid plugin by Shinobiashi Inc.',
+				title: 'Token Expiry Notifier',
+				button: 'View details',
+			},
+			{
+				key: 'docs',
+				url: 'https://wc4jp-pro.work/product/wcpdf-jp-v2/?utm_source=jp4wc&utm_medium=plugin-admin&utm_campaign=docs&utm_content=settings-top-v1',
+				provider: 'Paid plugin by Artisan Workshop LLC',
+				title: 'Japanized Documents for PDF Invoices & Packing Slips',
+				button: 'View details',
+			},
+			{
+				key: 'consult',
+				url: 'https://shinobiashi.ai/services/development/?utm_source=jp4wc&utm_medium=plugin-admin&utm_campaign=consult&utm_content=settings-top-v1',
+				provider: 'Paid service by Shinobiashi Inc.',
+				title: 'Help with building, customizing and maintaining your store',
+				button: 'Consult us',
+			},
+		];
+		for ( const item of items ) {
+			await page.unrouteAll( { behavior: 'wait' } );
+			const { errors } = await answerWith( page, [
+				{ key: item.key, url: item.url },
+			] );
+			await page.goto( SETTINGS );
+
+			await expect( box( page ) ).toHaveCount( 1 );
+			await expect( box( page ) ).toContainText( item.provider );
+			await expect(
+				box( page ).getByRole( 'heading', { name: item.title } )
+			).toBeVisible();
+			const link = box( page ).getByRole( 'link', {
+				name: item.button,
+			} );
+			await expect( link ).toHaveAttribute( 'href', item.url );
+			await expect( link ).toHaveAttribute( 'target', '_blank' );
+			expect( errors ).toEqual( [] );
+		}
+	} );
+
 	test( 'closing it posts its key, and it stays closed after a reload', async ( {
 		page,
 	} ) => {
