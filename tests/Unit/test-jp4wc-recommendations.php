@@ -62,6 +62,7 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 		remove_filter( 'pre_http_request', array( $this, 'record_request' ), 10 );
 		$this->set_static( 'pro_active', null );
 		$this->set_static( 'items', null );
+		$this->set_static( 'environment', null );
 		delete_transient( JP4WC_Recommendations::ORDERS_CACHE );
 		update_option( 'jp4wc_version', JP4WC_VERSION );
 		parent::tearDown();
@@ -133,6 +134,78 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 	private function suit_omotegae() {
 		$this->set_static( 'pro_active', true );
 		$this->create_order( 'processing' );
+	}
+
+	/**
+	 * Returns what the item conditions read about other plugins and the
+	 * WordPress and WooCommerce versions, for a store where nothing of it is
+	 * active (3.4.0): PHPUnit has none of these plugins, and CI runs WordPress
+	 * versions before 7.0.
+	 *
+	 * @param array<string, mixed> $values Reads to change.
+	 * @return array<string, mixed>
+	 */
+	private function environment( array $values = array() ) {
+		return array_merge(
+			array(
+				'subscriptions' => false,
+				'ten'           => false,
+				'wcpdf_version' => null,
+				'wcpdf_jp_v1'   => false,
+				'wcpdf_jp_v2'   => false,
+				'wp_7_0'        => true,
+				'wc_version'    => '10.6.2',
+			),
+			$values
+		);
+	}
+
+	/**
+	 * Returns the reads of a store where Japanized Documents V2 would run and
+	 * neither V1 nor V2 is active.
+	 *
+	 * @param array<string, mixed> $values Reads to change.
+	 * @return array<string, mixed>
+	 */
+	private function docs_environment( array $values = array() ) {
+		return $this->environment( array_merge( array( 'wcpdf_version' => '6.0.1' ), $values ) );
+	}
+
+	/**
+	 * Makes the store suit every item: JP4WC Pro is inactive, the theme is a
+	 * classic theme, a paid order came in today, WooCommerce Subscriptions is
+	 * active without Token Expiry Notifier, and Japanized Documents V2 would run.
+	 */
+	private function suit_every_item() {
+		$this->assertFalse( wp_is_block_theme() );
+		$this->create_order( 'processing' );
+		$this->set_static( 'environment', $this->docs_environment( array( 'subscriptions' => true ) ) );
+	}
+
+	/**
+	 * Asserts that an item links to a page with the campaign parameters of the box.
+	 *
+	 * @param string $key  Key of the item.
+	 * @param string $host Host of the page.
+	 * @param string $path Path of the page.
+	 */
+	private function assert_link( $key, $host, $path ) {
+		$selected = JP4WC_Recommendations::select( $this->user_id, $this->now );
+
+		$this->assertSame( $key, $selected['key'] );
+		$this->assertSame( 'https', wp_parse_url( $selected['url'], PHP_URL_SCHEME ) );
+		$this->assertSame( $host, wp_parse_url( $selected['url'], PHP_URL_HOST ) );
+		$this->assertSame( $path, wp_parse_url( $selected['url'], PHP_URL_PATH ) );
+		parse_str( (string) wp_parse_url( $selected['url'], PHP_URL_QUERY ), $query );
+		$this->assertSame(
+			array(
+				'utm_source'   => 'jp4wc',
+				'utm_medium'   => 'plugin-admin',
+				'utm_campaign' => $key,
+				'utm_content'  => 'settings-top-v1',
+			),
+			$query
+		);
 	}
 
 	/**
@@ -232,18 +305,260 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A block theme store is not offered omotegae.
+	 * A block theme store is not offered omotegae: with its paid order, the
+	 * consultation comes next (3.4.0).
 	 */
 	public function test_block_theme_store_is_not_offered_omotegae() {
 		$this->suit_omotegae();
 
-		$this->assertNull(
+		$this->assertSame(
+			'consult',
 			$this->with_block_theme(
 				function () {
 					return $this->selected_key();
 				}
 			)
 		);
+	}
+
+	/**
+	 * A store with WooCommerce Subscriptions and without Token Expiry Notifier
+	 * is offered Token Expiry Notifier (#354).
+	 */
+	public function test_ten_is_suggested_to_a_subscriptions_store_without_it() {
+		$this->set_static( 'pro_active', true );
+		$this->set_static( 'environment', $this->environment( array( 'subscriptions' => true ) ) );
+
+		$this->assert_link( 'ten', 'shinobiashi.ai', '/plugins/token-expiry-notifier/' );
+		$this->assertSame( array(), $this->requests );
+	}
+
+	/**
+	 * Token Expiry Notifier is not offered without WooCommerce Subscriptions,
+	 * or to a store that has it.
+	 */
+	public function test_ten_needs_subscriptions_and_not_ten() {
+		$this->set_static( 'pro_active', true );
+
+		$this->set_static( 'environment', $this->environment() );
+		$this->assertNull( $this->selected_key(), 'Without WooCommerce Subscriptions.' );
+
+		$this->set_static(
+			'environment',
+			$this->environment(
+				array(
+					'subscriptions' => true,
+					'ten'           => true,
+				)
+			)
+		);
+		$this->assertNull( $this->selected_key(), 'With Token Expiry Notifier.' );
+		$this->assertSame( array(), $this->requests );
+	}
+
+	/**
+	 * Versions where Japanized Documents V2 runs: the parent's 6.x by its
+	 * major version alone, WooCommerce 10.0 or later.
+	 *
+	 * @return array<string, array{0: array<string, mixed>}>
+	 */
+	public function docs_environments() {
+		return array(
+			'parent 6.0.1, WooCommerce 10.0.0'        => array(
+				array(
+					'wcpdf_version' => '6.0.1',
+					'wc_version'    => '10.0.0',
+				),
+			),
+			'parent 6.0.0-beta.1, WooCommerce 11.3.1' => array(
+				array(
+					'wcpdf_version' => '6.0.0-beta.1',
+					'wc_version'    => '11.3.1',
+				),
+			),
+			'parent 6.9, WooCommerce 10.0'            => array(
+				array(
+					'wcpdf_version' => '6.9',
+					'wc_version'    => '10.0',
+				),
+			),
+		);
+	}
+
+	/**
+	 * A store where Japanized Documents V2 would run, without V1 or V2, is
+	 * offered Japanized Documents (#354).
+	 *
+	 * @dataProvider docs_environments
+	 *
+	 * @param array<string, mixed> $values Reads.
+	 */
+	public function test_docs_is_suggested_where_v2_would_run( array $values ) {
+		$this->set_static( 'pro_active', true );
+		$this->set_static( 'environment', $this->docs_environment( $values ) );
+
+		$this->assert_link( 'docs', 'wc4jp-pro.work', '/product/wcpdf-jp-v2/' );
+		$this->assertSame( array(), $this->requests );
+	}
+
+	/**
+	 * Stores where Japanized Documents is not offered.
+	 *
+	 * @return array<string, array{0: array<string, mixed>}>
+	 */
+	public function stores_not_offered_docs() {
+		return array(
+			'without PDF Invoices & Packing Slips' => array( array( 'wcpdf_version' => null ) ),
+			'parent 5.x'                           => array( array( 'wcpdf_version' => '5.16.6' ) ),
+			'parent 7.x'                           => array( array( 'wcpdf_version' => '7.0.0' ) ),
+			'parent with an empty version'         => array( array( 'wcpdf_version' => '' ) ),
+			'WordPress before 7.0'                 => array( array( 'wp_7_0' => false ) ),
+			'WooCommerce 9.x'                      => array( array( 'wc_version' => '9.9.1' ) ),
+			'without the WooCommerce version'      => array( array( 'wc_version' => null ) ),
+			'Japanized Documents V1 active'        => array( array( 'wcpdf_jp_v1' => true ) ),
+			'Japanized Documents V2 active'        => array( array( 'wcpdf_jp_v2' => true ) ),
+		);
+	}
+
+	/**
+	 * Japanized Documents is not offered where V2 would not run or where V1 or
+	 * V2 is active.
+	 *
+	 * @dataProvider stores_not_offered_docs
+	 *
+	 * @param array<string, mixed> $values Reads that differ from a store offered it.
+	 */
+	public function test_docs_is_not_suggested( array $values ) {
+		$this->set_static( 'pro_active', true );
+		$this->set_static( 'environment', $this->docs_environment( $values ) );
+
+		$this->assertNull( $this->selected_key() );
+		$this->assertSame( array(), $this->requests );
+	}
+
+	/**
+	 * A store with a paid order in the last 30 days that no earlier item suits
+	 * is offered the consultation (#354).
+	 */
+	public function test_consult_is_suggested_to_a_store_with_a_paid_order() {
+		$this->set_static( 'pro_active', true );
+		$this->set_static( 'environment', $this->environment() );
+
+		$this->assertNull( $this->selected_key(), 'No paid order.' );
+
+		$this->create_order( 'completed', 29 * DAY_IN_SECONDS );
+		delete_transient( JP4WC_Recommendations::ORDERS_CACHE );
+		$this->with_block_theme(
+			function () {
+				$this->assert_link( 'consult', 'shinobiashi.ai', '/services/development/' );
+			}
+		);
+		$this->assertSame( array(), $this->requests );
+	}
+
+	/**
+	 * In a store that suits every item, closing one shows the next after the
+	 * 30-day pause: pro, omotegae, ten, docs, consult, then nothing (#354).
+	 */
+	public function test_the_five_items_come_in_order() {
+		$this->suit_every_item();
+		$now = $this->now;
+
+		foreach ( array( 'pro', 'omotegae', 'ten', 'docs', 'consult' ) as $key ) {
+			$this->assertSame( $key, $this->selected_key( $now ) );
+			$this->assertTrue( JP4WC_Recommendations::dismiss( $this->user_id, $key, $now ) );
+			$now += 30 * DAY_IN_SECONDS;
+		}
+		$this->assertNull( $this->selected_key( $now ) );
+		$this->assertSame( array(), $this->requests );
+	}
+
+	/**
+	 * When an item stops suiting the store, the next one that suits shows.
+	 */
+	public function test_next_item_when_one_stops_suiting() {
+		$this->suit_every_item();
+		$this->assertSame( 'pro', $this->selected_key() );
+
+		$this->set_static( 'pro_active', true );
+		$this->assertSame( 'omotegae', $this->selected_key() );
+
+		$this->with_block_theme(
+			function () {
+				$this->assertSame( 'ten', $this->selected_key() );
+
+				$this->set_static( 'environment', $this->docs_environment() );
+				$this->assertSame( 'docs', $this->selected_key() );
+
+				$this->set_static( 'environment', $this->docs_environment( array( 'wcpdf_jp_v2' => true ) ) );
+				$this->assertSame( 'consult', $this->selected_key() );
+			}
+		);
+		$this->assertSame( array(), $this->requests );
+	}
+
+	/**
+	 * A read the tests do not replace is the real one: here the WooCommerce
+	 * version.
+	 */
+	public function test_reads_not_replaced_are_real() {
+		$this->set_static( 'pro_active', true );
+		$values = $this->docs_environment();
+		unset( $values['wc_version'] );
+		$this->set_static( 'environment', $values );
+
+		$this->assertSame( version_compare( WC_VERSION, '10.0', '>=' ) ? 'docs' : null, $this->selected_key() );
+	}
+
+	/**
+	 * Without the other plugins, as in PHPUnit, nothing reads as active; the
+	 * versions are the real ones.
+	 */
+	public function test_real_reads_without_the_other_plugins() {
+		$read = static function ( $name ) {
+			return ( new ReflectionMethod( 'JP4WC_Recommendations', 'environment' ) )->invoke( null, $name );
+		};
+
+		$this->assertFalse( class_exists( 'WC_Subscriptions', false ) );
+		$this->assertFalse( $read( 'subscriptions' ) );
+		$this->assertFalse( $read( 'ten' ) );
+		$this->assertNull( $read( 'wcpdf_version' ) );
+		$this->assertFalse( $read( 'wcpdf_jp_v1' ) );
+		$this->assertFalse( $read( 'wcpdf_jp_v2' ) );
+		$this->assertSame( is_wp_version_compatible( '7.0' ), $read( 'wp_7_0' ) );
+		$this->assertSame( WC_VERSION, $read( 'wc_version' ) );
+		$this->assertNull( $read( 'unknown' ) );
+		$this->assertSame( array(), $this->requests );
+	}
+
+	/**
+	 * Each read looks at the names the other plugins define, as checked in
+	 * their code (saai-ten4wc 1.0.0, wcpdf-jp-v1 1.1.0, wcpdf-jp-v2 2.0.0, PDF
+	 * Invoices & Packing Slips 6.0.1, WooCommerce Subscriptions 9.4.1).
+	 *
+	 * PHPUnit has none of these plugins, and a constant defined in a test
+	 * lasts for the whole run, so the reads are pinned in the source: a
+	 * misspelt name would read as inactive and the tests above would pass.
+	 */
+	public function test_reads_use_the_names_the_plugins_define() {
+		$source = file_get_contents( dirname( __DIR__, 2 ) . '/includes/admin/class-jp4wc-recommendations.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads a local file.
+
+		$reads = array(
+			'subscriptions' => "class_exists( 'WC_Subscriptions', false );",
+			'ten'           => "defined( 'SAAI_TEN4WC_VERSION' );",
+			'wcpdf_version' => "class_exists( 'WPO_WCPDF', false ) && defined( 'WPO_WCPDF_VERSION' ) ? (string) constant( 'WPO_WCPDF_VERSION' ) : null;",
+			'wcpdf_jp_v1'   => "defined( 'WCPDF_JP_V1\\VERSION' );",
+			'wcpdf_jp_v2'   => "defined( 'WCPDF_JP_V2\\VERSION' );",
+			'wp_7_0'        => "is_wp_version_compatible( '7.0' );",
+			'wc_version'    => "defined( 'WC_VERSION' ) ? (string) WC_VERSION : null;",
+		);
+		foreach ( $reads as $name => $read ) {
+			$this->assertMatchesRegularExpression(
+				'/case \'' . preg_quote( $name, '/' ) . '\':\s*return ' . preg_quote( $read, '/' ) . '/',
+				$source,
+				$name
+			);
+		}
 	}
 
 	/**
@@ -820,6 +1135,19 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 		$this->assertSame( array( 'pro' ), array_keys( $dismissed ) );
 		$this->assertGreaterThanOrEqual( $this->now, $dismissed['pro'] );
 		$this->assertSame( array(), $this->requests );
+	}
+
+	/**
+	 * POST dismiss takes the keys of the items added in 3.4.0.
+	 */
+	public function test_rest_dismiss_takes_the_new_keys() {
+		$this->assertSame( array( 'pro', 'omotegae', 'ten', 'docs', 'consult' ), JP4WC_Recommendations::keys() );
+
+		foreach ( array( 'ten', 'docs', 'consult' ) as $key ) {
+			$response = $this->dispatch( 'POST', '/jp4wc/v1/recommendations/dismiss', array( 'key' => $key ) );
+			$this->assertSame( 200, $response->get_status(), $key );
+		}
+		$this->assertSame( array( 'ten', 'docs', 'consult' ), array_keys( get_user_meta( $this->user_id, JP4WC_Recommendations::DISMISSED_META, true ) ) );
 	}
 
 	/**

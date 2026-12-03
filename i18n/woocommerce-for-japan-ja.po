@@ -3840,6 +3840,49 @@ msgid "View omotegae"
 msgstr "omotegae を見る"
 
 #: assets/js/build/admin/settings.js:23
+msgid "Paid plugin by Shinobiashi Inc."
+msgstr "株式会社シノビアシの有料プラグイン"
+
+#: assets/js/build/admin/settings.js:23
+msgid ""
+"Emails customers before the credit cards they saved expire, so that fewer "
+"subscription renewal payments fail."
+msgstr ""
+"保存されたクレジットカードの有効期限が近いお客様へ、事前にメールで知らせま"
+"す。定期購入の決済の失敗を減らせます。"
+
+#: assets/js/build/admin/settings.js:23
+msgctxt "recommended item button"
+msgid "View details"
+msgstr "詳しく見る"
+
+#: assets/js/build/admin/settings.js:23
+msgid ""
+"Puts the invoices and packing slips of PDF Invoices & Packing Slips in "
+"Japanese formats, and adds what the qualified invoice system requires "
+"(registration number, consumption tax by rate) and receipts."
+msgstr ""
+"PDF Invoices & Packing Slips の請求書・納品書を日本の書式にし、インボイス制度"
+"の記載（登録番号、税率ごとの消費税額）と領収書を加えます。"
+
+#: assets/js/build/admin/settings.js:23
+msgid "Help with building, customizing and maintaining your store"
+msgstr "ストアの構築・カスタマイズ・保守の相談"
+
+#: assets/js/build/admin/settings.js:23
+msgid ""
+"Talk to us about custom features, moving from another cart, a review of "
+"speed and security, and maintenance after launch."
+msgstr ""
+"専用機能の開発、他のカートからの移行、速度やセキュリティの見直し、公開後の保"
+"守まで相談できます。"
+
+#: assets/js/build/admin/settings.js:23
+msgctxt "recommended item button"
+msgid "Consult us"
+msgstr "相談する"
+
+#: assets/js/build/admin/settings.js:23
 msgid "Dismiss this recommendation"
 msgstr "このおすすめを閉じる"
 

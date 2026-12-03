@@ -86,8 +86,8 @@ Works smoothly with WooCommerce core features and popular extensions. Fully comp
 * WooCommerce Blocks compatibility
 
 **Recommendations**
-* The top of the settings screen shows one suggestion at a time for a paid plugin or service of the plugin's author: wc4jp-pro.work (Artisan Workshop LLC) and shinobiashi.ai (Shinobiashi Inc.) are both run by the author of this plugin
-* It shows only to store managers whose admin is in Japanese, from 7 days after the first install, is chosen from data on the site only (whether JP4WC PRO is active, whether the theme is a block theme and whether there are recent orders) and sends nothing; a suggestion that is closed does not come back
+* The top of the settings screen shows one suggestion at a time for a paid plugin or service of the plugin's author, linking to wc4jp-pro.work (Artisan Workshop LLC) or shinobiashi.ai (Shinobiashi Inc.)
+* It shows only to store managers whose admin is in Japanese, from 7 days after the first install, is chosen from data on the site only (which plugins are active, the WordPress and WooCommerce versions, whether the theme is a block theme and whether there are recent orders) and sends nothing; a closed suggestion does not come back
 * The plugin's row on the Plugins screen also links to JP4WC PRO ("PRO version") while it is not active, for store managers whose admin is in Japanese, from the first day; this link cannot be closed
 * One line can point to a paid option beside a related setting, for store managers whose admin is in Japanese, from the first day: the tiered COD fees of JP4WC PRO on the Payment tab while cash on delivery is enabled, and its Yamato Transport B2 Cloud export and tracking numbers on the Shipment tab while the delivery date or time is on; on the Security tab, after a check run on the site needs action (never from the report of the free check), its scheduled updates beside the automatic updates check and a maintenance service of Artisan Workshop LLC at the bottom. JP4WC PRO lines show only while it is not active, and showing a line sends nothing
 * "Hide recommendations" in the General tab turns off the suggestion, the "PRO version" link and these lines
