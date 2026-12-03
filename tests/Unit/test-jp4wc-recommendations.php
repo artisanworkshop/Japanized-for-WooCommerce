@@ -532,6 +532,36 @@ class JP4WC_Recommendations_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Each read looks at the names the other plugins define, as checked in
+	 * their code (saai-ten4wc 1.0.0, wcpdf-jp-v1 1.1.0, wcpdf-jp-v2 2.0.0, PDF
+	 * Invoices & Packing Slips 6.0.1, WooCommerce Subscriptions 9.4.1).
+	 *
+	 * PHPUnit has none of these plugins, and a constant defined in a test
+	 * lasts for the whole run, so the reads are pinned in the source: a
+	 * misspelt name would read as inactive and the tests above would pass.
+	 */
+	public function test_reads_use_the_names_the_plugins_define() {
+		$source = file_get_contents( dirname( __DIR__, 2 ) . '/includes/admin/class-jp4wc-recommendations.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reads a local file.
+
+		$reads = array(
+			'subscriptions' => "class_exists( 'WC_Subscriptions', false );",
+			'ten'           => "defined( 'SAAI_TEN4WC_VERSION' );",
+			'wcpdf_version' => "class_exists( 'WPO_WCPDF', false ) && defined( 'WPO_WCPDF_VERSION' ) ? (string) constant( 'WPO_WCPDF_VERSION' ) : null;",
+			'wcpdf_jp_v1'   => "defined( 'WCPDF_JP_V1\\VERSION' );",
+			'wcpdf_jp_v2'   => "defined( 'WCPDF_JP_V2\\VERSION' );",
+			'wp_7_0'        => "is_wp_version_compatible( '7.0' );",
+			'wc_version'    => "defined( 'WC_VERSION' ) ? (string) WC_VERSION : null;",
+		);
+		foreach ( $reads as $name => $read ) {
+			$this->assertMatchesRegularExpression(
+				'/case \'' . preg_quote( $name, '/' ) . '\':\s*return ' . preg_quote( $read, '/' ) . '/',
+				$source,
+				$name
+			);
+		}
+	}
+
+	/**
 	 * Orders that do not count as paid in the last 30 days, in either order storage.
 	 *
 	 * @return array<string, array{0: string|null, 1: int, 2: string}>
