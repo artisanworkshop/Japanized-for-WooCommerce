@@ -3226,6 +3226,36 @@ msgid "View omotegae"
 msgstr ""
 
 #: assets/js/build/admin/settings.js:23
+msgid "Paid plugin by Shinobiashi Inc."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgid "Emails customers before the credit cards they saved expire, so that fewer subscription renewal payments fail."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgctxt "recommended item button"
+msgid "View details"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgid "Puts the invoices and packing slips of PDF Invoices & Packing Slips in Japanese formats, and adds what the qualified invoice system requires (registration number, consumption tax by rate) and receipts."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgid "Help with building, customizing and maintaining your store"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgid "Talk to us about custom features, moving from another cart, a review of speed and security, and maintenance after launch."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
+msgctxt "recommended item button"
+msgid "Consult us"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:23
 msgid "Dismiss this recommendation"
 msgstr ""
 

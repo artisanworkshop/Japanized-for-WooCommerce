@@ -81,6 +81,16 @@ class JP4WC_Recommendations {
 	private static $items = null;
 
 	/**
+	 * What the conditions read from other plugins and from the WordPress and
+	 * WooCommerce versions, by name (see environment()), set by tests: each
+	 * key given replaces that one read. Null in production.
+	 *
+	 * @since 3.4.0
+	 * @var array<string, mixed>|null
+	 */
+	private static $environment = null;
+
+	/**
 	 * The bundled items, in the order they are tried.
 	 *
 	 * Each has a `key` (also the `utm_campaign`), the page it links to, a
@@ -111,7 +121,98 @@ class JP4WC_Recommendations {
 					return ! wp_is_block_theme() && self::has_paid_orders_in_last_30_days();
 				},
 			),
+			array(
+				'key'       => 'ten',
+				'url'       => 'https://shinobiashi.ai/plugins/token-expiry-notifier/',
+				// Card expiry reminders for a store that sells subscriptions (3.4.0).
+				'condition' => static function () {
+					return self::environment( 'subscriptions' ) && ! self::environment( 'ten' );
+				},
+			),
+			array(
+				'key'       => 'docs',
+				'url'       => 'https://wc4jp-pro.work/product/wcpdf-jp-v2/',
+				// Japanized Documents V2, only where it would run (3.4.0).
+				'condition' => static function () {
+					return self::can_run_wcpdf_jp_v2()
+						&& ! self::environment( 'wcpdf_jp_v1' )
+						&& ! self::environment( 'wcpdf_jp_v2' );
+				},
+			),
+			array(
+				'key'       => 'consult',
+				'url'       => 'https://shinobiashi.ai/services/development/',
+				// Development and maintenance for a store that sells (3.4.0).
+				'condition' => static function () {
+					return self::has_paid_orders_in_last_30_days();
+				},
+			),
 		);
+	}
+
+	/**
+	 * Tells whether Japanized Documents V2 (wcpdf-jp-v2) would run on this site.
+	 *
+	 * V2 runs only on PDF Invoices & Packing Slips for WooCommerce 6.x, which
+	 * it tells by the major version alone (6.0.0-beta.1 is 6), and needs
+	 * WordPress 7.0 and WooCommerce 10.0 or later; its PHP requirement is the
+	 * same as this plugin's. A store on the parent's 5.x is not offered
+	 * anything: V1 gets no new features.
+	 *
+	 * @since 3.4.0
+	 * @return bool
+	 */
+	private static function can_run_wcpdf_jp_v2() {
+		$parent = self::environment( 'wcpdf_version' );
+		$wc     = self::environment( 'wc_version' );
+
+		return is_string( $parent ) && 6 === (int) $parent
+			&& self::environment( 'wp_7_0' )
+			&& is_string( $wc ) && version_compare( $wc, '10.0', '>=' );
+	}
+
+	/**
+	 * Reads what an item's condition needs to know about other plugins and
+	 * about the WordPress and WooCommerce versions.
+	 *
+	 * Only constants and classes that the plugins define when they load are
+	 * looked at (class_exists() does not autoload), and nothing is sent.
+	 * Tests replace a read through self::$environment.
+	 *
+	 * - `subscriptions`: WooCommerce Subscriptions is active.
+	 * - `ten`: Token Expiry Notifier (saai-ten4wc) is active.
+	 * - `wcpdf_version`: the version of the active PDF Invoices & Packing
+	 *   Slips for WooCommerce, or null.
+	 * - `wcpdf_jp_v1`, `wcpdf_jp_v2`: Japanized Documents V1 / V2 is active.
+	 * - `wp_7_0`: WordPress is 7.0 or later, compared as plugin requirements
+	 *   are (without a suffix such as -RC1).
+	 * - `wc_version`: the WooCommerce version, or null.
+	 *
+	 * @since 3.4.0
+	 * @param string $name Name of the read.
+	 * @return bool|string|null
+	 */
+	private static function environment( $name ) {
+		if ( is_array( self::$environment ) && array_key_exists( $name, self::$environment ) ) {
+			return self::$environment[ $name ];
+		}
+		switch ( $name ) {
+			case 'subscriptions':
+				return class_exists( 'WC_Subscriptions', false );
+			case 'ten':
+				return defined( 'SAAI_TEN4WC_VERSION' );
+			case 'wcpdf_version':
+				return class_exists( 'WPO_WCPDF', false ) && defined( 'WPO_WCPDF_VERSION' ) ? (string) constant( 'WPO_WCPDF_VERSION' ) : null;
+			case 'wcpdf_jp_v1':
+				return defined( 'WCPDF_JP_V1\VERSION' );
+			case 'wcpdf_jp_v2':
+				return defined( 'WCPDF_JP_V2\VERSION' );
+			case 'wp_7_0':
+				return is_wp_version_compatible( '7.0' );
+			case 'wc_version':
+				return defined( 'WC_VERSION' ) ? (string) WC_VERSION : null;
+		}
+		return null;
 	}
 
 	/**
