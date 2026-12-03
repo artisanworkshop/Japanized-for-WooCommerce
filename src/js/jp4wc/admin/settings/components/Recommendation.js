@@ -49,6 +49,60 @@ const itemTexts = ( key ) => {
 				),
 				button: __( 'View omotegae', 'woocommerce-for-japan' ),
 			};
+		case 'ten':
+			return {
+				provider: __(
+					'Paid plugin by Shinobiashi Inc.',
+					'woocommerce-for-japan'
+				),
+				title: 'Token Expiry Notifier',
+				text: __(
+					'Emails customers before the credit cards they saved expire, so that fewer subscription renewal payments fail.',
+					'woocommerce-for-japan'
+				),
+				button: _x(
+					'View details',
+					'recommended item button',
+					'woocommerce-for-japan'
+				),
+			};
+		case 'docs':
+			return {
+				provider: __(
+					'Paid plugin by Artisan Workshop LLC',
+					'woocommerce-for-japan'
+				),
+				title: 'Japanized Documents for PDF Invoices & Packing Slips',
+				text: __(
+					'Puts the invoices and packing slips of PDF Invoices & Packing Slips in Japanese formats, and adds what the qualified invoice system requires (registration number, consumption tax by rate) and receipts.',
+					'woocommerce-for-japan'
+				),
+				button: _x(
+					'View details',
+					'recommended item button',
+					'woocommerce-for-japan'
+				),
+			};
+		case 'consult':
+			return {
+				provider: __(
+					'Paid service by Shinobiashi Inc.',
+					'woocommerce-for-japan'
+				),
+				title: __(
+					'Help with building, customizing and maintaining your store',
+					'woocommerce-for-japan'
+				),
+				text: __(
+					'Talk to us about custom features, moving from another cart, a review of speed and security, and maintenance after launch.',
+					'woocommerce-for-japan'
+				),
+				button: _x(
+					'Consult us',
+					'recommended item button',
+					'woocommerce-for-japan'
+				),
+			};
 		default:
 			return null;
 	}
