@@ -176,7 +176,7 @@ Yes, absolutely! All features are modular and can be enabled or disabled individ
 
 = Is the plugin compatible with multilingual sites? =
 
-When WPML is active, the name reading fields, the honorific (様) and the Japanese address format that this plugin adds to WooCommerce's address forms and formatted addresses are used only while WPML's current language is Japanese (the plugin reads WPML's `ICL_LANGUAGE_CODE` constant). The other features, including the name reading fields of the Checkout block, the delivery date and time and the payment methods, work the same in every language. No other language setting is checked: without WPML, these features do not depend on the site language.
+When WPML is active, everything this plugin adds to WooCommerce's address forms and formatted addresses is used only while WPML's current language is Japanese (the plugin reads WPML's `ICL_LANGUAGE_CODE` constant): the name reading fields, the Shipping Phone field, the Company Name setting, the honorific (様) and the Japanese address format, on the classic checkout, in My Account and in order addresses. The other features, including the name reading fields of the Checkout block, the delivery date and time and the payment methods, work the same in every language. No other language setting is checked: without WPML, these features do not depend on the site language.
 
 = How do I show prices as "1,000円" instead of "¥1,000"? =
 
