@@ -1,0 +1,416 @@
+{
+  "site": "https://wc4jp-pro.work",
+  "wpcom_site_id": 218001351,
+  "product_id": 1848,
+  "taxonomy": "saai_category",
+  "categories": {
+    "jp4wc": {
+      "id": 389,
+      "name": "Japanized for WooCommerce",
+      "parent": null,
+      "saai_order": 30
+    },
+    "jp4wc-getting-started": {
+      "id": 390,
+      "name": "JP4WC の導入と設定画面",
+      "parent": "jp4wc",
+      "saai_order": 210
+    },
+    "jp4wc-address": {
+      "id": 391,
+      "name": "住所・氏名の入力欄",
+      "parent": "jp4wc",
+      "saai_order": 220
+    },
+    "jp4wc-price-display": {
+      "id": 392,
+      "name": "金額の「円」表示",
+      "parent": "jp4wc",
+      "saai_order": 230
+    },
+    "jp4wc-delivery": {
+      "id": 393,
+      "name": "配達日時の指定",
+      "parent": "jp4wc",
+      "saai_order": 240
+    },
+    "jp4wc-payment": {
+      "id": 394,
+      "name": "日本向けの決済方法",
+      "parent": "jp4wc",
+      "saai_order": 250
+    },
+    "jp4wc-law": {
+      "id": 395,
+      "name": "特定商取引法の表記",
+      "parent": "jp4wc",
+      "saai_order": 260
+    },
+    "jp4wc-affiliate": {
+      "id": 396,
+      "name": "アフィリエイトの計測",
+      "parent": "jp4wc",
+      "saai_order": 270
+    },
+    "jp4wc-security": {
+      "id": 397,
+      "name": "セキュリティチェック",
+      "parent": "jp4wc",
+      "saai_order": 280
+    }
+  },
+  "faq_date_base": "2026-12-04T12:00:00",
+  "timezone": "Asia/Tokyo",
+  "items": {
+    "faq/getting-started-modular.md": {
+      "post_type": "saai_faq",
+      "id": 10944,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-enable-only-needed",
+      "sha256": "8ee3c457c25f8481c6668fd5efeb56c3582a4583639db4b9c4b72330bf0d15e7"
+    },
+    "kb/01-install.md": {
+      "post_type": "saai_kb",
+      "id": 10945,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-install",
+      "sha256": "b5a484960deda49b1219c603708eb6f250ccb658d07fe06fce436fac243dfb12"
+    },
+    "kb/02-address-fields.md": {
+      "post_type": "saai_kb",
+      "id": 10946,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-address-fields",
+      "sha256": "58e27e91fe9551f1dd326764558c54fd759463c8166845f3aaa77aece181b1b1"
+    },
+    "kb/03-postcode-autofill.md": {
+      "post_type": "saai_kb",
+      "id": 10947,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-postcode-autofill",
+      "sha256": "ba852b2eb849f1facbdfbcbe26b417ef034bd673af09f0bce90dba2d679e09b0"
+    },
+    "kb/04-yen-suffix.md": {
+      "post_type": "saai_kb",
+      "id": 10948,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-yen-suffix",
+      "sha256": "cde949c2e18681d029d3edb9a757ea5395272e3819bf47df427eb088315b56cd"
+    },
+    "kb/05-delivery-date.md": {
+      "post_type": "saai_kb",
+      "id": 10949,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-delivery-date",
+      "sha256": "6c4ef904103a1ca3713319421d3f84584437d4c11cf7be2b0d7549a13c5d319d"
+    },
+    "kb/06-delivery-time.md": {
+      "post_type": "saai_kb",
+      "id": 10950,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-delivery-time",
+      "sha256": "4c50b69bad911525a435d684dc762d045b4d285621204792e1a5175a989513a6"
+    },
+    "kb/07-bank-transfer.md": {
+      "post_type": "saai_kb",
+      "id": 10951,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-bank-transfer",
+      "sha256": "eee2b31caadbe45cbfcca15cf0449ae64ff35dd6bd85d46adf5fe811cdcb6c7a"
+    },
+    "kb/08-cod-fee.md": {
+      "post_type": "saai_kb",
+      "id": 10952,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-cod-fee",
+      "sha256": "55b2f40693974d80907683b0d4a82ab9d1bfaf01f7b1838048f007efda1b7f33"
+    },
+    "kb/09-paidy.md": {
+      "post_type": "saai_kb",
+      "id": 10953,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-paidy",
+      "sha256": "ddce2bbc884ef2fb3efd411d09ee63512493cecb1cd58a117ce1dbe1cee33932"
+    },
+    "kb/10-commercial-law.md": {
+      "post_type": "saai_kb",
+      "id": 10954,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-commercial-law",
+      "sha256": "b5302a08986c9c6b067b88f048207ecb9f0ee017199f2eaf08c5238989698776"
+    },
+    "kb/11-affiliate.md": {
+      "post_type": "saai_kb",
+      "id": 10955,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-affiliate",
+      "sha256": "a5355059e73f2c9c925796b0520f1f4522d3146aad6aa51e8b163597da39cfd5"
+    },
+    "kb/12-security-check.md": {
+      "post_type": "saai_kb",
+      "id": 10956,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-security-check",
+      "sha256": "523c1264072510be771fb1a6d6f78d42f92c9ffab195498759a0735aad4143b4"
+    },
+    "kb/13-login-limit.md": {
+      "post_type": "saai_kb",
+      "id": 10957,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-login-limit",
+      "sha256": "b7875114eb4cbaa36003755822de8657acff16786a771c8fc54112cff327dd03"
+    },
+    "kb/14-hardening.md": {
+      "post_type": "saai_kb",
+      "id": 10958,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-security-hardening",
+      "sha256": "dcd6263d791357880211cfae00db550782c00e628b5c877ee18d84455053cbdc"
+    },
+    "kb/15-free-security-check.md": {
+      "post_type": "saai_kb",
+      "id": 10959,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-free-security-check",
+      "sha256": "6707f81db126709b181cc6d6d928db9841364d7aa5b79e467ab8bfc596eca7fc"
+    },
+    "faq/address-honorific.md": {
+      "post_type": "saai_faq",
+      "id": 10960,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-honorific-where",
+      "sha256": "5ba856e15795e098fc337f1c418563a00ba5e2fc70b1b7494e32f3605322d962"
+    },
+    "faq/address-postcode.md": {
+      "post_type": "saai_faq",
+      "id": 10961,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-postcode-autofill-how",
+      "sha256": "138937271a1291de97068c6628d62968acaf50183cc9dbc2ec07a2def66f4a70"
+    },
+    "faq/delivery-free-shipping.md": {
+      "post_type": "saai_faq",
+      "id": 10962,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-free-shipping-only",
+      "sha256": "0c30159fc9c430f93894c31213f5489744a4ce9a8b8b3f2a8f7e69790617e879"
+    },
+    "faq/delivery-setup.md": {
+      "post_type": "saai_faq",
+      "id": 10963,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-delivery-where",
+      "sha256": "2ad451eaa6d3ce0f95020040372e953330f81b05c836456b8b31ef1e86696c2a"
+    },
+    "faq/getting-started-blocks.md": {
+      "post_type": "saai_faq",
+      "id": 10964,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-checkout-block",
+      "sha256": "7659d830d9e11b822f628ed375ce4728637b360b063cad8dfb6e7a9f900d5601"
+    },
+    "faq/getting-started-core-files.md": {
+      "post_type": "saai_faq",
+      "id": 10965,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-core-files",
+      "sha256": "50b5b13b25fd20e7057e40d1f52cce89831e30a94d22fb4ece5240419cd77f82"
+    },
+    "faq/getting-started-free.md": {
+      "post_type": "saai_faq",
+      "id": 10966,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-free",
+      "sha256": "640417f90fae94d1f7e8b2516007d47c2d85392923f4c11e185023b8fc8acd55"
+    },
+    "faq/getting-started-hide-recommendations.md": {
+      "post_type": "saai_faq",
+      "id": 10967,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-hide-recommendations",
+      "sha256": "1ccc667a2bc936affa652f4c419ff56b37b597b12dda54d7f4d22fcb2a748cd8"
+    },
+    "faq/getting-started-need.md": {
+      "post_type": "saai_faq",
+      "id": 10968,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-need-plugin",
+      "sha256": "88a4d114265dc086cc1029a89147a825da8642a7dbb9e72e0d3fcba602689e1a"
+    },
+    "faq/getting-started-support.md": {
+      "post_type": "saai_faq",
+      "id": 10969,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-support",
+      "sha256": "0943f7eabf3de78378f3ed37651b54a8237e6ea8045c544c894c85508021a6a2"
+    },
+    "faq/law-missing-items.md": {
+      "post_type": "saai_faq",
+      "id": 10970,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-law-missing-items",
+      "sha256": "426b896b2c55e36f80e61ba876330e5e0361834d4922ce47ae01da7a4d4744d2"
+    },
+    "faq/payment-cod-subscriptions.md": {
+      "post_type": "saai_faq",
+      "id": 10971,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-cod-subscriptions",
+      "sha256": "30a3018145103519aa2ddca6ae7a30e7c41aab2ac6767ae30d1b6e266495659c"
+    },
+    "faq/payment-methods.md": {
+      "post_type": "saai_faq",
+      "id": 10972,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-payment-methods",
+      "sha256": "0bc368e3be7404accf1756d1e8ba5a304b8e983094dba4dd6b8708c61dbb1e52"
+    },
+    "faq/payment-paidy-card.md": {
+      "post_type": "saai_faq",
+      "id": 10973,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-paidy-card",
+      "sha256": "5ee54601bb1325b3bc8e5f2a5bbe7130781e196f7f809cbd1b8a43f9280af205"
+    },
+    "faq/price-yen-suffix.md": {
+      "post_type": "saai_faq",
+      "id": 10974,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-yen-suffix-how",
+      "sha256": "a14432ec0340684f97712c834d3ad97eba27bcd30f10aeb396174f159ac6d728"
+    },
+    "faq/security-free-check-delete.md": {
+      "post_type": "saai_faq",
+      "id": 10975,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-free-check-delete",
+      "sha256": "c96113f3e3b6e48f1d0e8eaa9c5a59cda77250edf80d4a95c4d8b263201d4ee3"
+    },
+    "faq/security-guidelines.md": {
+      "post_type": "saai_faq",
+      "id": 10976,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-security-guidelines",
+      "sha256": "b84b77870c7612f8fe2ca6329562d64544ffe2236e15331e37ff56ab1426ae75"
+    },
+    "faq/security-locked-out.md": {
+      "post_type": "saai_faq",
+      "id": 10977,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-login-locked-out",
+      "sha256": "f279161ad61db02d5e03e3057578180f2079228f1e65a12c335447efb2d3ddb1"
+    },
+    "faq/security-turn-off.md": {
+      "post_type": "saai_faq",
+      "id": 10978,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-security-turn-off",
+      "sha256": "28b7c3ba6111f6b964006e371d343cd04cfded4b7c5cc13bec94f52f725b924b"
+    },
+    "faq/security-what-is-sent.md": {
+      "post_type": "saai_faq",
+      "id": 10979,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-security-what-is-sent",
+      "sha256": "984c88651d1eb7648df707d3badd44307f24e6ce2eeca9dfdf4c3068616b6b7b"
+    },
+    "faq/security-xmlrpc-jetpack.md": {
+      "post_type": "saai_faq",
+      "id": 10980,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-xmlrpc-jetpack",
+      "sha256": "37ac1250c16e18f9f3c292c618d92aab381b63b8000395dbc913a5a75e5476f0"
+    },
+    "faq/address-wpml.md": {
+      "post_type": "saai_faq",
+      "id": 11010,
+      "status": "publish",
+      "synced": "2026-12-06",
+      "slug": "jp4wc-wpml",
+      "sha256": "8526752819ad2b33af192c799889351b6ce1421980e5de80399c29cc11d1f53d"
+    }
+  },
+  "media": {
+    "images/jp4wc-address-fields.png": {
+      "id": 10981,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-address-fields.png"
+    },
+    "images/jp4wc-postcode-autofill.png": {
+      "id": 10982,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-postcode-autofill.png"
+    },
+    "images/jp4wc-yen-suffix.png": {
+      "id": 10983,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-yen-suffix.png"
+    },
+    "images/jp4wc-delivery-date.png": {
+      "id": 10984,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-date.png"
+    },
+    "images/jp4wc-delivery-time.png": {
+      "id": 10985,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-time.png"
+    },
+    "images/jp4wc-payment-methods.png": {
+      "id": 10986,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-payment-methods.png"
+    },
+    "images/jp4wc-cod-fee.png": {
+      "id": 10987,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-cod-fee.png"
+    },
+    "images/jp4wc-affiliate-a8.png": {
+      "id": 10988,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-affiliate-a8.png"
+    },
+    "images/jp4wc-security-score.png": {
+      "id": 10989,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-security-score.png"
+    },
+    "images/jp4wc-login-limit.png": {
+      "id": 10990,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-login-limit.png"
+    },
+    "images/jp4wc-free-security-check.png": {
+      "id": 10991,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-free-security-check.png"
+    }
+  }
+}

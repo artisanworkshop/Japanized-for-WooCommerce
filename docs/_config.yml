@@ -1,1 +1,4 @@
 theme: jekyll-theme-architect
+# docs/knowledge/ holds the manuscripts of the wc4jp-pro.work knowledge base (SAAI Knowledge), not pages of this site.
+exclude:
+  - knowledge
