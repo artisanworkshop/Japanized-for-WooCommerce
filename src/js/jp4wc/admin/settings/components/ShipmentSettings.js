@@ -234,6 +234,12 @@ const ShipmentSettings = ( {
 								'woocommerce-for-japan'
 							) }
 						</h4>
+						<p className="description">
+							{ __(
+								'Days of the week you do not ship. The first delivery date is counted from the next day you ship. Delivery dates on these days stay in the list, as a parcel shipped earlier can arrive on them.',
+								'woocommerce-for-japan'
+							) }
+						</p>
 						<div
 							style={ {
 								display: 'flex',
@@ -306,6 +312,12 @@ const ShipmentSettings = ( {
 						<h4>
 							{ __( 'Holiday term', 'woocommerce-for-japan' ) }
 						</h4>
+						<p className="description">
+							{ __(
+								'You do not ship from the holiday start date to the holiday end date. Delivery dates that would have to ship in this period (counting back the Start Date days from the delivery date) are not offered.',
+								'woocommerce-for-japan'
+							) }
+						</p>
 						<div style={ { display: 'flex', gap: '10px' } }>
 							<div style={ { flex: 1 } }>
 								<TextControl
