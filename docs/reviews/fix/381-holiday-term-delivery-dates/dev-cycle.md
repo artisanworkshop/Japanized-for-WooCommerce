@@ -5,8 +5,8 @@
 - 開始: 2026-12-06
 - 引数: auto-commit
 - PR: #390 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/390
-- 現在のステップ: 6(ゲート G2 依頼: Copilot のみ)
-- Copilot: 依頼 1 回 / 未収束
+- 現在のステップ: 8(完了)
+- Copilot: 依頼 2 回 / 収束（G2 で新規指摘なし）
 - Codex: 依頼 1 回 / 収束（G1 で新規指摘なし）
 
 ## 決定事項（2026-12-06、計画承認時）
@@ -28,3 +28,5 @@
 | 2026-12-06 17:14 | 4 | upstream へ初回 push（87c0cab6、T=2026-12-06T08:14:42Z）、PR #390 作成（milestone Version 3.4.1） |
 | 2026-12-06 17:23 | 6 | G1: CI green → Codex（@codex review）・Copilot に依頼、両方応答 |
 | 2026-12-06 17:25 | 7 | G1: Codex 指摘なし → 収束。Copilot G1-1 は誤検知で保留（コードはルール B どおり）、誤読のもとの言い回しを 890e24fe で修正して push |
+| 2026-12-06 17:38 | 7 | G2: CI green → Copilot に依頼、新規 0 件・Approval recommended → 収束 |
+| 2026-12-06 17:40 | 8 | E2E 再実行 10 件 green（fdc58d79）、最終報告 |
