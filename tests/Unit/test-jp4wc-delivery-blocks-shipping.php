@@ -260,15 +260,11 @@ class JP4WC_Delivery_Blocks_Shipping_Test extends WP_UnitTestCase {
 
 		$fields   = $this->registered_fields();
 		$expected = array(
-			'type'       => 'object',
-			'required'   => array( 'cart' ),
-			'properties' => array(
-				'cart' => array(
-					'type'       => 'object',
-					'required'   => array( 'needs_shipping' ),
-					'properties' => array(
-						'needs_shipping' => array( 'const' => false ),
-					),
+			'cart' => array(
+				'type'       => 'object',
+				'required'   => array( 'needs_shipping' ),
+				'properties' => array(
+					'needs_shipping' => array( 'const' => false ),
 				),
 			),
 		);
@@ -286,13 +282,14 @@ class JP4WC_Delivery_Blocks_Shipping_Test extends WP_UnitTestCase {
 	/**
 	 * Before WooCommerce 9.9 the fields are registered as they always were:
 	 * those versions do not check `hidden`, so a condition there could hide
-	 * the field for every cart. A value the shopper chose there is kept.
+	 * the field for every cart. The fields show, so a value the shopper
+	 * chose there is kept, even for a cart that needs no shipping.
 	 */
 	public function test_fields_are_not_hidden_before_woocommerce_9_9() {
 		$this->enable_required_fields();
 		$this->set_wc_version( '9.8.5' );
-
-		( new JP4WC_Delivery_Blocks_Integration() )->register_checkout_fields();
+		$this->prepare_block_checkout( false );
+		$this->assertFalse( WC()->cart->needs_shipping() );
 
 		$fields = $this->registered_fields();
 		foreach ( array( 'jp4wc/delivery-date', 'jp4wc/delivery-time' ) as $field_id ) {
@@ -303,18 +300,81 @@ class JP4WC_Delivery_Blocks_Shipping_Test extends WP_UnitTestCase {
 		$this->assertFalse(
 			has_action( 'woocommerce_store_api_checkout_update_order_from_request', array( 'JP4WC_Delivery_Blocks_Integration', 'clear_hidden_fields_from_order' ) )
 		);
+
+		$date     = $this->first_delivery_date();
+		$response = $this->place_block_order(
+			array(
+				'jp4wc/delivery-date' => $date,
+				'jp4wc/delivery-time' => '14:00-16:00',
+			)
+		);
+		$data     = $response->get_data();
+
+		$this->assertSame( 200, $response->get_status(), 'The order must be accepted: ' . wp_json_encode( $data ) );
+		$order = wc_get_order( $data['order_id'] );
+		$this->assertSame( $date, $order->get_meta( '_wc_other/jp4wc/delivery-date', true ) );
+		$this->assertSame( '14:00-16:00', $order->get_meta( '_wc_other/jp4wc/delivery-time', true ) );
 	}
 
 	/**
-	 * 9.9.0 itself takes the condition.
+	 * WooCommerce 9.9 evaluates a condition as the `properties` of the
+	 * checkout document (10.0 does the same for one that starts at `cart`),
+	 * and the PHPUnit WooCommerce is newer, so evaluate the registered
+	 * condition the way 9.9's Validation::validate_document_object() does.
+	 * A full schema with `type` at the top was invalid there, which showed
+	 * the fields and still removed their values (#370 R1-1).
 	 */
-	public function test_fields_are_hidden_from_woocommerce_9_9_0() {
+	public function test_woocommerce_9_9_evaluates_the_condition() {
 		$this->enable_required_fields();
 		$this->set_wc_version( '9.9.0' );
 
 		( new JP4WC_Delivery_Blocks_Integration() )->register_checkout_fields();
 
-		$this->assertIsArray( $this->registered_fields()['jp4wc/delivery-date']['hidden'] );
+		$fields = $this->registered_fields();
+		foreach ( array( 'jp4wc/delivery-date', 'jp4wc/delivery-time' ) as $field_id ) {
+			$rule = $fields[ $field_id ]['hidden'];
+			$this->assertTrue( $this->hidden_by_woocommerce_9_9( $rule, array( 'needs_shipping' => false ) ), $field_id . ' is hidden without shipping.' );
+			$this->assertFalse( $this->hidden_by_woocommerce_9_9( $rule, array( 'needs_shipping' => true ) ), $field_id . ' shows with shipping.' );
+			$this->assertFalse( $this->hidden_by_woocommerce_9_9( $rule, array() ), $field_id . ' shows while the cart is still empty.' );
+		}
+		$this->assertSame(
+			10,
+			has_action( 'woocommerce_store_api_checkout_update_order_from_request', array( 'JP4WC_Delivery_Blocks_Integration', 'clear_hidden_fields_from_order' ) )
+		);
+	}
+
+	/**
+	 * Whether WooCommerce 9.9 hides a field with this condition for a cart.
+	 *
+	 * Validation::validate_document_object() of 9.9.0 to 9.9.5: the
+	 * condition becomes the `properties` of the document schema, and an
+	 * exception (an invalid schema) counts as not hidden.
+	 *
+	 * @param array $rule The field's `hidden` condition.
+	 * @param array $cart The cart part of the checkout document.
+	 * @return bool
+	 */
+	private function hidden_by_woocommerce_9_9( array $rule, array $cart ) {
+		$document = array(
+			'cart'     => (object) $cart,
+			'customer' => (object) array(),
+			'checkout' => (object) array(),
+		);
+		try {
+			$result = ( new \Opis\JsonSchema\Validator() )->validate(
+				\Opis\JsonSchema\Helper::toJSON( $document ),
+				\Opis\JsonSchema\Helper::toJSON(
+					array(
+						'$schema'    => 'http://json-schema.org/draft-07/schema#',
+						'type'       => 'object',
+						'properties' => $rule,
+					)
+				)
+			);
+		} catch ( \Exception $e ) {
+			return false;
+		}
+		return ! $result->hasError();
 	}
 
 	/**
