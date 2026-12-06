@@ -2211,8 +2211,12 @@ msgid "Delivery Term"
 msgstr "配達予約可能期間"
 
 #: assets/js/build/admin/settings.js:1
-msgid "Number of days to accept delivery date"
-msgstr "配送日を受け入れるまでの日数"
+msgid ""
+"Number of days after the first date that can also be chosen (0 to 365). 0 "
+"offers only the first date; an empty field is saved as 7."
+msgstr ""
+"最初に選べる日から、何日先まで選べるようにするかの日数（0〜365）。0 なら最初"
+"の日だけ、空欄で保存すると 7 になります。"
 
 #: assets/js/build/admin/settings.js:1
 msgid "Unspecified date description"
