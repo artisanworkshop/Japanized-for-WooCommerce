@@ -417,8 +417,10 @@ class JP4WC_Delivery {
 	 * Whether a delivery date would have to ship in the holiday.
 	 *
 	 * A parcel ships the start date's days (配達予約可能開始日) before its
-	 * delivery date or, when that day is a no-ship weekday, on the last day
-	 * the store ships before it. The days before the holiday stay: a parcel
+	 * delivery date, moved back past any no-ship weekdays. Only the weekday
+	 * decides that move, holiday or not: with the holiday from a no-ship
+	 * Sunday, a parcel due to ship that Sunday ships on the Saturday before
+	 * and its date stays. The days before the holiday stay too: a parcel
 	 * shipped then can arrive in the holiday (#381).
 	 *
 	 * A date that cannot be read is not shipped in the holiday: the dates of
