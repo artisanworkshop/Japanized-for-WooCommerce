@@ -34,6 +34,16 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 	private $fields_registered = false;
 
 	/**
+	 * The current time, for tests only: null in production, where
+	 * get_today_by_deadline() reads current_datetime().
+	 *
+	 * @since 3.4.1
+	 *
+	 * @var DateTimeImmutable|null
+	 */
+	private static $now = null;
+
+	/**
 	 * The name of the integration.
 	 *
 	 * @return string
@@ -390,15 +400,31 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 	/**
 	 * Calculate today based on delivery deadline.
 	 *
+	 * The deadline is a time of day in the site's time zone, so it is put on
+	 * the site's date and compared with the current time there, and the next
+	 * day is the site's next date. Until 3.4.1 the deadline was put on PHP's
+	 * date, which WordPress keeps in UTC: between 0:00 and 9:00 in Japan the
+	 * deadline then always looked passed, and the "next day" taken from the
+	 * UTC date was the site's today (#371).
+	 *
+	 * An empty or unreadable deadline counts as passed, as it always has.
+	 * This copy and JP4WC_Delivery::jp4wc_set_by_delivery_deadline() decide
+	 * the same way.
+	 *
 	 * @param string $delivery_deadline Delivery deadline time.
 	 * @return string Today's date in Y-m-d format.
 	 */
 	private function get_today_by_deadline( $delivery_deadline ) {
-		$now = date_i18n( 'Y-m-d H:i:s' );
-		if ( strtotime( $now ) > strtotime( $delivery_deadline ) ) {
-			return date_i18n( 'Y-m-d', strtotime( '+1 day' ) );
+		$timezone = wp_timezone();
+		$now      = ( null !== self::$now ? self::$now : current_datetime() )->setTimezone( $timezone );
+		$deadline = false;
+		if ( is_string( $delivery_deadline ) && '' !== trim( $delivery_deadline ) ) {
+			$deadline = date_create_immutable( $now->format( 'Y-m-d' ) . ' ' . trim( $delivery_deadline ), $timezone );
 		}
-		return date_i18n( 'Y-m-d' );
+		if ( false === $deadline || $now > $deadline ) {
+			return $now->modify( '+1 day' )->format( 'Y-m-d' );
+		}
+		return $now->format( 'Y-m-d' );
 	}
 
 	/**
