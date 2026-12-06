@@ -278,6 +278,74 @@ class JP4WC_Delivery_Holiday_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A shipping day that is a no-ship weekday at the start of the holiday
+	 * moves back to before it. With the holiday from Sunday 12/27 and Sunday
+	 * as a no-ship weekday, 12/28 would ship on Sunday 12/27, so on Saturday
+	 * 12/26, and stays; 1/4 would ship on Sunday 1/3, so on Saturday 1/2, in
+	 * the holiday, and goes.
+	 */
+	public function test_a_no_ship_weekday_at_the_holiday_start_ships_before_it() {
+		$this->configure( '2026-12-24T10:00:00+09:00', '15:00:00', '1', '14' );
+		update_option( 'wc4jp-no-sun', '1' );
+		$this->set_holiday( '2026-12-27', '2027-01-03' );
+
+		$this->assert_dates( array_merge( $this->days( '2026-12-25', '2026-12-28' ), $this->days( '2027-01-05', '2027-01-08' ) ) );
+	}
+
+	/**
+	 * Turn every weekday but Sunday into a no-ship weekday.
+	 */
+	private function ship_on_sundays_only() {
+		foreach ( array( 'mon', 'tue', 'wed', 'thu', 'fri', 'sat' ) as $day ) {
+			update_option( 'wc4jp-no-' . $day, '1' );
+		}
+	}
+
+	/**
+	 * The longest way to the first shipping day: six no-ship weekdays, the
+	 * holiday (Sunday 12/13), six more no-ship weekdays, then Sunday 12/20.
+	 */
+	public function test_the_first_shipping_day_after_six_no_ship_weekdays_twice() {
+		$this->configure( '2026-12-07T10:00:00+09:00', '15:00:00', '0', '7' );
+		$this->ship_on_sundays_only();
+		$this->set_holiday( '2026-12-13', '2026-12-13' );
+
+		$this->assert_dates( $this->days( '2026-12-20', '2026-12-27' ) );
+	}
+
+	/**
+	 * The longest way back to a shipping day: Saturday 12/19 ships six days
+	 * before, on Sunday 12/13, in the holiday, and goes with the days before
+	 * it back to 12/13; the days up to 12/12 ship on Sunday 12/06.
+	 */
+	public function test_a_shipping_day_six_no_ship_weekdays_back() {
+		$this->configure( '2026-12-06T10:00:00+09:00', '15:00:00', '0', '14' );
+		$this->ship_on_sundays_only();
+		$this->set_holiday( '2026-12-13', '2026-12-13' );
+
+		$this->assert_dates( array_merge( $this->days( '2026-12-06', '2026-12-12' ), array( '2026-12-20' ) ) );
+	}
+
+	/**
+	 * A date_i18n filter that changes the digits (a calendar plugin) makes
+	 * the list's dates unreadable. The list is still built: such a date is
+	 * not shipped in the holiday, where reading it used to throw.
+	 */
+	public function test_a_date_filter_that_changes_the_digits() {
+		$this->configure( '2026-12-28T10:00:00+09:00', '15:00:00', '0', '3' );
+		$this->set_holiday( '2027-01-10', '2027-01-12' );
+		add_filter(
+			'date_i18n',
+			static function ( $date ) {
+				return strtr( $date, array_combine( range( 0, 9 ), array( '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩' ) ) );
+			}
+		);
+
+		$this->assertCount( 4, $this->block_dates(), 'Checkout block' );
+		$this->assertCount( 4, $this->classic_dates(), 'Classic checkout' );
+	}
+
+	/**
 	 * Holiday terms that are not a holiday: half filled, reversed, unreadable
 	 * or not saved. The classic checkout used to read a missing start date
 	 * as "a holiday until the end date".

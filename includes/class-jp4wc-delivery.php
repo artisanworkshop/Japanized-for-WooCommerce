@@ -393,12 +393,16 @@ class JP4WC_Delivery {
 	 */
 	private function get_first_shipping_day( $today, $holiday, $no_ship_weekdays ) {
 		$utc = new DateTimeZone( 'UTC' );
-		$day = new DateTimeImmutable( $today, $utc );
-		// At most six no-ship weekdays in a row before the holiday, the jump
-		// over it, and six more after it, then the day that ends the loop.
-		for ( $i = 0; $i < 14; $i++ ) {
+		$day = date_create_immutable( $today, $utc );
+		if ( false === $day ) {
+			return $today;
+		}
+		// At most 13 steps: six no-ship weekdays in a row before the holiday,
+		// the jump over it, and six more after it.
+		for ( $i = 0; $i < 13; $i++ ) {
 			$date = $day->format( 'Y-m-d' );
 			if ( null !== $holiday && $date >= $holiday[0] && $date <= $holiday[1] ) {
+				// A Y-m-d date that get_holiday_term() wrote.
 				$day = ( new DateTimeImmutable( $holiday[1], $utc ) )->modify( '+1 day' );
 			} elseif ( in_array( (int) $day->format( 'w' ), $no_ship_weekdays, true ) ) {
 				$day = $day->modify( '+1 day' );
@@ -417,6 +421,10 @@ class JP4WC_Delivery {
 	 * the store ships before it. The days before the holiday stay: a parcel
 	 * shipped then can arrive in the holiday (#381).
 	 *
+	 * A date that cannot be read is not shipped in the holiday: the dates of
+	 * the list come from date_i18n(), whose filter may change the digits,
+	 * and new DateTimeImmutable() would throw on every request.
+	 *
 	 * This copy and JP4WC_Delivery_Blocks_Integration::is_shipped_in_holiday()
 	 * decide the same way.
 	 *
@@ -432,7 +440,11 @@ class JP4WC_Delivery {
 		if ( null === $holiday ) {
 			return false;
 		}
-		$day = ( new DateTimeImmutable( $delivery_date, new DateTimeZone( 'UTC' ) ) )->modify( '-' . $offset . ' days' );
+		$day = date_create_immutable( $delivery_date, new DateTimeZone( 'UTC' ) );
+		if ( false === $day ) {
+			return false;
+		}
+		$day = $day->modify( '-' . $offset . ' days' );
 		// At most six weekdays are no-ship weekdays.
 		for ( $i = 0; $i < 6; $i++ ) {
 			if ( ! in_array( (int) $day->format( 'w' ), $no_ship_weekdays, true ) ) {
