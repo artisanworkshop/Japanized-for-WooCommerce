@@ -277,26 +277,28 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 	 * for the store, or no shipping method set up). The classic checkout
 	 * hides the fields only when every product is virtual.
 	 *
-	 * Both keys are required, so a document without them fails the condition
-	 * and the field stays visible instead of hidden for every cart.
-	 * WooCommerce never requires a hidden field
+	 * The condition starts at `cart`, the form every version from 9.9 reads
+	 * the same way: 9.9 always evaluates it as the `properties` of the
+	 * document, and 10.0 does so when it starts with `cart`, `checkout` or
+	 * `customer` (a full schema with `type` at the top is evaluated as it
+	 * is from 10.0, but is an invalid schema for 9.9, which then shows the
+	 * field). Every document carries `cart`, empty while the client loads,
+	 * and `needs_shipping` is required, so a cart without it fails the
+	 * condition and the field stays visible instead of hidden for every
+	 * cart. WooCommerce never requires a hidden field
 	 * (CheckoutFields::is_required_field()), so `required` stays a boolean.
 	 *
 	 * @since 3.4.1
 	 *
-	 * @return array JSON Schema evaluated against WooCommerce's checkout document.
+	 * @return array JSON Schema properties evaluated against WooCommerce's checkout document.
 	 */
 	private function hidden_without_shipping() {
 		return array(
-			'type'       => 'object',
-			'required'   => array( 'cart' ),
-			'properties' => array(
-				'cart' => array(
-					'type'       => 'object',
-					'required'   => array( 'needs_shipping' ),
-					'properties' => array(
-						'needs_shipping' => array( 'const' => false ),
-					),
+			'cart' => array(
+				'type'       => 'object',
+				'required'   => array( 'needs_shipping' ),
+				'properties' => array(
+					'needs_shipping' => array( 'const' => false ),
 				),
 			),
 		);

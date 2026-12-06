@@ -34,10 +34,22 @@ class JP4WC_Delivery_Payment_Test extends WP_UnitTestCase {
 
 	/**
 	 * Create a saved WC_Order for use in tests.
+	 *
+	 * The order has a shipping line unless told otherwise: an order without
+	 * one needs no delivery date (#370).
+	 *
+	 * @param bool $with_shipping Whether the order is shipped.
 	 */
-	private function create_order(): WC_Order {
+	private function create_order( bool $with_shipping = true ): WC_Order {
 		$order = wc_create_order();
 		$order->set_billing_email( 'test@example.com' );
+		if ( $with_shipping ) {
+			$shipping = new WC_Order_Item_Shipping();
+			$shipping->set_method_id( 'flat_rate' );
+			$shipping->set_method_title( 'Flat rate' );
+			$shipping->set_total( '500' );
+			$order->add_item( $shipping );
+		}
 		$order->save();
 		return $order;
 	}
@@ -262,6 +274,42 @@ class JP4WC_Delivery_Payment_Test extends WP_UnitTestCase {
 		$headers = implode( "\n", (array) $notices[0]['headers'] );
 		$this->assertStringNotContainsStringIgnoringCase( 'bcc:', $headers );
 		$this->assertStringNotContainsString( 'artws.info', $headers );
+
+		$order->delete( true );
+	}
+
+	/**
+	 * An order without a shipping line (a cart of downloads, which neither
+	 * checkout asks for a delivery date) is not marked as failed when it is
+	 * paid, e.g. on the order payment page, and nobody is told (#370).
+	 */
+	public function test_an_order_without_shipping_needs_no_delivery_date() {
+		$mails   = array();
+		$capture = static function ( $short_circuit, $atts ) use ( &$mails ) {
+			$mails[] = $atts;
+			return true;
+		};
+		add_filter( 'pre_wp_mail', $capture, 10, 2 );
+
+		$order = $this->create_order( false );
+		$order->set_status( 'pending' );
+		$order->save();
+
+		update_option( 'wc4jp-delivery-date', '1' );
+		update_option( 'wc4jp-delivery-date-required', '1' );
+		update_option( 'wc4jp-delivery-time-zone', '1' );
+		update_option( 'wc4jp-delivery-time-zone-required', '1' );
+
+		try {
+			$result   = $this->make_result();
+			$returned = $this->delivery->jp4wc_delivery_check_data( $result, $order->get_id() );
+		} finally {
+			remove_filter( 'pre_wp_mail', $capture, 10 );
+		}
+
+		$this->assertSame( $result, $returned );
+		$this->assertSame( 'pending', wc_get_order( $order->get_id() )->get_status() );
+		$this->assertSame( array(), $mails );
 
 		$order->delete( true );
 	}
