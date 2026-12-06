@@ -5,7 +5,7 @@ Tags: woocommerce, ecommerce, e-commerce, Japanese
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 3.4.0
+Stable tag: 3.4.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -199,6 +199,12 @@ For support, please visit the [plugin support forum](https://wordpress.org/suppo
 Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license, and none of its features is locked behind a license key or a paid upgrade. Japanized for WooCommerce PRO is a separate paid add-on by the same author for stores that want more (see "Japanized for WooCommerce PRO (paid add-on)" in the Description).
 
 == Changelog ==
+
+= 3.4.1 - 2026-12-11 =
+* **Fixed** - The first delivery date offered at checkout is now decided in the site's time zone. Between midnight and 9:00 in Japan, a time past the "Delivery deadline" was compared with the previous day in UTC, so the list started from today instead of the next day. This applies to both the Checkout block and the classic checkout; an empty "Delivery deadline" now counts from the next day at any hour, as it already did during the day (#371)
+* **Fixed** - On the classic checkout, a store that had never changed "Start Date" got today as the first delivery date all day, whatever the "Delivery deadline", the holiday term and the no-delivery weekdays. An empty "Start Date" now counts as 0, as in the Checkout block, so those settings apply (#371)
+* **Fixed** - The Checkout block no longer shows the delivery date and time to a cart that needs no shipping, such as one of downloads only (with WooCommerce 9.9 or later), so the order goes through while "Preferred delivery date required" or "Delivery time zone required" is on. WooCommerce also treats every cart as needing no shipping when shipping is turned off for the store or no shipping method is set up, so the fields do not show there either. A date or time chosen while the cart still needed shipping is not saved with the order (#370)
+* **Fixed** - An order without shipping is no longer marked as failed after payment, with an e-mail to the shop, for having no delivery date or time while they are required. This happened to classic checkout orders of virtual products only, and to Checkout block orders of downloads paid later on the order payment page (#370)
 
 = 3.4.0 - 2026-12-04 =
 * **Added** - On the Security tab, a one-line pointer to a paid option of the plugin author beside checks that need action: after the "How to fix" text of the automatic updates check, the scheduled updates of JP4WC PRO (while JP4WC PRO is not active), and at the bottom of the tab, the maintenance service "Security for WooCommerce" (while any check fails). The lines are fixed text chosen from the check results on the site only, send nothing and are not part of the free security check. They show only to users who manage WooCommerce and use the admin in Japanese, and "Hide recommendations" on the General tab turns them off (#352)
