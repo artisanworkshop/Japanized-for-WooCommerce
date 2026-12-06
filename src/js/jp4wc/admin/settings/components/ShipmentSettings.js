@@ -236,7 +236,7 @@ const ShipmentSettings = ( {
 						</h4>
 						<p className="description">
 							{ __(
-								'Days of the week you do not ship. The first delivery date is counted from the next day you ship. Delivery dates on these days stay in the list, as a parcel shipped earlier can arrive on them.',
+								'Days of the week you do not ship. The first delivery date is counted from the next day you ship. Delivery dates on these days stay in the list, as a parcel shipped earlier can arrive on them, unless the holiday term leaves them out.',
 								'woocommerce-for-japan'
 							) }
 						</p>
@@ -314,7 +314,7 @@ const ShipmentSettings = ( {
 						</h4>
 						<p className="description">
 							{ __(
-								'You do not ship from the holiday start date to the holiday end date. Delivery dates that would have to ship in this period (counting back the Start Date days from the delivery date) are not offered.',
+								'You do not ship from the holiday start date to the holiday end date. Delivery dates that would have to ship in this period are not offered. A delivery date ships the Start Date days before it, or on the last day you ship before that when that day is a no-ship weekday.',
 								'woocommerce-for-japan'
 							) }
 						</p>
