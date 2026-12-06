@@ -34,10 +34,12 @@ R1 で APPROVE(自己レビューと独立サブエージェント)。
 なし(review-loop の Low は `docs/review-backlog.md`)
 
 ## 品質ゲート
-- CI: https://github.com/artisanworkshop/Japanized-for-WooCommerce/actions/runs/47645972330 green(884e5c08)。記録コミットの CI は最後に確認する
+- CI: https://github.com/artisanworkshop/Japanized-for-WooCommerce/actions/runs/47645972330 green(884e5c08)、記録コミットの後も https://github.com/artisanworkshop/Japanized-for-WooCommerce/actions/runs/47646768067 green(903c927b)
 - 品質チェック: `composer lint` green、`composer test-local` green(1416 件)。新しいテストは 33 件で、修正を戻すと 9 件が失敗する
 - E2E(wp-env の tests サイト): checkout-blocks・checkout-classic・admin-settings の 15 件 green
-- 見た目: 購入手続きの見た目は変わらないので wp-visual-diff は対象外。設定画面は screenshot-2 の撮り直しで確認した(並びは 3.4.0 と同じで、説明文 3 つが新しい)
+- 設定画面(wp-env の tests サイト、REST はスタブなし): 行が `''` のとき欄に「7」が出る(min 0・max 365)。欄を空にしても `''` のまま残り、保存すると `''` が送られ、サーバーは `'7'` を返して行も `'7'` になる
+- 見た目: 購入手続きの見た目は変わらないので wp-visual-diff は対象外。screenshot-2 は並びが 3.4.0 と同じで、説明文 3 つが新しい。『配達予約可能期間』の欄は、説明文が長いぶん『配達予約可能開始日』より横に広く表示される
+- G1 の後の push(記録コミット 3 件)に、bot の新しいレビューは届いていない
 
 ## 挙動が変わるお店(changelog の材料)
 - クラシックの購入手続きで『配達予約可能期間』に触れていなかったお店: 日付が 0 件だったのが 8 件(最初に選べる日から 7 日先まで)になる
