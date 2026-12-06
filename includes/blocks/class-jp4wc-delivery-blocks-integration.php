@@ -44,6 +44,35 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 	private static $now = null;
 
 	/**
+	 * The WooCommerce version, for tests only: null in production, where
+	 * fields_can_be_hidden() reads WC_VERSION.
+	 *
+	 * @since 3.4.1
+	 *
+	 * @var string|null
+	 */
+	private static $wc_version = null;
+
+	/**
+	 * The first WooCommerce version whose additional checkout fields take a
+	 * condition (JSON Schema) for `hidden`, evaluated by the Store API and by
+	 * the Checkout block.
+	 *
+	 * @since 3.4.1
+	 */
+	private const CONDITIONAL_FIELDS_WC_VERSION = '9.9.0';
+
+	/**
+	 * The order meta keys WooCommerce saves the delivery fields under.
+	 *
+	 * @since 3.4.1
+	 */
+	private const ORDER_META_KEYS = array(
+		'_wc_other/jp4wc/delivery-date',
+		'_wc_other/jp4wc/delivery-time',
+	);
+
+	/**
 	 * The name of the integration.
 	 *
 	 * @return string
@@ -146,6 +175,10 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 		$time_zones                = $this->get_time_zone_options();
 		$delivery_time_placeholder = $this->get_unspecified_time_label();
 
+		// Hide both fields when the cart needs no shipping (#370).
+		$hidden     = $this->fields_can_be_hidden() ? $this->hidden_without_shipping() : null;
+		$registered = false;
+
 		// Register delivery date field as select.
 		if ( get_option( 'wc4jp-delivery-date' ) && ! empty( $delivery_dates ) ) {
 			$date_required = get_option( 'wc4jp-delivery-date-required' ) === '1';
@@ -165,8 +198,12 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 				$date_args['placeholder'] = $delivery_date_placeholder;
 				$date_args['default']     = '';
 			}
+			if ( null !== $hidden ) {
+				$date_args['hidden'] = $hidden;
+			}
 			try {
 				woocommerce_register_additional_checkout_field( $date_args );
+				$registered = true;
 			} catch ( \Exception $e ) {
 				$this->log_info( 'ERROR registering delivery date field: ' . $e->getMessage() );
 			}
@@ -191,8 +228,12 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 				$time_args['placeholder'] = $delivery_time_placeholder;
 				$time_args['default']     = '';
 			}
+			if ( null !== $hidden ) {
+				$time_args['hidden'] = $hidden;
+			}
 			try {
 				woocommerce_register_additional_checkout_field( $time_args );
+				$registered = true;
 			} catch ( \Exception $e ) {
 				$this->log_info( 'ERROR registering delivery time field: ' . $e->getMessage() );
 			}
@@ -200,8 +241,101 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 			$this->log_debug( 'Delivery time field NOT registered. Option: ' . get_option( 'wc4jp-delivery-time-zone' ) . ', Zones: ' . count( $time_zones ) );
 		}
 
+		// Keep a hidden field's value out of the order (#370).
+		if ( null !== $hidden && $registered ) {
+			add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( __CLASS__, 'clear_hidden_fields_from_order' ), 10, 2 );
+		}
+
 		// Flag already set at the beginning of this method.
 		$this->fields_registered = true;
+	}
+
+	/**
+	 * Whether the delivery fields can be hidden for a cart that needs no
+	 * shipping.
+	 *
+	 * WooCommerce 9.9 added conditions (JSON Schema) to `hidden` and
+	 * `required`. Earlier versions must not get one: they do not check
+	 * `hidden` (9.8 took conditions only under an experimental `rules` key),
+	 * so an array there could hide the field in the Checkout block for every
+	 * cart. With those versions the fields show as they always did.
+	 *
+	 * @since 3.4.1
+	 *
+	 * @return bool
+	 */
+	private function fields_can_be_hidden() {
+		$version = null !== self::$wc_version ? self::$wc_version : ( defined( 'WC_VERSION' ) ? WC_VERSION : '' );
+		return is_string( $version ) && '' !== $version && version_compare( $version, self::CONDITIONAL_FIELDS_WC_VERSION, '>=' );
+	}
+
+	/**
+	 * The condition that hides a delivery field: the cart needs no shipping.
+	 *
+	 * That is when the Checkout block shows no shipping address or options
+	 * (WC_Cart::needs_shipping(): only virtual products, shipping turned off
+	 * for the store, or no shipping method set up). The classic checkout
+	 * hides the fields only when every product is virtual.
+	 *
+	 * Both keys are required, so a document without them fails the condition
+	 * and the field stays visible instead of hidden for every cart.
+	 * WooCommerce never requires a hidden field
+	 * (CheckoutFields::is_required_field()), so `required` stays a boolean.
+	 *
+	 * @since 3.4.1
+	 *
+	 * @return array JSON Schema evaluated against WooCommerce's checkout document.
+	 */
+	private function hidden_without_shipping() {
+		return array(
+			'type'       => 'object',
+			'required'   => array( 'cart' ),
+			'properties' => array(
+				'cart' => array(
+					'type'       => 'object',
+					'required'   => array( 'needs_shipping' ),
+					'properties' => array(
+						'needs_shipping' => array( 'const' => false ),
+					),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Remove the delivery fields from an order whose cart needs no shipping.
+	 *
+	 * The Checkout block keeps a value chosen while the cart needed shipping
+	 * and still posts it once the field is hidden, and WooCommerce saves the
+	 * values of hidden fields unless its experimental blocks are turned on
+	 * (CheckoutTrait::resolve_and_persist_additional_fields()), so an order
+	 * of a PDF alone would carry a delivery date. This action runs after
+	 * WooCommerce saved the fields and before it saves the order.
+	 *
+	 * Only for the checkout route: the order payment route (/checkout/<id>)
+	 * fires the same action with a cart that has nothing to do with the
+	 * order. The cart test is the one the hidden condition reads, since
+	 * WooCommerce takes cart.needs_shipping from WC_Cart::needs_shipping().
+	 *
+	 * @since 3.4.1
+	 *
+	 * @param WC_Order        $order   Order object.
+	 * @param WP_REST_Request $request Request object.
+	 */
+	public static function clear_hidden_fields_from_order( $order, $request ) {
+		if ( ! $order instanceof WC_Order || ! $request instanceof WP_REST_Request ) {
+			return;
+		}
+		// Both Store API namespaces, in any case, as WordPress matches routes.
+		if ( ! preg_match( '#^/wc/store(?:/v1)?/checkout/?$#iD', $request->get_route() ) ) {
+			return;
+		}
+		if ( ! function_exists( 'WC' ) || ! WC()->cart || WC()->cart->needs_shipping() ) {
+			return;
+		}
+		foreach ( self::ORDER_META_KEYS as $key ) {
+			$order->delete_meta_data( $key );
+		}
 	}
 
 	/**

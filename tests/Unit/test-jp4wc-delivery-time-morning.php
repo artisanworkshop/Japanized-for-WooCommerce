@@ -39,6 +39,13 @@ class JP4WC_Delivery_Time_Morning_Test extends WP_UnitTestCase {
 	private $registered_fields = array();
 
 	/**
+	 * IDs of the shipping zones a test created.
+	 *
+	 * @var int[]
+	 */
+	private $zone_ids = array();
+
+	/**
 	 * Set up test environment before each test.
 	 */
 	public function setUp(): void {
@@ -67,6 +74,12 @@ class JP4WC_Delivery_Time_Morning_Test extends WP_UnitTestCase {
 			__internal_woocommerce_blocks_deregister_checkout_field( $field_id );
 		}
 		$this->registered_fields = array();
+
+		foreach ( $this->zone_ids as $zone_id ) {
+			( new WC_Shipping_Zone( $zone_id ) )->delete();
+		}
+		$this->zone_ids = array();
+		WC_Cache_Helper::get_transient_version( 'shipping', true );
 
 		remove_filter( 'woocommerce_store_api_disable_nonce_check', '__return_true' );
 		remove_filter( 'woocommerce_is_checkout', '__return_true' );
@@ -319,8 +332,23 @@ class JP4WC_Delivery_Time_Morning_Test extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	/**
+	 * Ship to Japan for free, so that a physical product needs shipping.
+	 */
+	private function add_shipping_zone() {
+		$zone = new WC_Shipping_Zone();
+		$zone->set_zone_name( 'Japan (JP4WC test)' );
+		$zone->add_location( 'JP', 'country' );
+		$zone->save();
+		$zone->add_shipping_method( 'free_shipping' );
+		$this->zone_ids[] = $zone->get_id();
+		WC_Cache_Helper::get_transient_version( 'shipping', true );
+	}
+
+	/**
 	 * Register the Checkout block's delivery fields from the current options
-	 * and put a product in the cart.
+	 * and put a physical product in the cart. The Checkout block hides the
+	 * delivery fields, and keeps their values out of the order, when the
+	 * cart needs no shipping (#370).
 	 */
 	private function prepare_block_checkout() {
 		update_option( 'woocommerce_bacs_settings', array( 'enabled' => 'yes' ) );
@@ -334,15 +362,17 @@ class JP4WC_Delivery_Time_Morning_Test extends WP_UnitTestCase {
 		( new JP4WC_Delivery_Blocks_Integration() )->register_checkout_fields();
 		$this->registered_fields[] = 'jp4wc/delivery-time';
 
+		$this->add_shipping_zone();
+
 		$product = new WC_Product_Simple();
 		$product->set_name( 'Product' );
 		$product->set_regular_price( '1000' );
-		$product->set_virtual( true );
 		$product->save();
 
 		WC()->cart->empty_cart();
 		WC()->session->set( 'store_api_draft_order', null );
 		WC()->cart->add_to_cart( $product->get_id() );
+		$this->assertTrue( WC()->cart->needs_shipping() );
 
 		global $wp_rest_server;
 		$wp_rest_server = null;
@@ -372,6 +402,18 @@ class JP4WC_Delivery_Time_Morning_Test extends WP_UnitTestCase {
 						'postcode'   => '100-0001',
 						'country'    => 'JP',
 						'email'      => 'taro@example.com',
+						'phone'      => '0312345678',
+					),
+					'shipping_address'  => array(
+						'first_name' => 'Taro',
+						'last_name'  => 'Yamada',
+						'company'    => '',
+						'address_1'  => '1-1 Chiyoda',
+						'address_2'  => '',
+						'city'       => 'Chiyoda',
+						'state'      => 'JP13',
+						'postcode'   => '100-0001',
+						'country'    => 'JP',
 						'phone'      => '0312345678',
 					),
 					'payment_method'    => 'bacs',
