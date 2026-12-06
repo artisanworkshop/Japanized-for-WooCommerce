@@ -24,6 +24,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 class JP4WC_Delivery {
 
 	/**
+	 * The current time, for tests only: null in production, where
+	 * jp4wc_set_by_delivery_deadline() reads current_datetime().
+	 *
+	 * @since 3.4.1
+	 *
+	 * @var DateTimeImmutable|null
+	 */
+	private static $now = null;
+
+	/**
 	 * __construct function.
 	 *
 	 * @access public
@@ -136,8 +146,12 @@ class JP4WC_Delivery {
 			$delivery_start_day = $this->jp4wc_get_delivery_start_day_by_holiday( $today, $setting );
 			// Set delivery start day.
 			$start_day = $this->jp4wc_get_earliest_shipping_date( $delivery_start_day );
-			if ( isset( $setting['start-date'] ) ) {
-				$start_day = date_i18n( 'Y-m-d', strtotime( $start_day . ' ' . $setting['start-date'] . ' day' ) );
+			// An empty start date is 0, as at the Checkout block. The settings
+			// screen saves '' until the field is changed, and strtotime() could
+			// not read "<date>  day", so the first day was the site's today (#371).
+			$start_date_offset = isset( $setting['start-date'] ) ? (int) $setting['start-date'] : 0;
+			if ( $start_date_offset > 0 ) {
+				$start_day = date_i18n( 'Y-m-d', strtotime( $start_day . ' +' . $start_date_offset . ' days' ) );
 			}
 			// Set Japanese Week name.
 			$week = array(
@@ -183,19 +197,31 @@ class JP4WC_Delivery {
 	 * This function determines the effective "today" date based on whether
 	 * the current time has passed the specified delivery deadline.
 	 *
+	 * The deadline is a time of day in the site's time zone, so it is put on
+	 * the site's date and compared with the current time there, and the next
+	 * day is the site's next date. Until 3.4.1 the deadline was put on PHP's
+	 * date, which WordPress keeps in UTC: between 0:00 and 9:00 in Japan the
+	 * deadline then always looked passed, and the "next day" taken from the
+	 * UTC date was the site's today (#371).
+	 *
+	 * An empty or unreadable deadline counts as passed, as it always has.
+	 * This copy and JP4WC_Delivery_Blocks_Integration::get_today_by_deadline()
+	 * decide the same way.
+	 *
 	 * @param string $settung_delivery_deadline The delivery deadline time.
 	 * @return string The calculated today date in Y-m-d format.
 	 */
 	public function jp4wc_set_by_delivery_deadline( $settung_delivery_deadline ) {
-		// Get current time.
-		$now = date_i18n( 'Y-m-d H:i:s' );
-		// Set today by delivery deadline.
-		if ( strtotime( $now ) > strtotime( $settung_delivery_deadline ) ) {
-			$today = date_i18n( 'Y-m-d', strtotime( '+1 day' ) );
-		} else {
-			$today = date_i18n( 'Y-m-d' );
+		$timezone = wp_timezone();
+		$now      = ( null !== self::$now ? self::$now : current_datetime() )->setTimezone( $timezone );
+		$deadline = false;
+		if ( is_string( $settung_delivery_deadline ) && '' !== trim( $settung_delivery_deadline ) ) {
+			$deadline = date_create_immutable( $now->format( 'Y-m-d' ) . ' ' . trim( $settung_delivery_deadline ), $timezone );
 		}
-		return $today;
+		if ( false === $deadline || $now > $deadline ) {
+			return $now->modify( '+1 day' )->format( 'Y-m-d' );
+		}
+		return $now->format( 'Y-m-d' );
 	}
 
 	/**
