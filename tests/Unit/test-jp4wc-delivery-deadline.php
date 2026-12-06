@@ -345,6 +345,10 @@ class JP4WC_Delivery_Deadline_Test extends WP_UnitTestCase {
 			'missing'                                    => array( false, '2027-03-08' ),
 			'0'                                          => array( '0', '2027-03-08' ),
 			'2'                                          => array( '2', '2027-03-10' ),
+			// Read as a whole number at both checkouts since 3.4.1 (#381);
+			// the Checkout block used to start '2日' today and '1.5' later.
+			'2日'                                         => array( '2日', '2027-03-10' ),
+			'1.5'                                        => array( '1.5', '2027-03-09' ),
 		);
 	}
 
