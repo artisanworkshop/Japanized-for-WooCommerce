@@ -1991,7 +1991,7 @@ msgid "Holiday term"
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
-msgid "You do not ship from the holiday start date to the holiday end date. Delivery dates that would have to ship in this period are not offered. A delivery date ships the Start Date days before it, or on the last day you ship before that when that day is a no-ship weekday."
+msgid "You do not ship from the holiday start date to the holiday end date. Delivery dates that would have to ship in this period are not offered. A delivery date ships the Start Date days before it, moved back past any no-ship weekdays."
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
