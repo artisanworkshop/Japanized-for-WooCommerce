@@ -4,7 +4,7 @@
 - タスク: issue #372 『配達予約可能期間』の既定値と 0 の意味をそろえる(Version 3.4.1)
 - 開始: 2026-12-06
 - PR: 未作成
-- 現在のステップ: 2(実装)
+- 現在のステップ: 4(push と PR 作成)
 - 引数: auto-commit
 - Copilot: 依頼 0 回 / 未収束
 - Codex: 依頼 0 回 / 未収束
@@ -18,3 +18,5 @@
 | 日時(JST) | ステップ | 内容 |
 |---|---|---|
 | 2026-12-06 | 1 | 計画承認(既定値 7 / 0 = 最初の日だけ / 上限 365) |
+| 2026-12-06 | 2 | 実装コミット 4 件(7acb216e 3020aebf 3d42fb88 a29b1951)。composer lint green、PHPUnit 1416 件 green、修正を戻すと新テストのうち 9 件が失敗、E2E(checkout-blocks・checkout-classic・admin-settings)15 件 green。screenshot-2 撮り直し(tests サイト、ja、2x、locale は撮影後に削除) |
+| 2026-12-06 | 3 | review-loop R1 APPROVE(Critical/High/Medium 0、Low 7・対象外 1 を backlog へ。#381 R1-X3 は一部対応に更新)。修正なしで R1 で終了 |
