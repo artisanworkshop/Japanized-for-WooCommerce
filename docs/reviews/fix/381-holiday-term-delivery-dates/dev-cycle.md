@@ -5,7 +5,7 @@
 - 開始: 2026-12-06
 - 引数: auto-commit
 - PR: 未作成
-- 現在のステップ: 2(実装)
+- 現在のステップ: 4(push と PR 作成)
 - Copilot: 依頼 0 回 / 未収束
 - Codex: 依頼 0 回 / 未収束
 
@@ -22,3 +22,6 @@
 | 2026-12-06 | 2 | 新テスト 15 件中 7 件が修正前のコードで落ちることを確認（全曜日未出荷の 1 件は旧コードが無限ループするため除外して実行） |
 | 2026-12-06 | 2 | 実装コミット 3 件: f81c26a5（計算）、5ea59c02（説明文・翻訳）、6d124622（KB・docs）。composer lint / テストファイルの phpcs / lint-js（既存の 4 件のみ）/ 翻訳ファイルのテスト green |
 | 2026-12-06 | 2 | 見た目: 配送方法設定タブを Playwright で撮影（dev サイト、ja）。説明文 2 つが見出しの下に日本語で出ることを確認。wp-visual-diff は対象外（管理画面の文言のみ） |
+| 2026-12-06 | 2 | composer test-local 1377 件 green。E2E（wp-env tests サイト）checkout-blocks / checkout-classic 10 件 green |
+| 2026-12-06 | 3 | review-loop R1（自己 + 独立サブエージェント）: Critical/High なし、Medium 4（R1-1〜R1-4）+ Low 1（R1-5）を修正 → 4ca48f31・dcde3806。backlog に R1-X1〜X3・R1-L1〜L2、#371 R1-X3・R1-L2 を解消済みに。ミューテーション 11 件 CAUGHT、composer test-local 1383 件 green |
+| 2026-12-06 | 3 | review-loop R2: APPROVE（R1 指摘すべて解消、新規 Critical/High なし）。R2-1 Low（説明文の言い回し）は未リリースの msgid なので修正 → eab0b1f5 |
