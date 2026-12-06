@@ -4,7 +4,7 @@
 - タスク: issue #372 『配達予約可能期間』の既定値と 0 の意味をそろえる(Version 3.4.1)
 - 開始: 2026-12-06
 - PR: #391 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/391
-- 現在のステップ: 8(最終報告)
+- 現在のステップ: 完了(最終報告済み。マージ待ち)
 - 引数: auto-commit
 - Copilot: 依頼 1 回 / 収束(G1 で新規指摘なし)
 - Codex: 依頼 1 回 / 収束(G1 で新規指摘なし)
@@ -22,3 +22,4 @@
 | 2026-12-06 | 3 | review-loop R1 APPROVE(Critical/High/Medium 0、Low 7・対象外 1 を backlog へ。#381 R1-X3 は一部対応に更新)。修正なしで R1 で終了 |
 | 2026-12-06 20:50 | 4 | upstream に push(884e5c08、T=2026-12-06T11:49:53Z)、PR #391 作成 |
 | 2026-12-06 20:58 | 6-7 | G1: CI green の後に Codex(@codex review)と Copilot に依頼。両 bot とも新規指摘 0 で収束 |
+| 2026-12-06 21:05 | 8 | 最終報告(final-report.md)。マージは人間が行う |
