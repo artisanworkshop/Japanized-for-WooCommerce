@@ -126,6 +126,10 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 
 		$settings = $this->fill_cod_fee_settings_in_force( $settings );
 
+		// The delivery term both checkouts use. An empty one is 7 there, and
+		// the screen showed 14 for it without saving that (#372).
+		$settings['reception-period'] = (string) jp4wc_get_delivery_reception_period( $settings['reception-period'] );
+
 		// Get time zones separately.
 		$settings['timeZones'] = get_option( 'wc4jp_time_zone_details', array() );
 
@@ -207,6 +211,10 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 				if ( in_array( $key, array( 'security-scan', 'login-limit', 'hide-rest-users', 'hide-user-names', 'disallow-file-edit', 'disable-xmlrpc', 'hide-recommendations', 'yen-suffix' ), true ) ) {
 					// Anything but on is off, the way the other checkboxes are saved.
 					$value = ( '1' === $value || true === $value ) ? '1' : '';
+				}
+				if ( 'reception-period' === $key ) {
+					// Saved as the checkouts read it: 7 for an empty field, within 0 to 365 (#372).
+					$value = (string) jp4wc_get_delivery_reception_period( $value );
 				}
 				if ( 'xmlrpc-allow' === $key ) {
 					// One method or prefix per line; sanitize_text_field() would join the lines.

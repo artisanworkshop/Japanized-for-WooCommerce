@@ -175,8 +175,10 @@ class JP4WC_Delivery {
 				echo '<option value="0">' . esc_html( $setting['unspecified-date'] ) . '</option>';
 			}
 			// The list ends where the reception period ends; the days that
-			// would ship in the holiday are left out.
-			for ( $i = 0; $i <= $setting['reception-period']; $i++ ) {
+			// would ship in the holiday are left out. The period is read as at
+			// the Checkout block: an empty one listed no dates here (#372).
+			$reception_period = jp4wc_get_delivery_reception_period( isset( $setting['reception-period'] ) ? $setting['reception-period'] : null );
+			for ( $i = 0; $i <= $reception_period; $i++ ) {
 				if ( ! $this->is_shipped_in_holiday( $start_day, $start_date_offset, $holiday, $no_ship_weekdays ) ) {
 					$start_day_timestamp = strtotime( $start_day );
 					$set_display_date    = date_i18n( 'Y-m-d h:i:s', $start_day_timestamp );

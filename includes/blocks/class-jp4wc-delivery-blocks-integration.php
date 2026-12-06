@@ -422,7 +422,7 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 		// Get delivery settings.
 		$delivery_deadline = get_option( 'wc4jp-delivery-deadline' );
 		$start_date_offset = max( 0, (int) get_option( 'wc4jp-start-date' ) );
-		$reception_period  = get_option( 'wc4jp-reception-period' ) ? get_option( 'wc4jp-reception-period' ) : 7;
+		$reception_period  = jp4wc_get_delivery_reception_period();
 		$holiday           = $this->get_holiday_term( get_option( 'wc4jp-holiday-start-date' ), get_option( 'wc4jp-holiday-end-date' ) );
 		$no_ship_weekdays  = $this->get_no_ship_weekdays();
 		$show_day_of_week  = get_option( 'wc4jp-day-of-week' );
