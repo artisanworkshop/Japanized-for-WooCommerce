@@ -214,7 +214,11 @@ class JP4WC_Delivery_Deadline_Test extends WP_UnitTestCase {
 			// West of UTC, the UTC date is already the next day in the evening.
 			'20:00 New York, deadline 19:00 passed'   => array( 'America/New_York', '2026-12-06T20:00:00-05:00', '19:00:00', '2026-12-07' ),
 			'18:30 New York, deadline 19:00 not yet'  => array( 'America/New_York', '2026-12-06T18:30:00-05:00', '19:00:00', '2026-12-06' ),
+			// Daylight saving time starts at 23:00 in Nuuk on 2026-03-28, so
+			// 23:30 the next day does not exist: the next day is still the 28th.
+			'23:30 Nuuk before the change to DST'     => array( 'America/Nuuk', '2026-03-27T23:30:00-02:00', '15:00:00', '2026-03-28' ),
 			// An empty or unreadable deadline counts as passed, as it always has.
+			'empty deadline at exactly 0:00 JST'      => array( 'Asia/Tokyo', '2026-12-06T00:00:00+09:00', '', '2026-12-07' ),
 			'empty deadline at 0:11 JST'              => array( 'Asia/Tokyo', '2026-12-06T00:11:00+09:00', '', '2026-12-07' ),
 			'empty deadline at 10:00 JST'             => array( 'Asia/Tokyo', '2026-12-06T10:00:00+09:00', '', '2026-12-07' ),
 			'missing deadline'                        => array( 'Asia/Tokyo', '2026-12-06T10:00:00+09:00', false, '2026-12-07' ),
@@ -383,15 +387,24 @@ class JP4WC_Delivery_Deadline_Test extends WP_UnitTestCase {
 		);
 		$after  = current_datetime();
 
-		// The site's dates around the calls, in case the day ends during the test.
-		$today    = array( $before->format( 'Y-m-d' ), $after->format( 'Y-m-d' ) );
-		$tomorrow = array( $before->modify( '+1 day' )->format( 'Y-m-d' ), $after->modify( '+1 day' )->format( 'Y-m-d' ) );
+		$today    = $before->format( 'Y-m-d' );
+		$tomorrow = $before->modify( 'tomorrow' )->format( 'Y-m-d' );
 
-		// An unreadable deadline always counts as passed.
-		$this->assertContains( $days['block passed'], $tomorrow );
-		$this->assertContains( $days['classic passed'], $tomorrow );
-		// 23:59:59 has not passed, unless it is that very second.
-		$this->assertContains( $days['block not yet'], array_merge( $today, $tomorrow ) );
-		$this->assertContains( $days['classic not yet'], array_merge( $today, $tomorrow ) );
+		if ( $after->format( 'Y-m-d' ) === $today && $after->format( 'H:i:s' ) < '23:59:59' ) {
+			// An unreadable deadline always counts as passed.
+			$this->assertSame( $tomorrow, $days['block passed'] );
+			$this->assertSame( $tomorrow, $days['classic passed'] );
+			// 23:59:59 has not passed yet.
+			$this->assertSame( $today, $days['block not yet'] );
+			$this->assertSame( $today, $days['classic not yet'] );
+			return;
+		}
+
+		// The calls ran into the last second of the day or past midnight.
+		$days_after = array( $tomorrow, $after->modify( 'tomorrow' )->format( 'Y-m-d' ) );
+		$this->assertContains( $days['block passed'], $days_after );
+		$this->assertContains( $days['classic passed'], $days_after );
+		$this->assertContains( $days['block not yet'], array_merge( array( $today ), $days_after ) );
+		$this->assertContains( $days['classic not yet'], array_merge( array( $today ), $days_after ) );
 	}
 }

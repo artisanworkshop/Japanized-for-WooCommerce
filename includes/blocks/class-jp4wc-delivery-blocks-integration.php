@@ -422,7 +422,9 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 			$deadline = date_create_immutable( $now->format( 'Y-m-d' ) . ' ' . trim( $delivery_deadline ), $timezone );
 		}
 		if ( false === $deadline || $now > $deadline ) {
-			return $now->modify( '+1 day' )->format( 'Y-m-d' );
+			// Midnight, not this time tomorrow: that time may not exist where
+			// daylight saving time starts late in the evening.
+			return $now->modify( 'tomorrow' )->format( 'Y-m-d' );
 		}
 		return $now->format( 'Y-m-d' );
 	}
