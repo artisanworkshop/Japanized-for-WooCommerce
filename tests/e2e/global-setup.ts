@@ -42,6 +42,13 @@ export default async function globalSetup(): Promise<void> {
 		);
 	}
 
+	// WooCommerce's "Coming soon" mode shows guests a placeholder instead of
+	// the store, so the storefront specs could not reach the cart or checkout.
+	execSync(
+		'npx wp-env run tests-cli wp option update woocommerce_coming_soon no',
+		{ cwd: process.cwd(), encoding: 'utf8' }
+	);
+
 	// Persist credentials for test files.
 	fs.writeFileSync(
 		AUTH_FILE,
