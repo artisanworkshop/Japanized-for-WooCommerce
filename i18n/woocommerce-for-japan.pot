@@ -1951,7 +1951,7 @@ msgid "Delivery Term"
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
-msgid "Number of days to accept delivery date"
+msgid "Number of days after the first date that can also be chosen (0 to 365). 0 offers only the first date; an empty field is saved as 7."
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1

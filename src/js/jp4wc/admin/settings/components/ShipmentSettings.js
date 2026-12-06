@@ -141,18 +141,20 @@ const ShipmentSettings = ( {
 				</PanelRow>
 
 				<PanelRow>
+					{ /* The server reports the term in force and keeps it within this range (jp4wc_get_delivery_reception_period(), #372). */ }
 					<NumberControl
 						__next40pxDefaultSize
 						label={ __( 'Delivery Term', 'woocommerce-for-japan' ) }
 						help={ __(
-							'Number of days to accept delivery date',
+							'Number of days after the first date that can also be chosen (0 to 365). 0 offers only the first date; an empty field is saved as 7.',
 							'woocommerce-for-japan'
 						) }
-						value={ settings?.[ 'reception-period' ] || '14' }
+						value={ settings?.[ 'reception-period' ] ?? '' }
 						onChange={ ( value ) =>
 							updateSetting( 'reception-period', value )
 						}
-						min={ 1 }
+						min={ 0 }
+						max={ 365 }
 					/>
 				</PanelRow>
 
