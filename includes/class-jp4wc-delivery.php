@@ -974,12 +974,14 @@ class JP4WC_Delivery {
 	 * Check delivery date data after successful payment and send admin notification if required date is missing.
 	 *
 	 * An order without a shipping line is left alone (since 3.4.1): it came
-	 * from a cart that needed no shipping, where neither checkout shows the
-	 * delivery fields (the classic one when every product is virtual, the
-	 * Checkout block whenever the cart needs no shipping, #370). WooCommerce
-	 * applies this filter in the classic checkout and on the order payment
-	 * page, which would otherwise mark such an order as failed after the
-	 * shopper paid.
+	 * from a cart that needed no shipping (only virtual products, or
+	 * shipping turned off for the store). The Checkout block hides the
+	 * delivery fields for such a cart (#370) and the classic checkout when
+	 * every product is virtual. WooCommerce applies this filter in the
+	 * classic checkout and on the order payment page, which would otherwise
+	 * mark such an order as failed after the shopper paid. A classic order
+	 * of physical products in a store without shipping is still checked
+	 * when it is placed (validate_date_time_checkout_field()).
 	 *
 	 * @param array $result   Payment successful result.
 	 * @param int   $order_id Order ID passed by WooCommerce as the second filter argument.
