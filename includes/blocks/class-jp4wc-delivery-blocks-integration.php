@@ -420,17 +420,16 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 		// so WooCommerce renders it as the pre-selected first option with value ''.
 
 		// Get delivery settings.
-		$delivery_deadline  = get_option( 'wc4jp-delivery-deadline' );
-		$start_date_offset  = get_option( 'wc4jp-start-date' ) ? get_option( 'wc4jp-start-date' ) : 0;
-		$reception_period   = get_option( 'wc4jp-reception-period' ) ? get_option( 'wc4jp-reception-period' ) : 7;
-		$holiday_start_date = get_option( 'wc4jp-holiday-start-date' );
-		$holiday_end_date   = get_option( 'wc4jp-holiday-end-date' );
-		$show_day_of_week   = get_option( 'wc4jp-day-of-week' );
+		$delivery_deadline = get_option( 'wc4jp-delivery-deadline' );
+		$start_date_offset = max( 0, (int) get_option( 'wc4jp-start-date' ) );
+		$reception_period  = get_option( 'wc4jp-reception-period' ) ? get_option( 'wc4jp-reception-period' ) : 7;
+		$holiday           = $this->get_holiday_term( get_option( 'wc4jp-holiday-start-date' ), get_option( 'wc4jp-holiday-end-date' ) );
+		$no_ship_weekdays  = $this->get_no_ship_weekdays();
+		$show_day_of_week  = get_option( 'wc4jp-day-of-week' );
 
 		// Calculate start date.
 		$today     = $this->get_today_by_deadline( $delivery_deadline );
-		$start_day = $this->get_delivery_start_day_by_holiday( $today, $holiday_start_date, $holiday_end_date );
-		$start_day = $this->get_earliest_shipping_date( $start_day );
+		$start_day = $this->get_first_shipping_day( $today, $holiday, $no_ship_weekdays );
 
 		if ( $start_date_offset > 0 ) {
 			$start_day = date_i18n( 'Y-m-d', strtotime( $start_day . ' +' . $start_date_offset . ' days' ) );
@@ -447,22 +446,25 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 			__( 'Sat', 'woocommerce-for-japan' ),
 		);
 
-				// Generate date options.
+		// Generate date options. The list ends where the reception period
+		// ends; the days that would ship in the holiday are left out.
 		for ( $i = 0; $i <= $reception_period; $i++ ) {
-			$timestamp    = strtotime( $start_day );
-			$value_date   = date_i18n( 'Y-m-d', $timestamp );
-			$display_date = date_i18n( __( 'Y/m/d', 'woocommerce-for-japan' ), $timestamp );
+			if ( ! $this->is_shipped_in_holiday( $start_day, $start_date_offset, $holiday, $no_ship_weekdays ) ) {
+				$timestamp    = strtotime( $start_day );
+				$value_date   = date_i18n( 'Y-m-d', $timestamp );
+				$display_date = date_i18n( __( 'Y/m/d', 'woocommerce-for-japan' ), $timestamp );
 
-			if ( $show_day_of_week ) {
-				$week_name = $week[ date_i18n( 'w', $timestamp ) ];
-				// translators: %s: The day of the week (e.g., Mon, Tue, Wed).
-				$display_date = $display_date . sprintf( __( '(%s)', 'woocommerce-for-japan' ), $week_name );
+				if ( $show_day_of_week ) {
+					$week_name = $week[ date_i18n( 'w', $timestamp ) ];
+					// translators: %s: The day of the week (e.g., Mon, Tue, Wed).
+					$display_date = $display_date . sprintf( __( '(%s)', 'woocommerce-for-japan' ), $week_name );
+				}
+
+				$options[] = array(
+					'value' => $value_date,
+					'label' => $display_date,
+				);
 			}
-
-			$options[] = array(
-				'value' => $value_date,
-				'label' => $display_date,
-			);
 
 			$start_day = date_i18n( 'Y-m-d', strtotime( $start_day . ' +1 day' ) );
 		}
@@ -566,65 +568,127 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 	}
 
 	/**
-	 * Calculate delivery start day considering holidays.
+	 * The holiday term (祝日期間) as its first and last day, or null.
 	 *
-	 * @param string $today             Today's date.
-	 * @param string $holiday_start_date Holiday start date.
-	 * @param string $holiday_end_date   Holiday end date.
-	 * @return string Delivery start date in Y-m-d format.
+	 * Both dates have to be readable, and the start date may not be after
+	 * the end date; anything else is no holiday. Until 3.4.1 the Checkout
+	 * block ignored a term with an empty date, while the classic checkout
+	 * read an empty or unreadable start date as a holiday until the end date
+	 * (#381).
+	 *
+	 * This copy and JP4WC_Delivery::get_holiday_term() decide the same way.
+	 *
+	 * @since 3.4.1
+	 *
+	 * @param mixed $start_date The saved holiday start date.
+	 * @param mixed $end_date   The saved holiday end date.
+	 * @return string[]|null The first and the last day of the holiday, Y-m-d.
 	 */
-	private function get_delivery_start_day_by_holiday( $today, $holiday_start_date, $holiday_end_date ) {
-		if (
-			! empty( $holiday_start_date ) &&
-			! empty( $holiday_end_date ) &&
-			strtotime( $today ) >= strtotime( $holiday_start_date ) &&
-			strtotime( $today ) <= strtotime( $holiday_end_date )
-		) {
-			return date_i18n( 'Y-m-d', strtotime( $holiday_end_date . ' +1 day' ) );
+	private function get_holiday_term( $start_date, $end_date ) {
+		$term = array();
+		foreach ( array( $start_date, $end_date ) as $date ) {
+			// date_create_immutable( '' ) would be the current time.
+			if ( ! is_string( $date ) || '' === trim( $date ) ) {
+				return null;
+			}
+			$day = date_create_immutable( trim( $date ), new DateTimeZone( 'UTC' ) );
+			if ( false === $day ) {
+				return null;
+			}
+			$term[] = $day->format( 'Y-m-d' );
 		}
-		return $today;
+		return $term[0] <= $term[1] ? $term : null;
 	}
 
 	/**
-	 * Get earliest shipping date considering prohibited shipping days.
+	 * The no-ship weekdays (未出荷曜日), 0 for Sunday to 6 for Saturday.
 	 *
-	 * @param string $start_date Starting date.
-	 * @return string Earliest shipping date in Y-m-d format.
+	 * All seven cannot be followed and count as none: until 3.4.1 the loop
+	 * that skipped them never ended.
+	 *
+	 * This copy and JP4WC_Delivery::get_no_ship_weekdays() decide the same way.
+	 *
+	 * @since 3.4.1
+	 *
+	 * @return int[]
 	 */
-	private function get_earliest_shipping_date( $start_date ) {
-		$weekday_options = array(
-			'0' => 'no-sun',
-			'1' => 'no-mon',
-			'2' => 'no-tue',
-			'3' => 'no-wed',
-			'4' => 'no-thu',
-			'5' => 'no-fri',
-			'6' => 'no-sat',
-		);
-
-		$no_ship_weekdays = array();
-		foreach ( $weekday_options as $key => $value ) {
-			if ( get_option( 'wc4jp-' . $value ) ) {
-				$no_ship_weekdays[] = intval( $key );
+	private function get_no_ship_weekdays() {
+		$weekdays = array();
+		foreach ( array( 'sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat' ) as $weekday => $name ) {
+			if ( get_option( 'wc4jp-no-' . $name ) ) {
+				$weekdays[] = $weekday;
 			}
 		}
+		return 7 === count( $weekdays ) ? array() : $weekdays;
+	}
 
-		if ( empty( $no_ship_weekdays ) ) {
-			return $start_date;
-		}
-
-		$start_timestamp = strtotime( $start_date );
-		$days_to_add     = 0;
-
-		while ( true ) {
-			$current_day = date_i18n( 'w', strtotime( "+$days_to_add days", $start_timestamp ) );
-			if ( ! in_array( intval( $current_day ), $no_ship_weekdays, true ) ) {
+	/**
+	 * The first day the store ships on: the first day from today that is
+	 * neither in the holiday nor a no-ship weekday.
+	 *
+	 * Until 3.4.1 only today was checked against the holiday, before the
+	 * no-ship weekdays were skipped, so skipping them could land in a
+	 * holiday that started later (#381).
+	 *
+	 * This copy and JP4WC_Delivery::get_first_shipping_day() decide the same way.
+	 *
+	 * @since 3.4.1
+	 *
+	 * @param string        $today            Today by the deadline, Y-m-d.
+	 * @param string[]|null $holiday          The holiday from get_holiday_term().
+	 * @param int[]         $no_ship_weekdays The weekdays from get_no_ship_weekdays().
+	 * @return string The first shipping day, Y-m-d.
+	 */
+	private function get_first_shipping_day( $today, $holiday, $no_ship_weekdays ) {
+		$utc = new DateTimeZone( 'UTC' );
+		$day = new DateTimeImmutable( $today, $utc );
+		// At most six no-ship weekdays in a row before the holiday, the jump
+		// over it, and six more after it, then the day that ends the loop.
+		for ( $i = 0; $i < 14; $i++ ) {
+			$date = $day->format( 'Y-m-d' );
+			if ( null !== $holiday && $date >= $holiday[0] && $date <= $holiday[1] ) {
+				$day = ( new DateTimeImmutable( $holiday[1], $utc ) )->modify( '+1 day' );
+			} elseif ( in_array( (int) $day->format( 'w' ), $no_ship_weekdays, true ) ) {
+				$day = $day->modify( '+1 day' );
+			} else {
 				break;
 			}
-			++$days_to_add;
 		}
+		return $day->format( 'Y-m-d' );
+	}
 
-		return date_i18n( 'Y-m-d', strtotime( "+$days_to_add days", $start_timestamp ) );
+	/**
+	 * Whether a delivery date would have to ship in the holiday.
+	 *
+	 * A parcel ships the start date's days (配達予約可能開始日) before its
+	 * delivery date or, when that day is a no-ship weekday, on the last day
+	 * the store ships before it. The days before the holiday stay: a parcel
+	 * shipped then can arrive in the holiday (#381).
+	 *
+	 * This copy and JP4WC_Delivery::is_shipped_in_holiday() decide the same way.
+	 *
+	 * @since 3.4.1
+	 *
+	 * @param string        $delivery_date    The delivery date, Y-m-d.
+	 * @param int           $offset           The start date, in days.
+	 * @param string[]|null $holiday          The holiday from get_holiday_term().
+	 * @param int[]         $no_ship_weekdays The weekdays from get_no_ship_weekdays().
+	 * @return bool
+	 */
+	private function is_shipped_in_holiday( $delivery_date, $offset, $holiday, $no_ship_weekdays ) {
+		if ( null === $holiday ) {
+			return false;
+		}
+		$day = ( new DateTimeImmutable( $delivery_date, new DateTimeZone( 'UTC' ) ) )->modify( '-' . $offset . ' days' );
+		// At most six weekdays are no-ship weekdays.
+		for ( $i = 0; $i < 6; $i++ ) {
+			if ( ! in_array( (int) $day->format( 'w' ), $no_ship_weekdays, true ) ) {
+				break;
+			}
+			$day = $day->modify( '-1 day' );
+		}
+		$date = $day->format( 'Y-m-d' );
+		return $date >= $holiday[0] && $date <= $holiday[1];
 	}
 
 	/**
