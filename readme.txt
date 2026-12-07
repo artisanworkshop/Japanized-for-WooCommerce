@@ -200,7 +200,7 @@ Yes, Japanized for WooCommerce is completely free and open source under the GPLv
 
 == Changelog ==
 
-= 3.4.1 - 2026-12-11 =
+= 3.4.1 - 2026-12-07 =
 * **Fixed** - The first delivery date offered at checkout is now decided in the site's time zone. Between midnight and 9:00 in Japan, a time past the "Delivery deadline" was compared with the previous day in UTC, so the list started from today instead of the next day. This applies to both the Checkout block and the classic checkout; an empty "Delivery deadline" now counts from the next day at any hour, as it already did during the day (#371)
 * **Fixed** - On the classic checkout, a store that had never changed "Start Date" got today as the first delivery date all day, whatever the "Delivery deadline", the holiday term and the no-delivery weekdays. An empty "Start Date" now counts as 0, as in the Checkout block, so those settings apply (#371)
 * **Fixed** - The Checkout block no longer shows the delivery date and time to a cart that needs no shipping, such as one of downloads only (with WooCommerce 9.9 or later), so the order goes through while "Preferred delivery date required" or "Delivery time zone required" is on. WooCommerce also treats every cart as needing no shipping when shipping is turned off for the store or no shipping method is set up, so the fields do not show there either. A date or time chosen while the cart still needed shipping is not saved with the order (#370)
