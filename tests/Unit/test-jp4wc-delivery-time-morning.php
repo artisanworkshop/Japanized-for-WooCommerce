@@ -359,7 +359,7 @@ class JP4WC_Delivery_Time_Morning_Test extends WP_UnitTestCase {
 		add_filter( 'woocommerce_store_api_disable_nonce_check', '__return_true' );
 		add_filter( 'woocommerce_is_checkout', '__return_true' );
 
-		( new JP4WC_Delivery_Blocks_Integration() )->register_checkout_fields();
+		jp4wc_tests_without_known_php85_notices( array( new JP4WC_Delivery_Blocks_Integration(), 'register_checkout_fields' ) );
 		$this->registered_fields[] = 'jp4wc/delivery-time';
 
 		$this->add_shipping_zone();

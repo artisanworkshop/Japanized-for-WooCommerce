@@ -177,7 +177,7 @@ class JP4WC_Delivery_Blocks_Shipping_Test extends WP_UnitTestCase {
 		add_filter( 'woocommerce_store_api_disable_nonce_check', '__return_true' );
 		add_filter( 'woocommerce_is_checkout', '__return_true' );
 
-		( new JP4WC_Delivery_Blocks_Integration() )->register_checkout_fields();
+		jp4wc_tests_without_known_php85_notices( array( new JP4WC_Delivery_Blocks_Integration(), 'register_checkout_fields' ) );
 
 		if ( $needs_shipping ) {
 			$this->add_shipping_zone();
@@ -256,7 +256,7 @@ class JP4WC_Delivery_Blocks_Shipping_Test extends WP_UnitTestCase {
 	public function test_both_fields_are_hidden_when_the_cart_needs_no_shipping() {
 		$this->enable_required_fields();
 
-		( new JP4WC_Delivery_Blocks_Integration() )->register_checkout_fields();
+		jp4wc_tests_without_known_php85_notices( array( new JP4WC_Delivery_Blocks_Integration(), 'register_checkout_fields' ) );
 
 		$fields   = $this->registered_fields();
 		$expected = array(
@@ -328,7 +328,7 @@ class JP4WC_Delivery_Blocks_Shipping_Test extends WP_UnitTestCase {
 		$this->enable_required_fields();
 		$this->set_wc_version( '9.9.0' );
 
-		( new JP4WC_Delivery_Blocks_Integration() )->register_checkout_fields();
+		jp4wc_tests_without_known_php85_notices( array( new JP4WC_Delivery_Blocks_Integration(), 'register_checkout_fields' ) );
 
 		$fields = $this->registered_fields();
 		foreach ( array( 'jp4wc/delivery-date', 'jp4wc/delivery-time' ) as $field_id ) {
@@ -361,15 +361,19 @@ class JP4WC_Delivery_Blocks_Shipping_Test extends WP_UnitTestCase {
 			'checkout' => (object) array(),
 		);
 		try {
-			$result = ( new \Opis\JsonSchema\Validator() )->validate(
-				\Opis\JsonSchema\Helper::toJSON( $document ),
-				\Opis\JsonSchema\Helper::toJSON(
-					array(
-						'$schema'    => 'http://json-schema.org/draft-07/schema#',
-						'type'       => 'object',
-						'properties' => $rule,
-					)
-				)
+			$result = jp4wc_tests_without_known_php85_notices(
+				static function () use ( $document, $rule ) {
+					return ( new \Opis\JsonSchema\Validator() )->validate(
+						\Opis\JsonSchema\Helper::toJSON( $document ),
+						\Opis\JsonSchema\Helper::toJSON(
+							array(
+								'$schema'    => 'http://json-schema.org/draft-07/schema#',
+								'type'       => 'object',
+								'properties' => $rule,
+							)
+						)
+					);
+				}
 			);
 		} catch ( \Exception $e ) {
 			return false;

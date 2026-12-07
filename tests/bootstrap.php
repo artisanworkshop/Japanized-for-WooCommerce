@@ -137,36 +137,50 @@ tests_add_filter( 'plugins_loaded', '_record_jp4wc_plugins_loaded_state', PHP_IN
 require "{$_tests_dir}/includes/bootstrap.php";
 
 /**
- * Dispatch a REST request, dropping one known PHP 8.5 deprecation notice
- * raised inside WooCommerce 11.3.1.
+ * Run a callback, dropping one known PHP 8.5 deprecation notice raised
+ * inside WooCommerce.
  *
- * WooCommerce 11.3.1 checks the session in every Store API checkout with
- * SessionConcurrencyGuard::has_changed(), which calls
- * SplObjectStorage::contains(), deprecated in PHP 8.5. phpunit.xml turns
- * deprecations into exceptions, so the checkout answered 500 in the tests,
- * while a store only gets the notice (#342). Only that notice is dropped (not
- * passed to PHPUnit), and only while the request runs: E_DEPRECATED about
- * SplObjectStorage::contains() raised in SessionConcurrencyGuard.php. Every
- * other error goes to PHPUnit's handler as before, so a deprecation that this
+ * SplObjectStorage::contains() is deprecated in PHP 8.5, and phpunit.xml
+ * turns deprecations into exceptions, while a store only gets the notice.
+ * WooCommerce calls it in two places:
+ *
+ * - WooCommerce 11.3.1 checks the session in every Store API checkout with
+ *   SessionConcurrencyGuard::has_changed(), so the checkout answered 500 in
+ *   the tests (#342).
+ * - WooCommerce 10.2.2 bundles opis/json-schema 2.4.1, which calls it
+ *   whenever it validates a schema, as WooCommerce does for the delivery
+ *   fields' `hidden` condition (#370): when the field is registered and when
+ *   the Store API evaluates it. The exception stopped the registration, so
+ *   the fields were missing in the PHP 8.5 jobs. WooCommerce 11.2.1 and
+ *   11.3.1 bundle 2.6.0, which does not call it, and the 10.6.2 jobs pass.
+ *
+ * Only that notice is dropped (not passed to PHPUnit), and only while the
+ * callback runs: E_DEPRECATED about SplObjectStorage::contains() raised in
+ * SessionConcurrencyGuard.php or in opis/json-schema's sources. Every other
+ * error goes to PHPUnit's handler as before, so a deprecation that this
  * plugin causes, in its own code or inside WooCommerce, still fails the test.
- * WooCommerce's trunk already calls offsetExists() there; drop this helper
- * once the latest WooCommerce no longer calls contains().
+ * Drop a case once the WooCommerce versions CI runs no longer call
+ * contains() there.
  *
  * PHPUnit registers its handler before each test, so this one has to be set
  * inside the test, on top of it.
  *
- * @param WP_REST_Request $request Request.
- * @return WP_REST_Response
+ * @param callable $callback What to run.
+ * @return mixed What the callback returns.
  */
-function jp4wc_tests_dispatch_rest_request( WP_REST_Request $request ) {
+function jp4wc_tests_without_known_php85_notices( callable $callback ) {
 	$previous = null;
 	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Test code: filters what PHPUnit's handler receives.
 	$previous = set_error_handler(
 		static function ( $errno, $errstr, $errfile = '', $errline = 0 ) use ( &$previous ) {
+			$file = wp_normalize_path( $errfile );
 			if (
 				E_DEPRECATED === $errno
 				&& false !== strpos( $errstr, 'SplObjectStorage::contains()' )
-				&& '/src/StoreApi/Utilities/SessionConcurrencyGuard.php' === substr( wp_normalize_path( $errfile ), -strlen( '/src/StoreApi/Utilities/SessionConcurrencyGuard.php' ) )
+				&& (
+					'/src/StoreApi/Utilities/SessionConcurrencyGuard.php' === substr( $file, -strlen( '/src/StoreApi/Utilities/SessionConcurrencyGuard.php' ) )
+					|| false !== strpos( $file, '/vendor/opis/json-schema/src/' )
+				)
 			) {
 				return true;
 			}
@@ -174,8 +188,23 @@ function jp4wc_tests_dispatch_rest_request( WP_REST_Request $request ) {
 		}
 	);
 	try {
-		return rest_get_server()->dispatch( $request );
+		return call_user_func( $callback );
 	} finally {
 		restore_error_handler();
 	}
+}
+
+/**
+ * Dispatch a REST request, dropping the known PHP 8.5 deprecation notices
+ * of jp4wc_tests_without_known_php85_notices().
+ *
+ * @param WP_REST_Request $request Request.
+ * @return WP_REST_Response
+ */
+function jp4wc_tests_dispatch_rest_request( WP_REST_Request $request ) {
+	return jp4wc_tests_without_known_php85_notices(
+		static function () use ( $request ) {
+			return rest_get_server()->dispatch( $request );
+		}
+	);
 }
