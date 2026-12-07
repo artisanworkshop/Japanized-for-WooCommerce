@@ -106,17 +106,17 @@
       "post_type": "saai_kb",
       "id": 10949,
       "status": "publish",
-      "synced": "2026-12-06",
+      "synced": "2026-12-07",
       "slug": "jp4wc-delivery-date",
-      "sha256": "6c4ef904103a1ca3713319421d3f84584437d4c11cf7be2b0d7549a13c5d319d"
+      "sha256": "0a83219ec40d1b7203ae11058ce4d80eae3f122032abd0d7620eab936582f48f"
     },
     "kb/06-delivery-time.md": {
       "post_type": "saai_kb",
       "id": 10950,
       "status": "publish",
-      "synced": "2026-12-06",
+      "synced": "2026-12-07",
       "slug": "jp4wc-delivery-time",
-      "sha256": "4c50b69bad911525a435d684dc762d045b4d285621204792e1a5175a989513a6"
+      "sha256": "3011f597f2401d31a92bf8b16a6d6ec8f3cf30982369dda27e76a754aa872b4d"
     },
     "kb/07-bank-transfer.md": {
       "post_type": "saai_kb",
