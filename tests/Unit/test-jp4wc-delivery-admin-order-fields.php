@@ -372,6 +372,62 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Fields are found by their id, whatever their key: WooCommerce may
+	 * renumber the keys (array_splice() in admin_address_fields()).
+	 */
+	public function test_fields_are_found_by_id_whatever_their_key() {
+		$fields = array(
+			'first_name'          => array( 'label' => 'First name' ),
+			5                     => array(
+				'id'      => '_wc_other/jp4wc/delivery-time',
+				'type'    => 'select',
+				'value'   => self::REMOVED_TIME,
+				'options' => array( '14:00-16:00' => '14:00-16:00' ),
+			),
+			'jp4wc/delivery-date' => array(
+				'id'      => '_wc_other/other-plugin/date',
+				'type'    => 'select',
+				'value'   => self::PAST_DATE,
+				'options' => array( '2026-12-17' => '2026/12/17' ),
+			),
+		);
+
+		$filtered = JP4WC_Delivery_Blocks_Integration::keep_saved_value_in_admin_options( $fields, false, 'edit' );
+
+		$this->assertSame(
+			array(
+				self::REMOVED_TIME => self::REMOVED_TIME,
+				'14:00-16:00'      => '14:00-16:00',
+			),
+			$filtered[5]['options']
+		);
+		$this->assertSame( $fields['jp4wc/delivery-date'], $filtered['jp4wc/delivery-date'] );
+	}
+
+	/**
+	 * A value that is not a string, or options that are not an array, are
+	 * left alone.
+	 */
+	public function test_values_and_options_of_other_types_are_left_alone() {
+		$fields = array(
+			array(
+				'id'      => '_wc_other/jp4wc/delivery-date',
+				'type'    => 'select',
+				'value'   => array( self::PAST_DATE ),
+				'options' => array( '2026-12-17' => '2026/12/17' ),
+			),
+			array(
+				'id'      => '_wc_other/jp4wc/delivery-time',
+				'type'    => 'select',
+				'value'   => self::REMOVED_TIME,
+				'options' => '14:00-16:00',
+			),
+		);
+
+		$this->assertSame( $fields, JP4WC_Delivery_Blocks_Integration::keep_saved_value_in_admin_options( $fields, false, 'edit' ) );
+	}
+
+	/**
 	 * An empty value adds no option.
 	 */
 	public function test_an_empty_value_adds_no_option() {
