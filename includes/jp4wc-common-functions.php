@@ -159,3 +159,49 @@ if ( ! function_exists( 'jp4wc_get_delivery_time_morning_label' ) ) {
 		return $label;
 	}
 }
+
+if ( ! function_exists( 'jp4wc_get_delivery_reception_period' ) ) {
+	/**
+	 * Get the delivery term (配達予約可能期間) in force.
+	 *
+	 * The term is the number of days after the first date that can be chosen,
+	 * so both checkouts list term + 1 dates, and 0 lists the first date only.
+	 * A value that is not a number (an empty field, which the settings screen
+	 * saved until it was changed) is the default of 7, and a number is kept
+	 * within 0 to 365.
+	 *
+	 * Until 3.4.1 each place read the option its own way: the settings screen
+	 * showed 14 for an empty value without saving it, the Checkout block used
+	 * 7 for an empty value and for 0, and the classic checkout compared its
+	 * loop counter with the raw value, which lists no dates for '' in PHP 8.
+	 * A value that is not a number, or a very large one, ran the loops of
+	 * both checkouts until PHP ran out of memory (#372).
+	 *
+	 * @since 3.4.1
+	 *
+	 * @param mixed $value The saved or posted value; null reads the option.
+	 * @return int The term in days, from 0 to 365.
+	 */
+	function jp4wc_get_delivery_reception_period( $value = null ) {
+		$default = 7;
+		$min     = 0;
+		$max     = 365;
+
+		if ( null === $value ) {
+			$value = get_option( 'wc4jp-reception-period', '' );
+		}
+		if ( is_bool( $value ) || ! is_numeric( $value ) ) {
+			return $default;
+		}
+
+		// Compared as a float: (int) turns '1e400' (INF) into 0.
+		$days = (float) $value;
+		if ( $days <= $min ) {
+			return $min;
+		}
+		if ( $days >= $max ) {
+			return $max;
+		}
+		return (int) $days;
+	}
+}
