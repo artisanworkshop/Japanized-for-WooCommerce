@@ -78,7 +78,7 @@ Report defects that change behaviour: security holes, data loss, wrong results, 
 
 ### Tests
 
-- A fix comes with a test that fails without it. Calling a hook callback directly does not prove the hook is registered; Store API behaviour is tested with `jp4wc_tests_dispatch_rest_request()` (`tests/bootstrap.php`), which wraps `rest_get_server()->dispatch()` and drops only WooCommerce 11.3.1's PHP 8.5 deprecation notice.
+- A fix comes with a test that fails without it. Calling a hook callback directly does not prove the hook is registered; Store API behaviour is tested with `jp4wc_tests_dispatch_rest_request()` (`tests/bootstrap.php`), which wraps `rest_get_server()->dispatch()` in `jp4wc_tests_without_known_php85_notices()`, which drops only the PHP 8.5 `SplObjectStorage::contains()` deprecation raised by WooCommerce 11.3.1's `SessionConcurrencyGuard` or by the opis/json-schema bundled with WooCommerce 10.2.2; a test that registers the delivery fields or calls Opis runs them through that function.
 - Never `markTestSkipped()` because a plugin class is missing: `require_once` it and assert `class_exists()`.
 - A test passes for the wrong reason when WooCommerce catches the warning-turned-exception it expects, or when it sets up state the code no longer reads.
 - In `tests/e2e/`, a POST or DELETE of `/jp4wc/v1/security/scan` is answered by the test; `route.fetch()` / `route.continue()` on it sends real data to wc.artws.info.
