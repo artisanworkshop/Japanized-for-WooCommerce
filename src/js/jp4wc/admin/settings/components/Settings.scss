@@ -67,14 +67,12 @@
 	}
 
 	.jp4wc-settings-tab-content {
-		// The tabs put their <PanelBody> elements straight in the tab, with no
-		// <Panel> (.components-panel) around them, so rules nested under
-		// .components-panel never apply (#392). Field widths by kind: the
-		// control of a row takes the row, so its label and help text use the
-		// width of the row, and the field itself is capped by its kind. Groups
-		// wrapped in a <div> (weekdays, holiday term, time zones) keep their own
-		// layout.
-		.components-panel__row > .components-base-control {
+		// Field widths by kind on this plugin's own tabs (#392): the control of a
+		// row takes the row, so its label and help text use the width of the
+		// row, and the field itself is capped by its kind. Rows inside a <Panel>
+		// (JP4WC PRO's tabs) keep their own widths, and groups wrapped in a
+		// <div> (weekdays, holiday term, time zones) keep their own layout.
+		.components-panel__row:not(.components-panel *) > .components-base-control {
 			width: 100%;
 
 			// Numbers.
@@ -83,10 +81,67 @@
 				max-width: 160px;
 			}
 
-			// Short texts and selects. A textarea takes the whole row.
+			// Short texts and selects. SelectControl puts its class on the
+			// control from WordPress 6.9 and on the field inside it before. A
+			// textarea takes the whole row.
 			input.components-text-control__input:not([type="number"]),
-			&.components-select-control .components-input-control__container {
+			&.components-select-control .components-input-control__container,
+			.components-select-control .components-input-control__container {
 				max-width: 400px;
+			}
+		}
+
+		// JP4WC PRO's tabs (the jp4wc.settings.tabContent filter) wrap their
+		// <PanelBody> elements in a <Panel>, and these rules style them. This
+		// plugin's own tabs put <PanelBody> straight in the tab, so they do not
+		// apply there (#392).
+		.components-panel {
+			border: none;
+
+			.components-panel__body {
+				border: 1px solid #ddd;
+				margin-bottom: 20px;
+
+				&.is-opened {
+					.components-panel__body-title {
+						border-bottom: 1px solid #ddd;
+					}
+				}
+
+				.components-panel__body-title {
+					button {
+						padding: 16px;
+						font-size: 16px;
+						font-weight: 600;
+
+						&:hover {
+							background: #f0f0f0;
+						}
+					}
+				}
+
+				.components-panel__row {
+					padding: 16px;
+					border-bottom: 1px solid #f0f0f0;
+
+					&:last-child {
+						border-bottom: none;
+					}
+
+					.components-base-control {
+						width: 100%;
+					}
+
+					.components-toggle-control {
+						.components-base-control__field {
+							margin-bottom: 0;
+						}
+
+						.components-toggle-control__label {
+							font-weight: 500;
+						}
+					}
+				}
 			}
 		}
 
