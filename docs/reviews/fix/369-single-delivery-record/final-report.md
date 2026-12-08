@@ -15,7 +15,8 @@
   - 00f77c8c docs: record review-loop round 1 for #369
   - 31199929 test: check a field that is not registered through the mail
   - 2e645c8a docs: record review-loop round 2 for #369
-  - (この記録のコミット)
+  - c33c53c2 docs: record dev-cycle gate round 1 and the final report for #369
+  - (wp-env の確認のやり直しを記録したコミット)
 - 要判断として残したもの:
   - 食い違ったまま一度も『更新』されない注文は、管理画面を経ないメールに WooCommerce の「追加情報」(`_wc_other`)と JP4WC の枠(`wc4jp-*`)の両方の値が出る(3.4.1 と同じ)。一括の移行はしない
   - bump PR #396 の changelog にある #368 の行は、#369 と合わせて `release-bump add` で書き直す必要がある
@@ -41,6 +42,13 @@
 
 ## 品質ゲート
 - CI: Testing run 48014601651 green(PHPCS、WC 10.2.2 / 10.6.2 / latest)/ 品質チェック: `composer lint` green、`composer test-local` 1451 件 green
+- 修正(ソース2ファイル)を外すと、2つのテストファイルの 35 件中 24 件が落ちる(c33c53c2 で測定)
+- wp-env(WC 11.3.1、HPOS)、c33c53c2 で確認した
+  - 対象: `_wc_other` と `wc4jp-*` が同じ注文と、食い違う注文
+  - 手順: ステータスだけ処理中にして『更新』し、HPOS のカスタムフィールドの保存(`CustomMetaBox::handle_metadata_changes()`)まで再現した
+  - 結果: どちらも `_wc_other` だけが残り、正の値になった。メールに日付・時間帯が1回ずつ出て、一覧の列も正の値を出した
+  - 食い違う注文は `wc4jp-*` の値になった
+  - 最初の最終報告では、この確認を R1 の修正の前の dfd75d1c でしかしていなかった
 - 見た目: 対象外(管理画面の select を外す変更。wp-env の tests サイトで、鉛筆フォームに select が無く『配送』欄の表示が残ることを確認)
 
 ## 次にできること(人間の判断)
