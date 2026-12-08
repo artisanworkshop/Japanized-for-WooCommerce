@@ -4,10 +4,10 @@
 - タスク: issue #369 ブロックの注文を編集画面で『更新』すると、配達日時の記録が2つになり、メールに2回出る・食い違う（一覧の『配達』列も空）
 - 開始: 2026-12-08
 - 引数: auto-commit
-- PR: 未作成
-- 現在のステップ: 4(push・PR 作成)
-- Copilot: 依頼 0 回
-- Codex: 依頼 0 回
+- PR: #397 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/397
+- 現在のステップ: 完了(最終報告済み)
+- Copilot: 依頼 1 回 / 収束(G1 で新規指摘なし)
+- Codex: 依頼 1 回 / 収束(G1 で新規指摘なし)
 
 ## 決定事項(2026-12-08、ユーザー)
 - 編集場所は『配達詳細』の箱だけ。『配送』の鉛筆フォームから配達の select 2つを外す(WooCommerce は値が空のフィールドを鉛筆フォームに出さないため、鉛筆フォームだけにはできない)。#368 の `keep_saved_value_in_admin_options()` は削除し、#396 の changelog の #368 行は #369 と合わせて書き直す
@@ -21,3 +21,7 @@
 | 2026-12-08 | 2 | wp-env tests(WC 11.3.1、HPOS、WP_ADMIN の WP-CLI で WooCommerce 本体の保存が優先度 40 に付いた状態): 鉛筆フォームに配達の select 無し・『配送』欄の表示は残る、箱は `_wc_other` の値、箱で日付を変えて処理中にすると `_wc_other` だけ新しい値・`wc4jp-*` 無し、一覧の列は更新前後とも値を表示、処理中メールは「Additional information」に日付・時間帯が1回ずつ。設定は元に戻し、確認用の注文は削除 |
 | 2026-12-08 | 3 | review-loop R1: CHANGES REQUESTED(High 1・Medium 3・Low 6・対象外 1)。R1-1 は決定事項(2)の再確認でユーザーが「`wc4jp-*` を正」に変更。修正 7fa4ed9f、lint green、PHPUnit 1450 件 green。backlog へ R1-X1・R1-L2・R1-L4 |
 | 2026-12-08 | 3 | review-loop R2: APPROVE(R1 の4件すべて解消、新規 Critical/High なし)。Low の R2-1・R2-2・R2-L1 は修正(31199929)、R2-X1 は backlog。lint green、PHPUnit 1451 件 green。ループ終了 |
+| 2026-12-08 | 4 | upstream へ初回 push(HEAD 2e645c8a、T=2026-12-08T07:53:34Z)、PR #397 作成(マイルストーン Version 3.4.2) |
+| 2026-12-08 | 5-6 | CI green(run 48014601651、WC 10.2.2 / 10.6.2 / latest)の後、Codex(@codex review)と Copilot に同時に依頼 |
+| 2026-12-08 | 7 | G1: Codex 0 件、Copilot 0 件(「Needs a closer look」と「No open issues」)。両 bot が収束 |
+| 2026-12-08 | 8 | 最終報告 |
