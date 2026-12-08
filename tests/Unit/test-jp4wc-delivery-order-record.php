@@ -14,9 +14,10 @@
  * only made the two differ. The order list printed nothing for an order that
  * was never updated (#369).
  *
- * The Checkout block's value now comes first, JP4WC prints on the order
- * details page and in the emails only what WooCommerce does not, and the
- * order list prints every value.
+ * A value is read as before (the classic key first, which holds the value
+ * the store set where the two differ). JP4WC prints on the order details
+ * page and in the emails only what WooCommerce does not (a value kept in a
+ * registered Checkout block field), and the order list prints every value.
  */
 class JP4WC_Delivery_Order_Record_Test extends WP_UnitTestCase {
 
@@ -28,11 +29,70 @@ class JP4WC_Delivery_Order_Record_Test extends WP_UnitTestCase {
 	private $delivery;
 
 	/**
-	 * Create the delivery class.
+	 * Options the tests change.
+	 *
+	 * @var string[]
+	 */
+	private $options = array(
+		'wc4jp-delivery-date',
+		'wc4jp-delivery-time-zone',
+		'wc4jp_time_zone_details',
+	);
+
+	/**
+	 * Create the delivery class, which prints nothing by itself here (the
+	 * tests send no mail).
 	 */
 	public function setUp(): void {
 		parent::setUp();
+
+		if ( ! class_exists( 'JP4WC_Delivery_Blocks_Integration' ) ) {
+			require_once dirname( __DIR__, 2 ) . '/includes/blocks/class-jp4wc-delivery-blocks-integration.php';
+		}
+		$this->assertTrue( class_exists( 'JP4WC_Delivery_Blocks_Integration' ) );
+
+		foreach ( $this->options as $option ) {
+			delete_option( $option );
+		}
 		$this->delivery = new JP4WC_Delivery();
+	}
+
+	/**
+	 * Undo what the tests registered and changed.
+	 */
+	public function tearDown(): void {
+		foreach ( array( 'jp4wc/delivery-date', 'jp4wc/delivery-time' ) as $field_id ) {
+			__internal_woocommerce_blocks_deregister_checkout_field( $field_id );
+		}
+		foreach ( $this->options as $option ) {
+			delete_option( $option );
+		}
+
+		parent::tearDown();
+	}
+
+	/**
+	 * Register the Checkout block's delivery fields, which WooCommerce then
+	 * prints.
+	 *
+	 * @param bool $time Whether to register the time field too.
+	 */
+	private function register_fields( $time = true ) {
+		update_option( 'wc4jp-delivery-date', '1' );
+		if ( $time ) {
+			update_option( 'wc4jp-delivery-time-zone', '1' );
+			update_option(
+				'wc4jp_time_zone_details',
+				array(
+					array(
+						'start_time' => '14:00',
+						'end_time'   => '16:00',
+					),
+				)
+			);
+		}
+
+		jp4wc_tests_without_known_php85_notices( array( new JP4WC_Delivery_Blocks_Integration(), 'register_checkout_fields' ) );
 	}
 
 	/**
@@ -101,6 +161,7 @@ class JP4WC_Delivery_Order_Record_Test extends WP_UnitTestCase {
 	 * WooCommerce prints.
 	 */
 	public function test_a_block_order_reads_its_fields() {
+		$this->register_fields();
 		$order = $this->create_order(
 			array(
 				'_wc_other/jp4wc/delivery-date' => '2027-03-31',
@@ -120,24 +181,46 @@ class JP4WC_Delivery_Order_Record_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * When an earlier version left two different records, the Checkout
-	 * block's value is the one in force.
+	 * When an earlier version left two different records, the value under
+	 * the classic key is the one in force, and WooCommerce prints the other.
 	 */
-	public function test_the_block_field_comes_before_a_different_copy() {
+	public function test_the_classic_key_comes_before_a_different_value() {
+		$this->register_fields();
 		$order = $this->create_order(
 			array(
 				'_wc_other/jp4wc/delivery-date' => '2027-03-31',
 				'_wc_other/jp4wc/delivery-time' => '19:00-21:00',
 				'wc4jp-delivery-date'           => '2027-01-15',
-				'wc4jp-delivery-time-zone'      => '20:00-21:00',
+				'wc4jp-delivery-time-zone'      => '19:00-21:00',
 			)
 		);
 
-		$date_time = $this->delivery->has_date_or_time( $order );
+		$this->assertSame(
+			array(
+				'date'         => '2027-01-15',
+				'time'         => '19:00-21:00',
+				'is_block'     => true,
+				'block_fields' => array( 'time' ),
+			),
+			$this->delivery->has_date_or_time( $order )
+		);
+	}
 
-		$this->assertSame( '2027-03-31', $date_time['date'] );
-		$this->assertSame( '19:00-21:00', $date_time['time'] );
-		$this->assertSame( array( 'date', 'time' ), $date_time['block_fields'] );
+	/**
+	 * The values WooCommerce prints are those of registered fields only.
+	 */
+	public function test_woocommerce_prints_only_registered_fields() {
+		$order = $this->create_order(
+			array(
+				'_wc_other/jp4wc/delivery-date' => '2027-03-31',
+				'_wc_other/jp4wc/delivery-time' => '19:00-21:00',
+			)
+		);
+
+		$this->assertSame( array(), $this->delivery->has_date_or_time( $order )['block_fields'] );
+
+		$this->register_fields( false );
+		$this->assertSame( array( 'date' ), $this->delivery->has_date_or_time( $order )['block_fields'] );
 	}
 
 	/**
@@ -145,6 +228,7 @@ class JP4WC_Delivery_Order_Record_Test extends WP_UnitTestCase {
 	 * used, and is not one WooCommerce prints.
 	 */
 	public function test_a_value_only_under_the_classic_key_is_used() {
+		$this->register_fields();
 		$order = $this->create_order(
 			array(
 				'_wc_other/jp4wc/delivery-date' => '2027-03-31',
@@ -186,6 +270,32 @@ class JP4WC_Delivery_Order_Record_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An order placed with the Checkout block's fields left empty, whose
+	 * values an earlier version's box kept under the classic keys, keeps
+	 * them there and is not a block order.
+	 */
+	public function test_values_only_under_the_classic_keys_of_an_order_without_block_values() {
+		$this->register_fields();
+		$order = $this->create_order(
+			array(
+				'_wc_other/jp4wc/delivery-date' => '',
+				'_wc_other/jp4wc/delivery-time' => '',
+				'wc4jp-delivery-date'           => '2027-03-31',
+				'wc4jp-delivery-time-zone'      => '19:00-21:00',
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'date' => '2027-03-31',
+				'time' => '19:00-21:00',
+			),
+			$this->delivery->has_date_or_time( $order )
+		);
+		$this->assertStringContainsString( '2027-03-31', $this->order_details( $order ) );
+	}
+
+	/**
 	 * An order without a value has none, whichever keys it has.
 	 */
 	public function test_an_order_without_values_has_none() {
@@ -211,6 +321,7 @@ class JP4WC_Delivery_Order_Record_Test extends WP_UnitTestCase {
 	 * copy left by an earlier version: WooCommerce prints its fields.
 	 */
 	public function test_order_details_leave_a_block_order_to_woocommerce() {
+		$this->register_fields();
 		$order = $this->create_order(
 			array(
 				'_wc_other/jp4wc/delivery-date' => '2027-03-31',
@@ -237,6 +348,7 @@ class JP4WC_Delivery_Order_Record_Test extends WP_UnitTestCase {
 	 * JP4WC prints the value WooCommerce does not.
 	 */
 	public function test_order_details_print_a_value_woocommerce_does_not() {
+		$this->register_fields();
 		$order = $this->create_order(
 			array(
 				'_wc_other/jp4wc/delivery-date' => '2027-03-31',
@@ -249,6 +361,48 @@ class JP4WC_Delivery_Order_Record_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( '19:00-21:00', $html );
 		$this->assertStringNotContainsString( '2027-03-31', $html );
 		$this->assertStringNotContainsString( 'jp4wc_date', $html );
+	}
+
+	/**
+	 * JP4WC prints the value of a field not registered in the request,
+	 * which WooCommerce does not print.
+	 */
+	public function test_order_details_print_the_value_of_a_field_not_registered() {
+		$this->register_fields( false );
+		$order = $this->create_order(
+			array(
+				'_wc_other/jp4wc/delivery-date' => '2027-03-31',
+				'_wc_other/jp4wc/delivery-time' => '19:00-21:00',
+			)
+		);
+
+		$html = $this->order_details( $order );
+
+		$this->assertStringContainsString( '19:00-21:00', $html );
+		$this->assertStringNotContainsString( '2027-03-31', $html );
+	}
+
+	/**
+	 * Of two different records, JP4WC prints the value in force (the
+	 * classic key's); WooCommerce prints its own field's until the next
+	 * update in the admin.
+	 */
+	public function test_order_details_print_the_value_in_force_of_two_records() {
+		$this->register_fields();
+		$order = $this->create_order(
+			array(
+				'_wc_other/jp4wc/delivery-date' => '2027-03-31',
+				'_wc_other/jp4wc/delivery-time' => '19:00-21:00',
+				'wc4jp-delivery-date'           => '2027-01-15',
+				'wc4jp-delivery-time-zone'      => '19:00-21:00',
+			)
+		);
+
+		$html = $this->order_details( $order );
+
+		$this->assertStringContainsString( '2027-01-15', $html );
+		$this->assertStringNotContainsString( '2027-03-31', $html );
+		$this->assertStringNotContainsString( 'jp4wc_time', $html );
 	}
 
 	/**
@@ -306,8 +460,8 @@ class JP4WC_Delivery_Order_Record_Test extends WP_UnitTestCase {
 		$classic = $this->create_order( array( 'wc4jp-delivery-time-zone' => '19:00-21:00' ), 'checkout' );
 
 		$html = $this->order_list( $doubled );
-		$this->assertStringContainsString( '2027-03-31', $html );
-		$this->assertStringNotContainsString( '2027-01-15', $html );
+		$this->assertStringContainsString( '2027-01-15', $html );
+		$this->assertStringNotContainsString( '2027-03-31', $html );
 
 		$this->assertStringContainsString( '19:00-21:00', $this->order_list( $classic ) );
 	}

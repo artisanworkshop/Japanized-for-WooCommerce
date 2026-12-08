@@ -26,9 +26,15 @@ use Automattic\WooCommerce\Blocks\Package;
 class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 
 	/**
-	 * A date the field does not offer, so WooCommerce prints it as it is.
+	 * A date the field never offers (a past one), so WooCommerce prints it
+	 * as it is.
 	 */
-	private const OTHER_DATE = '2027-03-31';
+	private const OTHER_DATE = '2020-03-31';
+
+	/**
+	 * Another past date.
+	 */
+	private const EARLIER_DATE = '2020-01-15';
 
 	/**
 	 * A time zone the settings do not offer, printed as it is.
@@ -608,35 +614,67 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 
 	/**
 	 * An order an earlier version left with two different records shows
-	 * and keeps the value of its own field, and the update deletes the copy.
+	 * and keeps the value under the classic key, which the store set and
+	 * saw (#368, or a change in the box), and the update deletes the copy.
 	 */
-	public function test_two_different_records_become_the_block_value() {
+	public function test_two_different_records_become_the_classic_value() {
 		$this->register_fields();
 		$this->add_woocommerce_admin_fields();
 		$order = $this->create_order(
 			array(
 				'_wc_other/jp4wc/delivery-date' => self::OTHER_DATE,
 				'_wc_other/jp4wc/delivery-time' => self::OTHER_TIME,
-				'wc4jp-delivery-date'           => '2027-01-15',
+				'wc4jp-delivery-date'           => self::EARLIER_DATE,
 				'wc4jp-delivery-time-zone'      => self::LATER_TIME,
 			)
 		);
 
 		$box = $this->delivery()->shipping_fields( $order );
-		$this->assertSame( self::OTHER_DATE, $box['wc4jp-delivery-date']['value'] );
-		$this->assertSame( self::OTHER_TIME, $box['wc4jp-delivery-time-zone']['value'] );
+		$this->assertSame( self::EARLIER_DATE, $box['wc4jp-delivery-date']['value'] );
+		$this->assertSame( self::LATER_TIME, $box['wc4jp-delivery-time-zone']['value'] );
 
 		$this->update_order( $order, array(), 'processing' );
 
-		$this->assertSame( self::OTHER_DATE, $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
-		$this->assertSame( self::OTHER_TIME, $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
+		$this->assertSame( self::EARLIER_DATE, $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertSame( self::LATER_TIME, $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
 		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-date' ) );
 		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-time-zone' ) );
 
 		$mail = $this->customer_processing_mail();
-		$this->assertSame( 1, substr_count( $mail, self::OTHER_TIME ), $mail );
-		$this->assertStringNotContainsString( self::LATER_TIME, $mail );
-		$this->assertStringNotContainsString( '2027-01-15', $mail );
+		$this->assertSame( 1, substr_count( $mail, self::EARLIER_DATE ), $mail );
+		$this->assertSame( 1, substr_count( $mail, self::LATER_TIME ), $mail );
+		$this->assertStringNotContainsString( self::OTHER_DATE, $mail );
+		$this->assertStringNotContainsString( self::OTHER_TIME, $mail );
+	}
+
+	/**
+	 * A copy is deleted only for an input the box saved: a site that took
+	 * the time input off the box (`wc4jp_shipping_fields`) keeps the time.
+	 */
+	public function test_a_copy_of_an_input_not_in_the_box_is_kept() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		add_filter(
+			'wc4jp_shipping_fields',
+			static function ( $fields ) {
+				unset( $fields['wc4jp-delivery-time-zone'] );
+				return $fields;
+			}
+		);
+		$order = $this->create_order(
+			array(
+				'_wc_other/jp4wc/delivery-date' => self::OTHER_DATE,
+				'_wc_other/jp4wc/delivery-time' => '',
+				'wc4jp-delivery-date'           => self::OTHER_DATE,
+				'wc4jp-delivery-time-zone'      => self::OTHER_TIME,
+			)
+		);
+
+		$this->update_order( $order );
+
+		$this->assertSame( self::OTHER_DATE, $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-date' ) );
+		$this->assertSame( self::OTHER_TIME, $this->stored( $order, 'wc4jp-delivery-time-zone' ) );
 	}
 
 	/**
@@ -716,6 +754,35 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An order placed with the Checkout block's fields left empty, whose
+	 * values an earlier version's box kept only under the classic keys,
+	 * keeps them there.
+	 */
+	public function test_values_only_under_the_classic_keys_stay_there() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		$order = $this->create_order(
+			array(
+				'_wc_other/jp4wc/delivery-date' => '',
+				'_wc_other/jp4wc/delivery-time' => '',
+				'wc4jp-delivery-date'           => self::OTHER_DATE,
+				'wc4jp-delivery-time-zone'      => self::OTHER_TIME,
+			)
+		);
+
+		$this->update_order( $order, array( 'wc4jp-delivery-time-zone' => self::LATER_TIME ), 'processing' );
+
+		$this->assertSame( self::OTHER_DATE, $this->stored( $order, 'wc4jp-delivery-date' ) );
+		$this->assertSame( self::LATER_TIME, $this->stored( $order, 'wc4jp-delivery-time-zone' ) );
+		$this->assertSame( '', $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertSame( '', $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
+
+		$mail = $this->customer_processing_mail();
+		$this->assertSame( 1, substr_count( $mail, self::OTHER_DATE ), $mail );
+		$this->assertSame( 1, substr_count( $mail, self::LATER_TIME ), $mail );
+	}
+
+	/**
 	 * An update that changes nothing in the box writes no empty value.
 	 */
 	public function test_an_untouched_box_writes_nothing() {
@@ -738,7 +805,7 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 
 		$_POST = array(
 			'woocommerce_meta_nonce' => 'invalid',
-			'wc4jp-delivery-date'    => '2027-01-15',
+			'wc4jp-delivery-date'    => self::EARLIER_DATE,
 		);
 		$this->delivery()->save_meta_box( $order->get_id() );
 		$_POST = array();
