@@ -1,0 +1,22 @@
+# dev-cycle 状態: fix/369-single-delivery-record
+- CI: あり
+- 記録: docs/reviews/fix/369-single-delivery-record/
+- タスク: issue #369 ブロックの注文を編集画面で『更新』すると、配達日時の記録が2つになり、メールに2回出る・食い違う（一覧の『配達』列も空）
+- 開始: 2026-12-08
+- 引数: auto-commit
+- PR: 未作成
+- 現在のステップ: 3(review-loop)
+- Copilot: 依頼 0 回
+- Codex: 依頼 0 回
+
+## 決定事項(2026-12-08、ユーザー)
+- 編集場所は『配達詳細』の箱だけ。『配送』の鉛筆フォームから配達の select 2つを外す(WooCommerce は値が空のフィールドを鉛筆フォームに出さないため、鉛筆フォームだけにはできない)。#368 の `keep_saved_value_in_admin_options()` は削除し、#396 の changelog の #368 行は #369 と合わせて書き直す
+- ~~すでに2つの記録が食い違っている注文は `_wc_other/jp4wc/delivery-*` を正~~ → R1-1 で再確認(2026-12-08、ユーザー): **`wc4jp-delivery-*` を正**。最初の質問では、#368 の経路(配達日が選択肢から外れた後に何も触らず『更新』し、WooCommerce が `_wc_other` を先頭の選択肢で上書き)が漏れていた。食い違う経路3つのうち2つ(#368・箱だけ直した)で `wc4jp-*` が正しく、3.4.1 では箱・一覧・Pro・wcpdf もそれを出していた。次の『更新』で箱の値(= `wc4jp-*`)を `_wc_other` に保存して `wc4jp-*` を消す流れは同じ
+
+## ログ
+| 日時(JST) | ステップ | 内容 |
+|---|---|---|
+| 2026-12-08 | 1 | 計画承認(上の決定事項、注文単位の判定、旧版で `wc4jp-*` にだけある値は失わない) |
+| 2026-12-08 | 2 | 実装コミット dfd75d1c(fix + テスト 28 件: 書き換えた test-jp4wc-delivery-admin-order-fields.php 16 件、新規 test-jp4wc-delivery-order-record.php 12 件)・e8418cd5(CLAUDE.md / AGENTS.md の #368 の規則を書き換え、KB 05)。composer lint green、PHPUnit 1444 件 green。修正を外すと 20 件(編集画面 12・読み出し 8)が落ち、連携側だけ外すと箱の変更のテストが、配達クラスだけ外すと 8 件が落ちることを確認 |
+| 2026-12-08 | 2 | wp-env tests(WC 11.3.1、HPOS、WP_ADMIN の WP-CLI で WooCommerce 本体の保存が優先度 40 に付いた状態): 鉛筆フォームに配達の select 無し・『配送』欄の表示は残る、箱は `_wc_other` の値、箱で日付を変えて処理中にすると `_wc_other` だけ新しい値・`wc4jp-*` 無し、一覧の列は更新前後とも値を表示、処理中メールは「Additional information」に日付・時間帯が1回ずつ。設定は元に戻し、確認用の注文は削除 |
+| 2026-12-08 | 3 | review-loop R1: CHANGES REQUESTED(High 1・Medium 3・Low 6・対象外 1)。R1-1 は決定事項(2)の再確認でユーザーが「`wc4jp-*` を正」に変更。修正 7fa4ed9f、lint green、PHPUnit 1450 件 green。backlog へ R1-X1・R1-L2・R1-L4 |
