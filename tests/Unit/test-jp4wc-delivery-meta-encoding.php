@@ -403,11 +403,14 @@ class JP4WC_Delivery_Meta_Encoding_Test extends WP_UnitTestCase {
 
 	/**
 	 * The HTML output escapes the label once.
+	 *
+	 * WordPress 7.2 prints the apostrophe as `&#39;`, earlier versions as
+	 * `&#039;` (#399): both are the same character, so they are compared as one.
 	 */
 	public function test_html_output_escapes_the_label_once() {
 		$printed = $this->html_time_zone( $this->render( $this->create_order_with_time_zone( self::LABEL ), false ) );
 
-		$this->assertSame( 'AM &amp; PM&#039;s &quot;x&quot;', $printed );
+		$this->assertSame( 'AM &amp; PM&#39;s &quot;x&quot;', str_replace( '&#039;', '&#39;', $printed ) );
 	}
 
 	/**
