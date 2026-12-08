@@ -246,10 +246,10 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 			add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( __CLASS__, 'clear_hidden_fields_from_order' ), 10, 2 );
 		}
 
-		// Keep the saved values when an order is updated in the admin (#368).
-		// After WooCommerce adds the fields to the order edit form (priority 10).
+		// The "Shipping Detail" box edits the values on the order edit screen
+		// (#369). After WooCommerce adds the fields to its form (priority 10).
 		if ( $registered ) {
-			add_filter( 'woocommerce_admin_shipping_fields', array( __CLASS__, 'keep_saved_value_in_admin_options' ), 20, 3 );
+			add_filter( 'woocommerce_admin_shipping_fields', array( __CLASS__, 'remove_fields_from_admin_edit_form' ), 20, 3 );
 		}
 
 		// Flag already set at the beginning of this method.
@@ -347,21 +347,20 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 	}
 
 	/**
-	 * Offer an order's saved delivery date and time on the order edit form.
+	 * Take the delivery fields off WooCommerce's order edit form.
 	 *
-	 * WooCommerce puts the delivery fields on the shipping edit form of the
-	 * order edit screen (CheckoutFieldsAdmin::admin_order_fields()) as
-	 * selects whose options are the registered ones: the dates that can be
-	 * chosen today and the time zones set up now. A date chosen at checkout
-	 * leaves that list as the days go by, and a time zone leaves it when the
-	 * setting changes. No option is then selected, the browser posts the
-	 * first one, and WooCommerce saves it without checking it against the
-	 * options (WC_Meta_Box_Order_Data::save()), so updating the order for
-	 * any reason replaced the customer's choice with the first option.
-	 *
-	 * The saved value is added as the first option, labelled as it is
-	 * saved, as WooCommerce shows a value it has no option for. Fields are
-	 * told apart by their `id`: WooCommerce may change the array keys.
+	 * WooCommerce puts the Checkout block's delivery fields on the shipping
+	 * edit form of the order edit screen (CheckoutFieldsAdmin::admin_order_fields())
+	 * and saves what that form posts on every update
+	 * (WC_Meta_Box_Order_Data::save(), priority 40). The "Shipping Detail"
+	 * box of JP4WC_Delivery saves the same values earlier (priority 0), so
+	 * a change made in the box was replaced by the form's value (#369).
+	 * The form also offers only the dates and time zones that can be chosen
+	 * now (#368), and lists no field without a value. The box is now the
+	 * one place to edit them; the shipping section still shows them, as
+	 * that is the `view` context. WooCommerce's save reads the fields of the
+	 * `edit` context, so it leaves them alone. Fields are told apart by
+	 * their `id`: WooCommerce may change the array keys.
 	 *
 	 * @since 3.4.2
 	 *
@@ -370,25 +369,15 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 	 * @param string             $context The context of the fields (view or edit).
 	 * @return array
 	 */
-	public static function keep_saved_value_in_admin_options( $fields, $order = null, $context = 'edit' ) {
+	public static function remove_fields_from_admin_edit_form( $fields, $order = null, $context = 'edit' ) {
 		if ( 'edit' !== $context || ! is_array( $fields ) ) {
 			return $fields;
 		}
 
 		foreach ( $fields as $key => $field ) {
-			if ( ! is_array( $field ) || ! isset( $field['id'], $field['type'], $field['options'], $field['value'] ) ) {
-				continue;
+			if ( is_array( $field ) && isset( $field['id'] ) && in_array( $field['id'], self::ORDER_META_KEYS, true ) ) {
+				unset( $fields[ $key ] );
 			}
-			if ( ! in_array( $field['id'], self::ORDER_META_KEYS, true ) || 'select' !== $field['type'] || ! is_array( $field['options'] ) ) {
-				continue;
-			}
-
-			$value = $field['value'];
-			if ( ! is_string( $value ) || '' === $value || array_key_exists( $value, $field['options'] ) ) {
-				continue;
-			}
-
-			$fields[ $key ]['options'] = array( $value => $value ) + $field['options'];
 		}
 
 		return $fields;

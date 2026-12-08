@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the delivery fields on the order edit screen
+ * Tests for the delivery date and time on the order edit screen
  *
  * @package Japanized_For_WooCommerce
  */
@@ -10,23 +10,45 @@ use Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFieldsAdmin;
 use Automattic\WooCommerce\Blocks\Package;
 
 /**
- * WooCommerce puts the Checkout block's delivery fields on the order edit
- * form as selects of the dates and time zones that can be chosen now. A
- * saved date that had left that list was not selected, the browser posted
- * the first option, and updating the order replaced the customer's date
- * with it (#368). The saved value is now one of the options.
+ * The order edit screen had two places to edit a Checkout block order's
+ * delivery date and time: the "Shipping Detail" box, saved first, which
+ * also copied them to `wc4jp-delivery-*`, and the selects WooCommerce adds
+ * to its shipping form, saved last. A change in the box was replaced by the
+ * form's value, the two records could differ, and the emails printed both
+ * (#369). The form's selects had also replaced a date that had left the
+ * list with the first option (#368).
+ *
+ * The box is now the one place to edit them: the selects are taken off the
+ * form, and a Checkout block order keeps the values only in its own fields.
+ * Each update here runs what WordPress runs: the box (priority 0) and then
+ * WooCommerce's save (priority 40), with what a browser posts for the form.
  */
 class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 
 	/**
-	 * A date before every date the field offers.
+	 * A date the field does not offer, so WooCommerce prints it as it is.
 	 */
-	private const PAST_DATE = '2020-01-01';
+	private const OTHER_DATE = '2027-03-31';
 
 	/**
-	 * A time zone the settings do not offer.
+	 * A time zone the settings do not offer, printed as it is.
 	 */
-	private const REMOVED_TIME = '18:00-20:00';
+	private const OTHER_TIME = '19:00-21:00';
+
+	/**
+	 * Another time zone the settings do not offer.
+	 */
+	private const LATER_TIME = '20:00-21:00';
+
+	/**
+	 * The time zone the tests set up.
+	 */
+	private const OFFERED_TIME = '14:00-16:00';
+
+	/**
+	 * The billing email of the test orders.
+	 */
+	private const CUSTOMER_EMAIL = 'customer@example.com';
 
 	/**
 	 * Options the tests change.
@@ -50,6 +72,20 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 	private $checkout_fields_admin = null;
 
 	/**
+	 * The mails sent during a test.
+	 *
+	 * @var array[]
+	 */
+	private $mails = array();
+
+	/**
+	 * WooCommerce's mailer before the test.
+	 *
+	 * @var WC_Emails|null
+	 */
+	private $mailer = null;
+
+	/**
 	 * Load the integration and the admin code, and start from the default
 	 * options.
 	 */
@@ -67,12 +103,23 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 		foreach ( $this->options as $option ) {
 			delete_option( $option );
 		}
+
+		// WooCommerce's mailer adds the hooks that send its mails when it is
+		// created, and WP_UnitTestCase removes them after the test that
+		// created it: start from a new one, so the status change sends them.
+		$this->mailer = $this->mailer_instance()->getValue();
+		$this->mailer_instance()->setValue( null, null );
+
+		$this->mails = array();
+		add_filter( 'pre_wp_mail', array( $this, 'capture_mail' ), 10, 2 );
 	}
 
 	/**
 	 * Undo what the tests registered and changed.
 	 */
 	public function tearDown(): void {
+		remove_filter( 'pre_wp_mail', array( $this, 'capture_mail' ), 10 );
+		$this->mailer_instance()->setValue( null, $this->mailer );
 		foreach ( array( 'jp4wc/delivery-date', 'jp4wc/delivery-time' ) as $field_id ) {
 			__internal_woocommerce_blocks_deregister_checkout_field( $field_id );
 		}
@@ -87,6 +134,28 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 		}
 
 		parent::tearDown();
+	}
+
+	/**
+	 * The property that holds WooCommerce's mailer (`$_instance` before
+	 * WooCommerce 10.3 or so, `$instance` since).
+	 *
+	 * @return ReflectionProperty
+	 */
+	private function mailer_instance() {
+		return new ReflectionProperty( 'WC_Emails', property_exists( 'WC_Emails', 'instance' ) ? 'instance' : '_instance' );
+	}
+
+	/**
+	 * Keep a mail instead of sending it.
+	 *
+	 * @param null|bool $short_circuit Whether to skip sending.
+	 * @param array     $atts          The mail.
+	 * @return bool
+	 */
+	public function capture_mail( $short_circuit, $atts ) {
+		$this->mails[] = $atts;
+		return true;
 	}
 
 	/**
@@ -128,6 +197,25 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * An order with meta saved, pending payment by bank transfer.
+	 *
+	 * @param array  $meta        The meta to save, by key.
+	 * @param string $created_via Where the order was placed.
+	 * @return WC_Order
+	 */
+	private function create_order( array $meta, $created_via = 'store-api' ) {
+		$order = wc_create_order( array( 'created_via' => $created_via ) );
+		$order->set_payment_method( 'bacs' );
+		$order->set_billing_email( self::CUSTOMER_EMAIL );
+		foreach ( $meta as $key => $value ) {
+			$order->update_meta_data( $key, $value );
+		}
+		$order->save();
+
+		return wc_get_order( $order->get_id() );
+	}
+
+	/**
 	 * A Checkout block order with delivery values saved.
 	 *
 	 * @param string $date The saved delivery date.
@@ -135,13 +223,12 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 	 * @return WC_Order
 	 */
 	private function block_order( $date, $time ) {
-		$order = wc_create_order( array( 'created_via' => 'store-api' ) );
-		$order->set_payment_method( 'bacs' );
-		$order->update_meta_data( '_wc_other/jp4wc/delivery-date', $date );
-		$order->update_meta_data( '_wc_other/jp4wc/delivery-time', $time );
-		$order->save();
-
-		return wc_get_order( $order->get_id() );
+		return $this->create_order(
+			array(
+				'_wc_other/jp4wc/delivery-date' => $date,
+				'_wc_other/jp4wc/delivery-time' => $time,
+			)
+		);
 	}
 
 	/**
@@ -167,7 +254,7 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 	 *
 	 * @param array    $field The field.
 	 * @param WC_Order $order The order.
-	 * @return array The posted value and the number of options.
+	 * @return string
 	 */
 	private function posted_value( array $field, $order ) {
 		ob_start();
@@ -190,26 +277,111 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 			}
 		}
 
-		return array( $posted, $options->length );
+		return $posted;
 	}
 
 	/**
-	 * Update the order from the edit screen, posting what a browser posts
-	 * for the delivery fields.
+	 * The JP4WC_Delivery instance the plugin created, found through its save
+	 * hook. A test creates no other: each instance adds all of its hooks,
+	 * and the mails would print its part twice.
+	 *
+	 * @return JP4WC_Delivery
+	 */
+	private function delivery() {
+		global $wp_filter;
+		$hook = $wp_filter['woocommerce_process_shop_order_meta'] ?? null;
+		foreach ( $hook ? $hook->callbacks : array() as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof JP4WC_Delivery ) {
+					return $callback['function'][0];
+				}
+			}
+		}
+		$this->fail( 'JP4WC_Delivery::save_meta_box() is not hooked.' );
+	}
+
+	/**
+	 * What the "Shipping Detail" box shows for an order, by input id.
+	 *
+	 * @param WC_Order $order The order.
+	 * @return array
+	 */
+	private function box_values( $order ) {
+		$values = array();
+		foreach ( $this->delivery()->shipping_fields( $order ) as $field ) {
+			$values[ $field['id'] ] = $field['value'];
+		}
+		return $values;
+	}
+
+	/**
+	 * Update the order from the edit screen, as WordPress does: the box
+	 * posts what it shows unless the test changes it, WooCommerce's
+	 * shipping form posts what a browser posts for its delivery fields, and
+	 * the box (priority 0) saves before WooCommerce (priority 40).
 	 *
 	 * @param WC_Order $order  The order.
-	 * @param array    $posted The values posted, by field id.
+	 * @param array    $box    The values typed in the box, by input id.
+	 * @param string   $status The status to set, without `wc-`.
 	 */
-	private function update_order( $order, array $posted ) {
+	private function update_order( $order, array $box = array(), $status = '' ) {
+		$posted = array();
+		foreach ( $this->box_values( $order ) as $id => $value ) {
+			$posted[ $id ] = $value;
+		}
+		$posted = array_merge( $posted, $box );
+
+		foreach ( $this->admin_shipping_fields( $order ) as $id => $field ) {
+			if ( 0 === strpos( $id, '_wc_other/jp4wc/' ) ) {
+				$posted[ $id ] = 'select' === $field['type'] ? $this->posted_value( $field, $order ) : $field['value'];
+			}
+		}
+
 		$_POST = array_merge(
 			array(
-				'order_status'    => 'wc-' . $order->get_status(),
-				'_payment_method' => $order->get_payment_method(),
-				'customer_user'   => (string) $order->get_customer_id(),
+				'order_status'           => 'wc-' . ( '' !== $status ? $status : $order->get_status() ),
+				'_payment_method'        => $order->get_payment_method(),
+				'customer_user'          => (string) $order->get_customer_id(),
+				'woocommerce_meta_nonce' => wp_create_nonce( 'woocommerce_save_data' ),
 			),
 			$posted
 		);
-		WC_Meta_Box_Order_Data::save( $order->get_id() );
+
+		if ( false === has_action( 'woocommerce_process_shop_order_meta', 'WC_Meta_Box_Order_Data::save' ) ) {
+			add_action( 'woocommerce_process_shop_order_meta', 'WC_Meta_Box_Order_Data::save', 40 );
+		}
+		do_action( 'woocommerce_process_shop_order_meta', $order->get_id(), $order );
+		$_POST = array();
+	}
+
+	/**
+	 * The body of the processing order mail the customer got.
+	 *
+	 * @return string
+	 */
+	private function customer_processing_mail() {
+		$bodies = array();
+		foreach ( $this->mails as $mail ) {
+			$to = (array) $mail['to'];
+			if ( in_array( self::CUSTOMER_EMAIL, $to, true ) ) {
+				$bodies[] = $mail['message'];
+			}
+		}
+		$this->assertCount( 1, $bodies, 'The customer must get one mail.' );
+
+		return $bodies[0];
+	}
+
+	/**
+	 * The meta of an order read again from the database.
+	 *
+	 * @param WC_Order $order The order.
+	 * @param string   $key   The meta key.
+	 * @return bool|string False when the order has no such meta.
+	 */
+	private function stored( $order, $key ) {
+		$order = wc_get_order( $order->get_id() );
+		return $order->meta_exists( $key ) ? $order->get_meta( $key ) : false;
 	}
 
 	// ------------------------------------------------------------------
@@ -224,7 +396,7 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 
 		$this->assertSame(
 			20,
-			has_filter( 'woocommerce_admin_shipping_fields', array( 'JP4WC_Delivery_Blocks_Integration', 'keep_saved_value_in_admin_options' ) )
+			has_filter( 'woocommerce_admin_shipping_fields', array( 'JP4WC_Delivery_Blocks_Integration', 'remove_fields_from_admin_edit_form' ) )
 		);
 	}
 
@@ -235,140 +407,60 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 		( new JP4WC_Delivery_Blocks_Integration() )->register_checkout_fields();
 
 		$this->assertFalse(
-			has_filter( 'woocommerce_admin_shipping_fields', array( 'JP4WC_Delivery_Blocks_Integration', 'keep_saved_value_in_admin_options' ) )
+			has_filter( 'woocommerce_admin_shipping_fields', array( 'JP4WC_Delivery_Blocks_Integration', 'remove_fields_from_admin_edit_form' ) )
 		);
 	}
 
 	// ------------------------------------------------------------------
-	// The order edit screen
+	// WooCommerce's shipping form
 	// ------------------------------------------------------------------
 
 	/**
-	 * Updating an order whose saved date and time are no longer offered
-	 * keeps them.
+	 * The shipping form lists neither field, and the shipping section still
+	 * shows both values.
 	 */
-	public function test_updating_the_order_keeps_values_that_are_no_longer_offered() {
+	public function test_the_shipping_form_has_no_delivery_field() {
 		$this->register_fields();
 		$this->add_woocommerce_admin_fields();
-		$order = $this->block_order( self::PAST_DATE, self::REMOVED_TIME );
+		$order = $this->block_order( $this->first_delivery_date(), self::OFFERED_TIME );
 
-		$fields = $this->admin_shipping_fields( $order );
-		$this->assertArrayHasKey( '_wc_other/jp4wc/delivery-date', $fields );
-		$this->assertArrayHasKey( '_wc_other/jp4wc/delivery-time', $fields );
+		$edit = $this->admin_shipping_fields( $order, 'edit' );
+		$this->assertArrayNotHasKey( '_wc_other/jp4wc/delivery-date', $edit );
+		$this->assertArrayNotHasKey( '_wc_other/jp4wc/delivery-time', $edit );
 
-		$posted = array();
-		foreach ( array( '_wc_other/jp4wc/delivery-date', '_wc_other/jp4wc/delivery-time' ) as $id ) {
-			list( $posted[ $id ] ) = $this->posted_value( $fields[ $id ], $order );
-		}
-		$this->assertSame( self::PAST_DATE, $posted['_wc_other/jp4wc/delivery-date'] );
-		$this->assertSame( self::REMOVED_TIME, $posted['_wc_other/jp4wc/delivery-time'] );
-
-		$this->update_order( $order, $posted );
-
-		$order = wc_get_order( $order->get_id() );
-		$this->assertSame( self::PAST_DATE, $order->get_meta( '_wc_other/jp4wc/delivery-date' ) );
-		$this->assertSame( self::REMOVED_TIME, $order->get_meta( '_wc_other/jp4wc/delivery-time' ) );
+		$view = $this->admin_shipping_fields( $order, 'view' );
+		$this->assertArrayHasKey( '_wc_other/jp4wc/delivery-date', $view );
+		$this->assertSame( self::OFFERED_TIME, $view['_wc_other/jp4wc/delivery-time']['value'] );
 	}
 
 	/**
-	 * A date and time the admin chooses on the edit form are saved, so the
-	 * update above saves what is posted.
-	 */
-	public function test_the_admin_can_still_choose_another_value() {
-		$this->register_fields();
-		$this->add_woocommerce_admin_fields();
-		$order      = $this->block_order( self::PAST_DATE, self::REMOVED_TIME );
-		$first_date = $this->first_delivery_date();
-
-		$this->update_order(
-			$order,
-			array(
-				'_wc_other/jp4wc/delivery-date' => $first_date,
-				'_wc_other/jp4wc/delivery-time' => '14:00-16:00',
-			)
-		);
-
-		$order = wc_get_order( $order->get_id() );
-		$this->assertSame( $first_date, $order->get_meta( '_wc_other/jp4wc/delivery-date' ) );
-		$this->assertSame( '14:00-16:00', $order->get_meta( '_wc_other/jp4wc/delivery-time' ) );
-	}
-
-	/**
-	 * The saved value comes first, labelled as it is saved, ahead of the
-	 * dates offered now.
-	 */
-	public function test_the_saved_value_is_the_first_option() {
-		$this->register_fields();
-		$this->add_woocommerce_admin_fields();
-		$order = $this->block_order( self::PAST_DATE, self::REMOVED_TIME );
-
-		$fields = $this->admin_shipping_fields( $order );
-		$dates  = $fields['_wc_other/jp4wc/delivery-date']['options'];
-
-		$this->assertSame( self::PAST_DATE, array_key_first( $dates ) );
-		$this->assertSame( self::PAST_DATE, $dates[ self::PAST_DATE ] );
-		$this->assertArrayHasKey( $this->first_delivery_date(), $dates );
-	}
-
-	/**
-	 * A value still offered adds no option and stays selected.
-	 */
-	public function test_a_value_still_offered_adds_no_option() {
-		$this->register_fields();
-		$this->add_woocommerce_admin_fields();
-		$first_date = $this->first_delivery_date();
-		$order      = $this->block_order( $first_date, '14:00-16:00' );
-
-		remove_filter( 'woocommerce_admin_shipping_fields', array( 'JP4WC_Delivery_Blocks_Integration', 'keep_saved_value_in_admin_options' ), 20 );
-		$without = $this->admin_shipping_fields( $order );
-		add_filter( 'woocommerce_admin_shipping_fields', array( 'JP4WC_Delivery_Blocks_Integration', 'keep_saved_value_in_admin_options' ), 20, 3 );
-		$with = $this->admin_shipping_fields( $order );
-
-		foreach ( array( '_wc_other/jp4wc/delivery-date', '_wc_other/jp4wc/delivery-time' ) as $id ) {
-			$this->assertSame( $without[ $id ]['options'], $with[ $id ]['options'] );
-		}
-		$this->assertSame( array( $first_date, count( $with['_wc_other/jp4wc/delivery-date']['options'] ) ), $this->posted_value( $with['_wc_other/jp4wc/delivery-date'], $order ) );
-		$this->assertSame( '14:00-16:00', $this->posted_value( $with['_wc_other/jp4wc/delivery-time'], $order )[0] );
-	}
-
-	// ------------------------------------------------------------------
-	// The filter alone
-	// ------------------------------------------------------------------
-
-	/**
-	 * Only the edit form's delivery selects with a value outside their
-	 * options change.
+	 * Only the delivery fields of the edit context are taken off.
 	 */
 	public function test_other_fields_and_contexts_are_left_alone() {
-		$options = array( '2026-12-17' => '2026/12/17' );
-		$fields  = array(
+		$fields = array(
 			'jp4wc/delivery-date' => array(
-				'id'      => '_wc_other/jp4wc/delivery-date',
-				'type'    => 'select',
-				'value'   => self::PAST_DATE,
-				'options' => $options,
+				'id'    => '_wc_other/jp4wc/delivery-date',
+				'type'  => 'select',
+				'value' => self::OTHER_DATE,
 			),
 			0                     => array(
-				'id'      => '_wc_other/other-plugin/date',
-				'type'    => 'select',
-				'value'   => self::PAST_DATE,
-				'options' => $options,
+				'id'    => '_wc_other/other-plugin/date',
+				'type'  => 'select',
+				'value' => self::OTHER_DATE,
 			),
 			1                     => array(
-				'id'      => '_wc_other/jp4wc/delivery-time',
-				'type'    => 'text',
-				'value'   => self::REMOVED_TIME,
-				'options' => array(),
+				'id'    => '_wc_other/jp4wc/delivery-time',
+				'type'  => 'text',
+				'value' => self::OTHER_TIME,
 			),
 			'first_name'          => array( 'label' => 'First name' ),
 		);
 
-		$this->assertSame( $fields, JP4WC_Delivery_Blocks_Integration::keep_saved_value_in_admin_options( $fields, false, 'view' ) );
+		$this->assertSame( $fields, JP4WC_Delivery_Blocks_Integration::remove_fields_from_admin_edit_form( $fields, false, 'view' ) );
 
-		$filtered = JP4WC_Delivery_Blocks_Integration::keep_saved_value_in_admin_options( $fields, false, 'edit' );
-		$this->assertSame( array( self::PAST_DATE => self::PAST_DATE ) + $options, $filtered['jp4wc/delivery-date']['options'] );
-		unset( $filtered['jp4wc/delivery-date'], $fields['jp4wc/delivery-date'] );
-		$this->assertSame( $fields, $filtered );
+		$expected = $fields;
+		unset( $expected['jp4wc/delivery-date'], $expected[1] );
+		$this->assertSame( $expected, JP4WC_Delivery_Blocks_Integration::remove_fields_from_admin_edit_form( $fields, false, 'edit' ) );
 	}
 
 	/**
@@ -379,67 +471,278 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 		$fields = array(
 			'first_name'          => array( 'label' => 'First name' ),
 			5                     => array(
-				'id'      => '_wc_other/jp4wc/delivery-time',
-				'type'    => 'select',
-				'value'   => self::REMOVED_TIME,
-				'options' => array( '14:00-16:00' => '14:00-16:00' ),
+				'id'    => '_wc_other/jp4wc/delivery-time',
+				'type'  => 'select',
+				'value' => self::OTHER_TIME,
 			),
 			'jp4wc/delivery-date' => array(
-				'id'      => '_wc_other/other-plugin/date',
-				'type'    => 'select',
-				'value'   => self::PAST_DATE,
-				'options' => array( '2026-12-17' => '2026/12/17' ),
+				'id'    => '_wc_other/other-plugin/date',
+				'type'  => 'select',
+				'value' => self::OTHER_DATE,
 			),
 		);
 
-		$filtered = JP4WC_Delivery_Blocks_Integration::keep_saved_value_in_admin_options( $fields, false, 'edit' );
+		$filtered = JP4WC_Delivery_Blocks_Integration::remove_fields_from_admin_edit_form( $fields, false, 'edit' );
 
-		$this->assertSame(
-			array(
-				self::REMOVED_TIME => self::REMOVED_TIME,
-				'14:00-16:00'      => '14:00-16:00',
-			),
-			$filtered[5]['options']
-		);
+		$this->assertArrayNotHasKey( 5, $filtered );
 		$this->assertSame( $fields['jp4wc/delivery-date'], $filtered['jp4wc/delivery-date'] );
+		$this->assertSame( $fields['first_name'], $filtered['first_name'] );
+	}
+
+	// ------------------------------------------------------------------
+	// Updating a Checkout block order
+	// ------------------------------------------------------------------
+
+	/**
+	 * Marking the order processing leaves the values as they are, makes no
+	 * copy of them, and the mail prints each once.
+	 */
+	public function test_a_status_change_keeps_one_record() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		$order = $this->block_order( self::OTHER_DATE, self::OTHER_TIME );
+
+		$this->update_order( $order, array(), 'processing' );
+
+		$this->assertSame( 'processing', wc_get_order( $order->get_id() )->get_status() );
+		$this->assertSame( self::OTHER_DATE, $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertSame( self::OTHER_TIME, $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-date' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-time-zone' ) );
+
+		$mail = $this->customer_processing_mail();
+		$this->assertSame( 1, substr_count( $mail, self::OTHER_DATE ), $mail );
+		$this->assertSame( 1, substr_count( $mail, self::OTHER_TIME ), $mail );
 	}
 
 	/**
-	 * A value that is not a string, or options that are not an array, are
-	 * left alone.
+	 * Marking the order processing keeps a date still offered and the time
+	 * zone set up, as chosen.
 	 */
-	public function test_values_and_options_of_other_types_are_left_alone() {
-		$fields = array(
-			array(
-				'id'      => '_wc_other/jp4wc/delivery-date',
-				'type'    => 'select',
-				'value'   => array( self::PAST_DATE ),
-				'options' => array( '2026-12-17' => '2026/12/17' ),
-			),
-			array(
-				'id'      => '_wc_other/jp4wc/delivery-time',
-				'type'    => 'select',
-				'value'   => self::REMOVED_TIME,
-				'options' => '14:00-16:00',
-			),
-		);
+	public function test_a_status_change_keeps_offered_values() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		$first_date = $this->first_delivery_date();
+		$order      = $this->block_order( $first_date, self::OFFERED_TIME );
 
-		$this->assertSame( $fields, JP4WC_Delivery_Blocks_Integration::keep_saved_value_in_admin_options( $fields, false, 'edit' ) );
+		$this->update_order( $order, array(), 'processing' );
+
+		$this->assertSame( $first_date, $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertSame( self::OFFERED_TIME, $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-date' ) );
+		$this->assertSame( 1, substr_count( $this->customer_processing_mail(), self::OFFERED_TIME ) );
 	}
 
 	/**
-	 * An empty value adds no option.
+	 * A date and time changed in the box are saved in the order's own
+	 * fields, and the mail of the same update prints the new values once.
 	 */
-	public function test_an_empty_value_adds_no_option() {
-		$fields = array(
+	public function test_a_change_in_the_box_is_saved() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		$order = $this->block_order( $this->first_delivery_date(), self::OFFERED_TIME );
+
+		$this->update_order(
+			$order,
 			array(
-				'id'      => '_wc_other/jp4wc/delivery-date',
-				'type'    => 'select',
-				'value'   => '',
-				'options' => array( '2026-12-17' => '2026/12/17' ),
+				'wc4jp-delivery-date'      => self::OTHER_DATE,
+				'wc4jp-delivery-time-zone' => self::OTHER_TIME,
 			),
+			'processing'
 		);
 
-		$this->assertSame( $fields, JP4WC_Delivery_Blocks_Integration::keep_saved_value_in_admin_options( $fields, false, 'edit' ) );
+		$this->assertSame( self::OTHER_DATE, $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertSame( self::OTHER_TIME, $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-date' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-time-zone' ) );
+
+		$mail = $this->customer_processing_mail();
+		$this->assertSame( 1, substr_count( $mail, self::OTHER_DATE ), $mail );
+		$this->assertSame( 1, substr_count( $mail, self::OTHER_TIME ), $mail );
+		$this->assertStringNotContainsString( self::OFFERED_TIME, $mail );
+	}
+
+	/**
+	 * A value cleared in the box stays cleared, and one typed again later
+	 * goes back to the order's own field, also once both were cleared.
+	 */
+	public function test_a_value_cleared_and_entered_again() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		$order = $this->block_order( self::OTHER_DATE, self::OTHER_TIME );
+
+		$this->update_order(
+			$order,
+			array(
+				'wc4jp-delivery-date'      => '',
+				'wc4jp-delivery-time-zone' => '',
+			)
+		);
+		$this->assertSame( '', $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertSame( '', $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
+		$this->assertFalse( $this->delivery()->has_date_or_time( wc_get_order( $order->get_id() ) ) );
+
+		$this->update_order( wc_get_order( $order->get_id() ), array( 'wc4jp-delivery-time-zone' => self::LATER_TIME ) );
+
+		$this->assertSame( '', $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertSame( self::LATER_TIME, $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-date' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-time-zone' ) );
+	}
+
+	/**
+	 * A Checkout block order whose customer chose neither value gets the
+	 * ones typed in the box in its own fields.
+	 */
+	public function test_values_typed_for_an_order_without_them_go_to_its_fields() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		$order = $this->block_order( '', '' );
+
+		$this->update_order( $order, array( 'wc4jp-delivery-date' => self::OTHER_DATE ), 'processing' );
+
+		$this->assertSame( self::OTHER_DATE, $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-date' ) );
+		$this->assertSame( 1, substr_count( $this->customer_processing_mail(), self::OTHER_DATE ) );
+	}
+
+	/**
+	 * An order an earlier version left with two different records shows
+	 * and keeps the value of its own field, and the update deletes the copy.
+	 */
+	public function test_two_different_records_become_the_block_value() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		$order = $this->create_order(
+			array(
+				'_wc_other/jp4wc/delivery-date' => self::OTHER_DATE,
+				'_wc_other/jp4wc/delivery-time' => self::OTHER_TIME,
+				'wc4jp-delivery-date'           => '2027-01-15',
+				'wc4jp-delivery-time-zone'      => self::LATER_TIME,
+			)
+		);
+
+		$box = $this->delivery()->shipping_fields( $order );
+		$this->assertSame( self::OTHER_DATE, $box['wc4jp-delivery-date']['value'] );
+		$this->assertSame( self::OTHER_TIME, $box['wc4jp-delivery-time-zone']['value'] );
+
+		$this->update_order( $order, array(), 'processing' );
+
+		$this->assertSame( self::OTHER_DATE, $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertSame( self::OTHER_TIME, $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-date' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-time-zone' ) );
+
+		$mail = $this->customer_processing_mail();
+		$this->assertSame( 1, substr_count( $mail, self::OTHER_TIME ), $mail );
+		$this->assertStringNotContainsString( self::LATER_TIME, $mail );
+		$this->assertStringNotContainsString( '2027-01-15', $mail );
+	}
+
+	/**
+	 * A time an earlier version kept only under the classic key (typed in
+	 * the box where the customer chose none) is shown, and the update moves
+	 * it to the order's own field.
+	 */
+	public function test_a_value_kept_only_under_the_classic_key_moves_to_the_block_field() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		$order = $this->create_order(
+			array(
+				'_wc_other/jp4wc/delivery-date' => self::OTHER_DATE,
+				'_wc_other/jp4wc/delivery-time' => '',
+				'wc4jp-delivery-date'           => self::OTHER_DATE,
+				'wc4jp-delivery-time-zone'      => self::OTHER_TIME,
+			)
+		);
+
+		$box = $this->delivery()->shipping_fields( $order );
+		$this->assertSame( self::OTHER_TIME, $box['wc4jp-delivery-time-zone']['value'] );
+
+		$this->update_order( $order, array(), 'processing' );
+
+		$this->assertSame( self::OTHER_DATE, $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertSame( self::OTHER_TIME, $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
+		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-time-zone' ) );
+
+		$mail = $this->customer_processing_mail();
+		$this->assertSame( 1, substr_count( $mail, self::OTHER_DATE ), $mail );
+		$this->assertSame( 1, substr_count( $mail, self::OTHER_TIME ), $mail );
+	}
+
+	/**
+	 * The ship date is saved under its own key, as before.
+	 */
+	public function test_the_ship_date_is_saved() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		$order = $this->block_order( self::OTHER_DATE, self::OTHER_TIME );
+
+		$this->update_order( $order, array( 'wc4jp-tracking-ship-date' => '2027-03-29' ) );
+
+		$this->assertSame( '2027-03-29', $this->stored( $order, 'wc4jp-tracking-ship-date' ) );
+		$this->assertSame( self::OTHER_DATE, $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+	}
+
+	// ------------------------------------------------------------------
+	// Updating any other order
+	// ------------------------------------------------------------------
+
+	/**
+	 * An order of the classic checkout keeps its values under the classic
+	 * keys and gets no Checkout block field.
+	 */
+	public function test_a_classic_order_keeps_the_classic_keys() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		$order = $this->create_order(
+			array(
+				'wc4jp-delivery-date'      => self::OTHER_DATE,
+				'wc4jp-delivery-time-zone' => self::OTHER_TIME,
+			),
+			'checkout'
+		);
+
+		$this->update_order( $order, array( 'wc4jp-delivery-time-zone' => self::LATER_TIME ), 'processing' );
+
+		$this->assertSame( self::OTHER_DATE, $this->stored( $order, 'wc4jp-delivery-date' ) );
+		$this->assertSame( self::LATER_TIME, $this->stored( $order, 'wc4jp-delivery-time-zone' ) );
+		$this->assertFalse( $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
+		$this->assertFalse( $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
+
+		$mail = $this->customer_processing_mail();
+		$this->assertSame( 1, substr_count( $mail, self::OTHER_DATE ), $mail );
+		$this->assertSame( 1, substr_count( $mail, self::LATER_TIME ), $mail );
+	}
+
+	/**
+	 * An update that changes nothing in the box writes no empty value.
+	 */
+	public function test_an_untouched_box_writes_nothing() {
+		$this->register_fields();
+		$this->add_woocommerce_admin_fields();
+		$order = $this->create_order( array(), 'checkout' );
+
+		$this->update_order( $order );
+
+		foreach ( array( 'wc4jp-delivery-date', 'wc4jp-delivery-time-zone', 'wc4jp-tracking-ship-date', '_wc_other/jp4wc/delivery-date', '_wc_other/jp4wc/delivery-time' ) as $key ) {
+			$this->assertFalse( $this->stored( $order, $key ), $key );
+		}
+	}
+
+	/**
+	 * Without a valid nonce the box saves nothing.
+	 */
+	public function test_the_box_needs_the_nonce() {
+		$order = $this->block_order( self::OTHER_DATE, self::OTHER_TIME );
+
+		$_POST = array(
+			'woocommerce_meta_nonce' => 'invalid',
+			'wc4jp-delivery-date'    => '2027-01-15',
+		);
+		$this->delivery()->save_meta_box( $order->get_id() );
+		$_POST = array();
+
+		$this->assertSame( self::OTHER_DATE, $this->stored( $order, '_wc_other/jp4wc/delivery-date' ) );
 	}
 }

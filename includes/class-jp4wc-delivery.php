@@ -34,6 +34,28 @@ class JP4WC_Delivery {
 	private static $now = null;
 
 	/**
+	 * The order meta keys of the Checkout block's delivery fields, which
+	 * WooCommerce prints itself (show_in_order).
+	 *
+	 * @since 3.4.2
+	 */
+	private const BLOCK_META_KEYS = array(
+		'date' => '_wc_other/jp4wc/delivery-date',
+		'time' => '_wc_other/jp4wc/delivery-time',
+	);
+
+	/**
+	 * The order meta keys of the classic checkout's delivery fields. The
+	 * delivery inputs of the "Shipping Detail" box have the same IDs.
+	 *
+	 * @since 3.4.2
+	 */
+	private const CLASSIC_META_KEYS = array(
+		'date' => 'wc4jp-delivery-date',
+		'time' => 'wc4jp-delivery-time-zone',
+	);
+
+	/**
 	 * __construct function.
 	 *
 	 * @access public
@@ -767,11 +789,6 @@ class JP4WC_Delivery {
 			return;
 		}
 
-		$has_date_or_time = $this->has_date_or_time( $order );
-		if ( ! $has_date_or_time || ( isset( $has_date_or_time['is_block'] ) && $has_date_or_time['is_block'] ) ) {
-			return;
-		}
-
 		// Mark as displayed.
 		$displayed_orders[ $order_id ] = true;
 
@@ -779,6 +796,11 @@ class JP4WC_Delivery {
 	}
 	/**
 	 * Helper: Display Date and Timeslot
+	 *
+	 * For the order details page and the emails, where WooCommerce prints
+	 * the Checkout block's delivery fields itself: a value kept in them is
+	 * left out, so the customer sees each value once (#369). The order list
+	 * shows every value (display_in_order_list()).
 	 *
 	 * @param object $order WP_Order.
 	 * @param bool   $show_title Display title.
@@ -788,9 +810,48 @@ class JP4WC_Delivery {
 
 		$date_time = $this->has_date_or_time( $order );
 
-		if ( ! $date_time || ( isset( $date_time['is_block'] ) && $date_time['is_block'] ) ) {
+		if ( ! $date_time ) {
 			return;
 		}
+		if ( ! empty( $date_time['block_fields'] ) ) {
+			foreach ( $date_time['block_fields'] as $field ) {
+				$date_time[ $field ] = false;
+			}
+			if ( false === $date_time['date'] && false === $date_time['time'] ) {
+				return;
+			}
+		}
+
+		$this->print_date_and_time_zone( $order, $date_time, $show_title, $plain_text );
+	}
+
+	/**
+	 * Admin: Display every delivery value of an order in the order list,
+	 * those of the Checkout block's fields included.
+	 *
+	 * @since 3.4.2
+	 *
+	 * @param WC_Order $order The order.
+	 */
+	private function display_in_order_list( $order ) {
+		$date_time = $this->has_date_or_time( $order );
+
+		if ( $date_time ) {
+			$this->print_date_and_time_zone( $order, $date_time );
+		}
+	}
+
+	/**
+	 * Helper: Print a delivery date and time.
+	 *
+	 * @since 3.4.2 Split from display_date_and_time_zone().
+	 *
+	 * @param WC_Order $order      The order.
+	 * @param array    $date_time  The values to print, as has_date_or_time() returns them.
+	 * @param bool     $show_title Display title.
+	 * @param bool     $plain_text Display as plain text.
+	 */
+	private function print_date_and_time_zone( $order, $date_time, $show_title = false, $plain_text = false ) {
 		if ( '0' === $date_time['date'] ) {
 			$date_time['date'] = get_option( 'wc4jp-unspecified-date' );
 		}
@@ -852,11 +913,6 @@ class JP4WC_Delivery {
 	 * @param bool   $plain_text Plain text.
 	 */
 	public function email_order_delivery_details( $order, $sent_to_admin, $plain_text ) {
-		$has_date_or_time = $this->has_date_or_time( $order );
-		if ( ! $has_date_or_time || isset( $has_date_or_time['is_block'] ) ) {
-			return;
-		}
-
 		if ( $plain_text ) {
 			$this->display_date_and_time_zone( $order, true, true );
 		} else {
@@ -867,8 +923,16 @@ class JP4WC_Delivery {
 	/**
 	 * Helper: Check if order has date or time
 	 *
+	 * Since 3.4.2 the value in the Checkout block's field comes first (#369);
+	 * see get_delivery_meta().
+	 *
 	 * @param object $order WP_Order.
-	 * @return array|bool
+	 * @return array|bool False without a value, otherwise `date` and `time`
+	 *                    (false when empty), `is_block` (true, only for an
+	 *                    order that keeps them in the Checkout block's
+	 *                    fields) and, for such an order, `block_fields`: the
+	 *                    names of the values in those fields, which
+	 *                    WooCommerce prints itself.
 	 */
 	public function has_date_or_time( $order ) {
 		$meta     = array(
@@ -876,47 +940,93 @@ class JP4WC_Delivery {
 			'time' => false,
 		);
 		$has_meta = false;
-		$is_block = false;
+		$delivery = $this->get_delivery_meta( $order );
 
-		// Check both shortcode and Checkout Block meta keys for delivery date.
-		$date = $order->get_meta( 'wc4jp-delivery-date', true );
-		if ( empty( $date ) ) {
-			// Fallback to Checkout Block meta key.
-			$date = $order->get_meta( '_wc_other/jp4wc/delivery-date', true );
-			if ( ! empty( $date ) ) {
-				$is_block = true;
+		foreach ( array( 'date', 'time' ) as $field ) {
+			if ( $delivery['values'][ $field ] ) {
+				$meta[ $field ] = $delivery['values'][ $field ];
+				$has_meta       = true;
 			}
 		}
 
-		// Check both shortcode and Checkout Block meta keys for delivery time.
-		$time = $order->get_meta( 'wc4jp-delivery-time-zone', true );
-		if ( empty( $time ) ) {
-			// Fallback to Checkout Block meta key.
-			$time = $order->get_meta( '_wc_other/jp4wc/delivery-time', true );
-			if ( ! empty( $time ) ) {
-				$is_block = true;
-			}
+		if ( ! $has_meta ) {
+			return false;
 		}
 
-		if ( ( $date && '' !== $date ) ) {
-			$meta['date'] = $date;
-			$has_meta     = true;
+		if ( $delivery['is_block'] ) {
+			$meta['is_block']     = true;
+			$meta['block_fields'] = array_keys( array_filter( $delivery['in_block'] ) );
 		}
 
-		if ( ( $time && '' !== $time ) ) {
-			$meta['time'] = $time;
-			$has_meta     = true;
+		return $meta;
+	}
+
+	/**
+	 * Helper: The delivery date and time of an order, and where they are kept.
+	 *
+	 * An order keeps them in one place: in the Checkout block's fields
+	 * (BLOCK_META_KEYS) when it has a value there, or when it has neither
+	 * value but was placed with those fields; otherwise in the classic
+	 * checkout's (CLASSIC_META_KEYS). Up to 3.4.1, updating a Checkout block
+	 * order in the admin also copied the values of the "Shipping Detail"
+	 * box to the classic keys, and the two could then differ (#369): the
+	 * Checkout block's value is the one in force. A value kept only under
+	 * the classic key (entered in the box where the customer chose none) is
+	 * used as it is.
+	 *
+	 * @since 3.4.2
+	 *
+	 * @param WC_Order $order The order.
+	 * @return array {
+	 *     @type bool  $is_block Whether the order keeps them in the Checkout block's fields.
+	 *     @type array $values   The values in force, keyed by `date` and `time` ('' for none).
+	 *     @type array $in_block Whether each value is the one in the Checkout block's field, keyed the same way.
+	 * }
+	 */
+	private function get_delivery_meta( $order ) {
+		$values    = array();
+		$in_block  = array();
+		$has_block = false;
+		$has_other = false;
+
+		foreach ( array( 'date', 'time' ) as $field ) {
+			$block   = $this->get_meta_string( $order, self::BLOCK_META_KEYS[ $field ] );
+			$classic = $this->get_meta_string( $order, self::CLASSIC_META_KEYS[ $field ] );
+
+			$in_block[ $field ] = ! empty( $block );
+			$values[ $field ]   = $in_block[ $field ] ? $block : $classic;
+			$has_block          = $has_block || $in_block[ $field ];
+			$has_other          = $has_other || ! empty( $classic );
 		}
 
-		if ( $is_block ) {
-			$meta['is_block'] = true;
+		if ( $has_block ) {
+			$is_block = true;
+		} elseif ( $has_other ) {
+			$is_block = false;
+		} else {
+			$is_block = $order->meta_exists( self::BLOCK_META_KEYS['date'] ) || $order->meta_exists( self::BLOCK_META_KEYS['time'] );
 		}
 
-		if ( $has_meta ) {
-			return $meta;
-		}
+		return array(
+			'is_block' => $is_block,
+			'values'   => $values,
+			'in_block' => $in_block,
+		);
+	}
 
-		return false;
+	/**
+	 * Helper: An order meta value as a string ('' when missing or not a
+	 * scalar).
+	 *
+	 * @since 3.4.2
+	 *
+	 * @param WC_Order $order The order.
+	 * @param string   $key   The meta key.
+	 * @return string
+	 */
+	private function get_meta_string( $order, $key ) {
+		$value = $order->get_meta( $key, true );
+		return is_scalar( $value ) ? (string) $value : '';
 	}
 
 	/**
@@ -960,7 +1070,7 @@ class JP4WC_Delivery {
 
 		switch ( $column ) {
 			case 'wc4jp_delivery':
-				$this->display_date_and_time_zone( $the_order );
+				$this->display_in_order_list( $the_order );
 				// Mark as displayed.
 				$displayed_columns[ $display_key ] = true;
 
@@ -975,7 +1085,7 @@ class JP4WC_Delivery {
 	 */
 	public function render_hpos_shop_order_columns( $column, $order ) {
 		if ( 'wc4jp_delivery' === $column ) {
-			$this->display_date_and_time_zone( $order );
+			$this->display_in_order_list( $order );
 		}
 	}
 
@@ -1026,6 +1136,15 @@ class JP4WC_Delivery {
 	/**
 	 * Save the meta box for shipment info on the order page.
 	 *
+	 * The box is where an order's delivery date and time are edited. For an
+	 * order that keeps them in the Checkout block's fields they are saved
+	 * there, and the classic keys earlier versions copied them to are
+	 * deleted, so the order keeps one value of each (#369); the order edit
+	 * form of WooCommerce no longer lists those fields
+	 * (JP4WC_Delivery_Blocks_Integration::remove_fields_from_admin_edit_form()),
+	 * which saves after this box and replaced its values. A value equal to
+	 * the saved one is not written.
+	 *
 	 * @access public
 	 * @param string $post_id Post ID.
 	 */
@@ -1033,37 +1152,54 @@ class JP4WC_Delivery {
 		if ( ! isset( $_POST['woocommerce_meta_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['woocommerce_meta_nonce'] ) ), 'woocommerce_save_data' ) ) {
 			return;
 		}
-		$order           = wc_get_order( $post_id );
-		$shipping_fields = $this->shipping_fields( $order );
+		$order = wc_get_order( $post_id );
+		if ( ! $order ) {
+			return;
+		}
+
+		$is_block      = $this->get_delivery_meta( $order )['is_block'];
+		$delivery_keys = $is_block ? self::BLOCK_META_KEYS : self::CLASSIC_META_KEYS;
+		// The meta key each delivery input of the box is saved under.
+		$delivery_targets = array(
+			self::CLASSIC_META_KEYS['date'] => $delivery_keys['date'],
+			self::CLASSIC_META_KEYS['time'] => $delivery_keys['time'],
+		);
+		$shipping_fields  = $this->shipping_fields( $order );
+		$posted_delivery  = false;
+		$changed          = false;
 
 		foreach ( $shipping_fields as $field ) {
-			if ( isset( $_POST[ $field['id'] ] ) && 0 !== $_POST[ $field['id'] ] ) {
-				$value = wc_clean( sanitize_text_field( wp_unslash( $_POST[ $field['id'] ] ) ) );
-
-				// For delivery date and time, check if this order was created via Checkout Block.
-				if ( 'wc4jp-delivery-date' === $field['id'] || 'wc4jp-delivery-time-zone' === $field['id'] ) {
-					// Check which meta key format this order uses,.
-					$has_block_meta = false;
-					if ( 'wc4jp-delivery-date' === $field['id'] ) {
-						$has_block_meta = ! empty( $order->get_meta( '_wc_other/jp4wc/delivery-date', true ) );
-					} elseif ( 'wc4jp-delivery-time-zone' === $field['id'] ) {
-						$has_block_meta = ! empty( $order->get_meta( '_wc_other/jp4wc/delivery-time', true ) );
-					}
-
-					// If order has block meta, update both the block meta and shortcode meta for consistency.
-					if ( $has_block_meta ) {
-						if ( 'wc4jp-delivery-date' === $field['id'] ) {
-							$order->update_meta_data( '_wc_other/jp4wc/delivery-date', $value );
-						} elseif ( 'wc4jp-delivery-time-zone' === $field['id'] ) {
-							$order->update_meta_data( '_wc_other/jp4wc/delivery-time', $value );
-						}
-					}
-				}
-
-				// Always update the standard meta key.
-				$order->update_meta_data( $field['id'], $value );
-				$order->save();
+			if ( ! isset( $field['id'] ) || ! isset( $_POST[ $field['id'] ] ) ) {
+				continue;
 			}
+			$value = wc_clean( sanitize_text_field( wp_unslash( $_POST[ $field['id'] ] ) ) );
+
+			if ( isset( $delivery_targets[ $field['id'] ] ) ) {
+				$meta_key        = $delivery_targets[ $field['id'] ];
+				$posted_delivery = true;
+			} else {
+				$meta_key = $field['id'];
+			}
+
+			if ( $this->get_meta_string( $order, $meta_key ) === $value ) {
+				continue;
+			}
+			$order->update_meta_data( $meta_key, $value );
+			$changed = true;
+		}
+
+		// The copies earlier versions made of a Checkout block order's values.
+		if ( $posted_delivery && $is_block ) {
+			foreach ( self::CLASSIC_META_KEYS as $meta_key ) {
+				if ( $order->meta_exists( $meta_key ) ) {
+					$order->delete_meta_data( $meta_key );
+					$changed = true;
+				}
+			}
+		}
+
+		if ( $changed ) {
+			$order->save();
 		}
 	}
 	/**
@@ -1075,17 +1211,10 @@ class JP4WC_Delivery {
 	 */
 	public function shipping_fields( $order ) {
 		if ( $order ) {
-			// Check both shortcode and Checkout Block meta keys for delivery date.
-			$date = $order->get_meta( 'wc4jp-delivery-date', true );
-			if ( empty( $date ) ) {
-				$date = $order->get_meta( '_wc_other/jp4wc/delivery-date', true );
-			}
-
-			// Check both shortcode and Checkout Block meta keys for delivery time.
-			$time = $order->get_meta( 'wc4jp-delivery-time-zone', true );
-			if ( empty( $time ) ) {
-				$time = $order->get_meta( '_wc_other/jp4wc/delivery-time', true );
-			}
+			// The values in force, wherever the order keeps them (#369).
+			$delivery = $this->get_delivery_meta( $order );
+			$date     = $delivery['values']['date'];
+			$time     = $delivery['values']['time'];
 
 			$delivery_date = $order->get_meta( 'wc4jp-tracking-ship-date', true );
 		} else {
