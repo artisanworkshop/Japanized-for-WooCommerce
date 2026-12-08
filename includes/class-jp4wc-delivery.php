@@ -45,6 +45,16 @@ class JP4WC_Delivery {
 	);
 
 	/**
+	 * The IDs the Checkout block's delivery fields are registered with.
+	 *
+	 * @since 3.4.2
+	 */
+	private const BLOCK_FIELD_IDS = array(
+		'date' => 'jp4wc/delivery-date',
+		'time' => 'jp4wc/delivery-time',
+	);
+
+	/**
 	 * The order meta keys of the classic checkout's delivery fields. The
 	 * delivery inputs of the "Shipping Detail" box have the same IDs.
 	 *
@@ -798,9 +808,10 @@ class JP4WC_Delivery {
 	 * Helper: Display Date and Timeslot
 	 *
 	 * For the order details page and the emails, where WooCommerce prints
-	 * the Checkout block's delivery fields itself: a value kept in them is
-	 * left out, so the customer sees each value once (#369). The order list
-	 * shows every value (display_in_order_list()).
+	 * the Checkout block's delivery fields itself: a value it prints
+	 * (`block_fields` of has_date_or_time()) is left out, so the customer
+	 * sees each value once (#369). The order list shows every value
+	 * (display_in_order_list()).
 	 *
 	 * @param object $order WP_Order.
 	 * @param bool   $show_title Display title.
@@ -923,16 +934,16 @@ class JP4WC_Delivery {
 	/**
 	 * Helper: Check if order has date or time
 	 *
-	 * Since 3.4.2 the value in the Checkout block's field comes first (#369);
-	 * see get_delivery_meta().
+	 * See get_delivery_meta() for where the values are read from (#369).
 	 *
 	 * @param object $order WP_Order.
 	 * @return array|bool False without a value, otherwise `date` and `time`
 	 *                    (false when empty), `is_block` (true, only for an
 	 *                    order that keeps them in the Checkout block's
-	 *                    fields) and, for such an order, `block_fields`: the
-	 *                    names of the values in those fields, which
-	 *                    WooCommerce prints itself.
+	 *                    fields) and, for such an order, `block_fields`
+	 *                    (since 3.4.2): the names of the values WooCommerce
+	 *                    prints itself, those kept in a Checkout block field
+	 *                    that is registered in this request.
 	 */
 	public function has_date_or_time( $order ) {
 		$meta     = array(
@@ -955,7 +966,12 @@ class JP4WC_Delivery {
 
 		if ( $delivery['is_block'] ) {
 			$meta['is_block']     = true;
-			$meta['block_fields'] = array_keys( array_filter( $delivery['in_block'] ) );
+			$meta['block_fields'] = array();
+			foreach ( array_keys( array_filter( $delivery['in_block'] ) ) as $field ) {
+				if ( $this->is_registered_block_field( $field ) ) {
+					$meta['block_fields'][] = $field;
+				}
+			}
 		}
 
 		return $meta;
@@ -967,12 +983,18 @@ class JP4WC_Delivery {
 	 * An order keeps them in one place: in the Checkout block's fields
 	 * (BLOCK_META_KEYS) when it has a value there, or when it has neither
 	 * value but was placed with those fields; otherwise in the classic
-	 * checkout's (CLASSIC_META_KEYS). Up to 3.4.1, updating a Checkout block
-	 * order in the admin also copied the values of the "Shipping Detail"
-	 * box to the classic keys, and the two could then differ (#369): the
-	 * Checkout block's value is the one in force. A value kept only under
-	 * the classic key (entered in the box where the customer chose none) is
-	 * used as it is.
+	 * checkout's (CLASSIC_META_KEYS).
+	 *
+	 * Each value is read as up to 3.4.1: the classic key first, then the
+	 * Checkout block's field. Up to 3.4.1, updating a Checkout block order
+	 * in the admin also copied the values of the "Shipping Detail" box to
+	 * the classic keys, and WooCommerce then saved its own form over the
+	 * Checkout block's fields (#369), so where the two differ the classic
+	 * key mostly holds the value the store set: the date the customer chose
+	 * when WooCommerce no longer offered it (#368), or a value changed in
+	 * the box. It is also the value the box, the order list and other
+	 * plugins showed. The next update in the admin saves it in the Checkout
+	 * block's field and deletes the copy (save_meta_box()).
 	 *
 	 * @since 3.4.2
 	 *
@@ -980,7 +1002,7 @@ class JP4WC_Delivery {
 	 * @return array {
 	 *     @type bool  $is_block Whether the order keeps them in the Checkout block's fields.
 	 *     @type array $values   The values in force, keyed by `date` and `time` ('' for none).
-	 *     @type array $in_block Whether each value is the one in the Checkout block's field, keyed the same way.
+	 *     @type array $in_block Whether each value is the one kept in the Checkout block's field, keyed the same way.
 	 * }
 	 */
 	private function get_delivery_meta( $order ) {
@@ -993,9 +1015,9 @@ class JP4WC_Delivery {
 			$block   = $this->get_meta_string( $order, self::BLOCK_META_KEYS[ $field ] );
 			$classic = $this->get_meta_string( $order, self::CLASSIC_META_KEYS[ $field ] );
 
-			$in_block[ $field ] = ! empty( $block );
-			$values[ $field ]   = $in_block[ $field ] ? $block : $classic;
-			$has_block          = $has_block || $in_block[ $field ];
+			$values[ $field ]   = ! empty( $classic ) ? $classic : $block;
+			$in_block[ $field ] = ! empty( $block ) && $values[ $field ] === $block;
+			$has_block          = $has_block || ! empty( $block );
 			$has_other          = $has_other || ! empty( $classic );
 		}
 
@@ -1027,6 +1049,26 @@ class JP4WC_Delivery {
 	private function get_meta_string( $order, $key ) {
 		$value = $order->get_meta( $key, true );
 		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * Helper: Whether a Checkout block delivery field is registered in this
+	 * request. WooCommerce prints only the values of registered fields; a
+	 * field is not registered while its setting is off or it has no option
+	 * to offer (JP4WC_Delivery_Blocks_Integration::register_checkout_fields()).
+	 *
+	 * @since 3.4.2
+	 *
+	 * @param string $field `date` or `time`.
+	 * @return bool
+	 */
+	private function is_registered_block_field( $field ) {
+		if ( ! class_exists( 'Automattic\WooCommerce\Blocks\Package' ) || ! class_exists( 'Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFields' ) ) {
+			return false;
+		}
+		$checkout_fields = \Automattic\WooCommerce\Blocks\Package::container()->get( \Automattic\WooCommerce\Blocks\Domain\Services\CheckoutFields::class );
+
+		return method_exists( $checkout_fields, 'is_field' ) && $checkout_fields->is_field( self::BLOCK_FIELD_IDS[ $field ] );
 	}
 
 	/**
@@ -1138,8 +1180,9 @@ class JP4WC_Delivery {
 	 *
 	 * The box is where an order's delivery date and time are edited. For an
 	 * order that keeps them in the Checkout block's fields they are saved
-	 * there, and the classic keys earlier versions copied them to are
-	 * deleted, so the order keeps one value of each (#369); the order edit
+	 * there, and the copy an earlier version made of each saved input under
+	 * its classic key is deleted, so the order keeps one value of each
+	 * (#369); the order edit
 	 * form of WooCommerce no longer lists those fields
 	 * (JP4WC_Delivery_Blocks_Integration::remove_fields_from_admin_edit_form()),
 	 * which saves after this box and replaced its values. A value equal to
@@ -1165,7 +1208,7 @@ class JP4WC_Delivery {
 			self::CLASSIC_META_KEYS['time'] => $delivery_keys['time'],
 		);
 		$shipping_fields  = $this->shipping_fields( $order );
-		$posted_delivery  = false;
+		$posted_delivery  = array();
 		$changed          = false;
 
 		foreach ( $shipping_fields as $field ) {
@@ -1175,8 +1218,8 @@ class JP4WC_Delivery {
 			$value = wc_clean( sanitize_text_field( wp_unslash( $_POST[ $field['id'] ] ) ) );
 
 			if ( isset( $delivery_targets[ $field['id'] ] ) ) {
-				$meta_key        = $delivery_targets[ $field['id'] ];
-				$posted_delivery = true;
+				$meta_key          = $delivery_targets[ $field['id'] ];
+				$posted_delivery[] = $field['id'];
 			} else {
 				$meta_key = $field['id'];
 			}
@@ -1188,9 +1231,10 @@ class JP4WC_Delivery {
 			$changed = true;
 		}
 
-		// The copies earlier versions made of a Checkout block order's values.
-		if ( $posted_delivery && $is_block ) {
-			foreach ( self::CLASSIC_META_KEYS as $meta_key ) {
+		// The copies earlier versions made of a Checkout block order's values,
+		// of the inputs saved above: their IDs are the classic keys.
+		if ( $is_block ) {
+			foreach ( $posted_delivery as $meta_key ) {
 				if ( $order->meta_exists( $meta_key ) ) {
 					$order->delete_meta_data( $meta_key );
 					$changed = true;
