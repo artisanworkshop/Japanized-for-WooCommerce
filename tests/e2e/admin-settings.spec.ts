@@ -4,7 +4,7 @@
  * Verifies that the settings page loads, toggles persist after save,
  * and the REST API reflects the saved values.
  */
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { login, getJp4wcSettings, setJp4wcSettings } from './utils/helpers';
 
 const BASE_URL = process.env.WP_BASE_URL ?? 'http://localhost:8891';
@@ -65,6 +65,97 @@ test( 'the General tab links to JP4WC PRO with the campaign parameters only', as
 		{ timeout: 15_000 }
 	);
 	await expect( link ).toHaveAttribute( 'target', '_blank' );
+} );
+
+// ---------------------------------------------------------------------------
+// Field widths (#392)
+// ---------------------------------------------------------------------------
+
+/**
+ * Returns the rendered width of an element.
+ *
+ * @param locator Element.
+ * @return Width in CSS pixels.
+ */
+const widthOf = ( locator: Locator ) =>
+	locator.evaluate( ( el ) => el.getBoundingClientRect().width );
+
+/**
+ * Returns the width of the control that holds a field and the width of the
+ * content box of its row.
+ *
+ * @param field Field.
+ * @return Both widths in CSS pixels.
+ */
+const controlAndRow = ( field: Locator ) =>
+	field.evaluate( ( el ) => {
+		const control = el.closest( '.components-base-control' ) as HTMLElement;
+		const row = control.parentElement as HTMLElement;
+		const style = getComputedStyle( row );
+		return {
+			control: control.getBoundingClientRect().width,
+			row:
+				row.clientWidth -
+				parseFloat( style.paddingLeft ) -
+				parseFloat( style.paddingRight ),
+		};
+	} );
+
+test( 'fields of the same kind have the same width, whatever their help text', async ( {
+	page,
+} ) => {
+	await login( page, BASE_URL );
+
+	// Shipment tab: the help text of "Delivery Term" is much longer than the one of "Start Date".
+	await page.goto(
+		`${ BASE_URL }/wp-admin/admin.php?page=jp4wc-settings&tab=shipment`
+	);
+	const startDate = page.getByLabel( 'Start Date', { exact: true } );
+	await startDate.waitFor( { state: 'visible', timeout: 15_000 } );
+	expect(
+		await widthOf( page.getByLabel( 'Delivery Term', { exact: true } ) )
+	).toBe( await widthOf( startDate ) );
+
+	const unspecifiedDate = await widthOf(
+		page.getByLabel( 'Unspecified date description', { exact: true } )
+	);
+	expect(
+		await widthOf( page.getByLabel( 'Delivery deadline', { exact: true } ) )
+	).toBe( unspecifiedDate );
+	expect(
+		await widthOf( page.getByLabel( 'Date format', { exact: true } ) )
+	).toBe( unspecifiedDate );
+
+	// The control takes its row, so its label is not squeezed to the width of the select.
+	const dateFormat = await controlAndRow(
+		page.getByLabel( 'Date format', { exact: true } )
+	);
+	expect( dateFormat.control ).toBe( dateFormat.row );
+
+	// Payment tab: the options of "Includes taxes" are longer than the ones of "Tax Class".
+	await page.goto(
+		`${ BASE_URL }/wp-admin/admin.php?page=jp4wc-settings&tab=payment`
+	);
+	const feeName = page.getByLabel( 'Fee name', { exact: true } );
+	await feeName.waitFor( { state: 'visible', timeout: 15_000 } );
+	const feeNameWidth = await widthOf( feeName );
+	expect(
+		await widthOf( page.getByLabel( 'Includes taxes', { exact: true } ) )
+	).toBe( feeNameWidth );
+	expect(
+		await widthOf( page.getByLabel( 'Tax Class', { exact: true } ) )
+	).toBe( feeNameWidth );
+	expect(
+		await widthOf(
+			page.getByLabel( 'Maximum cart value to which adding fee', {
+				exact: true,
+			} )
+		)
+	).toBe(
+		await widthOf(
+			page.getByLabel( 'Extra charge amount', { exact: true } )
+		)
+	);
 } );
 
 // ---------------------------------------------------------------------------
