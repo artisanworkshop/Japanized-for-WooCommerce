@@ -19,7 +19,8 @@ use Automattic\WooCommerce\Blocks\Package;
  * list with the first option (#368).
  *
  * The box is now the one place to edit them: the selects are taken off the
- * form, and a Checkout block order keeps the values only in its own fields.
+ * form, and the box saves a Checkout block order's values in its own fields
+ * and deletes the copies.
  * Each update here runs what WordPress runs: the box (priority 0) and then
  * WooCommerce's save (priority 40), with what a browser posts for the form.
  */
@@ -165,11 +166,13 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Turn on both delivery fields with one time zone, and register them.
+	 * Turn on the delivery fields with one time zone, and register them.
+	 *
+	 * @param bool $time Whether to turn on the time field too.
 	 */
-	private function register_fields() {
+	private function register_fields( $time = true ) {
 		update_option( 'wc4jp-delivery-date', '1' );
-		update_option( 'wc4jp-delivery-time-zone', '1' );
+		update_option( 'wc4jp-delivery-time-zone', $time ? '1' : '' );
 		update_option(
 			'wc4jp_time_zone_details',
 			array(
@@ -515,6 +518,22 @@ class JP4WC_Delivery_Admin_Order_Fields_Test extends WP_UnitTestCase {
 		$this->assertSame( self::OTHER_TIME, $this->stored( $order, '_wc_other/jp4wc/delivery-time' ) );
 		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-date' ) );
 		$this->assertFalse( $this->stored( $order, 'wc4jp-delivery-time-zone' ) );
+
+		$mail = $this->customer_processing_mail();
+		$this->assertSame( 1, substr_count( $mail, self::OTHER_DATE ), $mail );
+		$this->assertSame( 1, substr_count( $mail, self::OTHER_TIME ), $mail );
+	}
+
+	/**
+	 * A value of a field the request does not register, which WooCommerce
+	 * does not print, is printed once by JP4WC.
+	 */
+	public function test_a_value_of_a_field_not_registered_is_printed_once() {
+		$this->register_fields( false );
+		$this->add_woocommerce_admin_fields();
+		$order = $this->block_order( self::OTHER_DATE, self::OTHER_TIME );
+
+		$this->update_order( $order, array(), 'processing' );
 
 		$mail = $this->customer_processing_mail();
 		$this->assertSame( 1, substr_count( $mail, self::OTHER_DATE ), $mail );

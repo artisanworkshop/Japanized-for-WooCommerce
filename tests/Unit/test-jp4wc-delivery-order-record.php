@@ -207,9 +207,10 @@ class JP4WC_Delivery_Order_Record_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The values WooCommerce prints are those of registered fields only.
+	 * `block_fields` (the values WooCommerce prints) lists registered fields
+	 * only.
 	 */
-	public function test_woocommerce_prints_only_registered_fields() {
+	public function test_block_fields_are_registered_fields_only() {
 		$order = $this->create_order(
 			array(
 				'_wc_other/jp4wc/delivery-date' => '2027-03-31',
