@@ -182,12 +182,13 @@ class Artws_Sec_Editions {
 	 *               were left as they are, with the reason.
 	 */
 	public static function normalize( array $records, array $names ) {
-		$result = array(
+		$result  = array(
 			'records'    => array(),
 			'normalized' => 0,
 			'left_as_is' => array(),
 		);
-		$merged = array();
+		$merged  = array();
+		$present = self::editions_present( $records, $names );
 
 		foreach ( $records as $index => $record ) {
 			$type     = is_array( $record ) && is_array( $record['software'] ?? null ) ? ( $record['software']['type'] ?? null ) : null;
@@ -198,7 +199,7 @@ class Artws_Sec_Editions {
 				continue;
 			}
 
-			$split = self::split( $record, $names[ $index ] ?? null, $editions );
+			$split = self::split( $record, $names[ $index ] ?? null, $editions, $present[ $type . '/' . $slug ] ?? array() );
 			if ( is_array( $split ) ) {
 				foreach ( $split as $item ) {
 					$check = Artws_Sec_Record_Validator::check_record( $item, $type );
@@ -233,14 +234,48 @@ class Artws_Sec_Editions {
 	}
 
 	/**
+	 * Returns the editions that the ranges of one V3 record are placed in, by type/slug.
+	 *
+	 * An open bound is closed only toward an edition that the same Wordfence
+	 * record describes in a range of its own: when it does not, nothing says
+	 * that the other edition's versions are not affected.
+	 *
+	 * @param array $records Feed records of one V3 record.
+	 * @param array $names   V3 software[].name of each record.
+	 * @return array<string, string[]> Type/slug => edition keys.
+	 */
+	private static function editions_present( array $records, array $names ) {
+		$present = array();
+		foreach ( $records as $index => $record ) {
+			$type     = is_array( $record ) && is_array( $record['software'] ?? null ) ? ( $record['software']['type'] ?? null ) : null;
+			$slug     = is_array( $record ) && is_array( $record['software'] ?? null ) ? ( $record['software']['slug'] ?? null ) : null;
+			$editions = is_string( $type ) && is_string( $slug ) ? self::editions_for( $type, $slug ) : null;
+			if ( null === $editions || ! is_array( $record['affected_versions'] ?? null ) ) {
+				continue;
+			}
+			foreach ( $record['affected_versions'] as $range ) {
+				if ( ! is_array( $range ) || ! is_string( $range['from_version'] ?? null ) || ! is_string( $range['to_version'] ?? null ) ) {
+					continue;
+				}
+				$edition = self::range_edition( $range, $names[ $index ] ?? null, $editions );
+				if ( null !== $edition ) {
+					$present[ $type . '/' . $slug ][ $edition ] = $edition;
+				}
+			}
+		}
+		return array_map( 'array_values', $present );
+	}
+
+	/**
 	 * Splits one feed record into a record per edition.
 	 *
-	 * @param array $record   Feed record of registered software.
-	 * @param mixed $name     V3 software[].name.
-	 * @param array $editions The software's editions.
+	 * @param array    $record   Feed record of registered software.
+	 * @param mixed    $name     V3 software[].name.
+	 * @param array    $editions The software's editions.
+	 * @param string[] $present  Editions that the V3 record places ranges in.
 	 * @return array<string, array>|string Edition key => record, or why the record is left as it is.
 	 */
-	private static function split( array $record, $name, array $editions ) {
+	private static function split( array $record, $name, array $editions, array $present ) {
 		$ranges           = $record['affected_versions'] ?? null;
 		$patched_versions = $record['patched_versions'] ?? null;
 		if ( ! is_array( $ranges ) || ! array_is_list( $ranges ) || array() === $ranges ) {
@@ -290,9 +325,13 @@ class Artws_Sec_Editions {
 
 			$rewritten = array();
 			foreach ( $edition_ranges as $range ) {
-				$range = self::rewrite_range( $range, $edition, $editions, $parts, $patched );
+				$range = self::rewrite_range( $range, $edition, $editions, $parts, $patched, $present );
 				if ( null === $range ) {
 					return 'version not numeric';
+				}
+				// A range that holds no version would hide the vulnerability (a fix in the release the range starts in).
+				if ( self::is_empty( $range ) ) {
+					return 'empty range after the rewrite';
 				}
 				$rewritten[] = $range;
 			}
@@ -310,27 +349,30 @@ class Artws_Sec_Editions {
 	/**
 	 * Rewrites one range of an edition.
 	 *
-	 * An open bound is closed at the edition's span, so that it does not take
-	 * in another edition's versions. With release_parts, bounds become
-	 * releases: the lower bound the release it falls in, the upper bound the
-	 * first patched release at or above it (or the release after it when none
-	 * is), both so that every build of a release is on the same side.
+	 * An open bound is closed where the nearest edition on that side that the
+	 * record describes begins, so that it does not take in that edition's
+	 * versions (editions in between, which the record does not describe, stay
+	 * in). With release_parts, bounds become releases: the lower bound the
+	 * release it falls in, the upper bound the first patched release at or
+	 * above it (or the release after it when none is), both so that every
+	 * build of a release is on the same side.
 	 *
 	 * @param array    $range    Range of the record.
 	 * @param string   $edition  Edition of the range.
 	 * @param array    $editions The software's editions.
 	 * @param int      $parts    release_parts of the edition (0 for none).
 	 * @param string[] $patched  Patched versions of the edition (releases when $parts is set).
+	 * @param string[] $present  Editions that the V3 record places ranges in.
 	 * @return array|null The range, or null when a version cannot be read as a release.
 	 */
-	private static function rewrite_range( array $range, $edition, array $editions, $parts, array $patched ) {
+	private static function rewrite_range( array $range, $edition, array $editions, $parts, array $patched, array $present ) {
 		$from           = $range['from_version'];
 		$from_inclusive = $range['from_inclusive'];
 		$to             = $range['to_version'];
 		$to_inclusive   = $range['to_inclusive'];
 
 		if ( '*' === $from ) {
-			$low = self::span_start( $edition, $editions );
+			$low = self::span_start( $edition, $editions, $present );
 			if ( null !== $low ) {
 				$from           = $low;
 				$from_inclusive = true;
@@ -344,7 +386,7 @@ class Artws_Sec_Editions {
 		}
 
 		if ( '*' === $to ) {
-			$high = self::next_span_start( $edition, $editions );
+			$high = self::next_span_start( $edition, $editions, $present );
 			if ( null !== $high ) {
 				$to           = $high;
 				$to_inclusive = false;
@@ -391,8 +433,26 @@ class Artws_Sec_Editions {
 	}
 
 	/**
+	 * Whether a rewritten range holds no version.
+	 *
+	 * @param array $range Range.
+	 * @return bool
+	 */
+	private static function is_empty( array $range ) {
+		if ( '*' === $range['from_version'] || '*' === $range['to_version'] ) {
+			return false;
+		}
+		$order = version_compare( $range['from_version'], $range['to_version'] );
+		return $order > 0 || ( 0 === $order && ! ( $range['from_inclusive'] && $range['to_inclusive'] ) );
+	}
+
+	/**
 	 * Returns the edition of a range: by the first number of its upper bound
 	 * (of its lower bound when the upper one is open), else by the V3 name.
+	 *
+	 * A range is in no edition when its upper bound is an edition's first
+	 * version ("< 2.0" holds the versions below that edition, not its own),
+	 * or when its bounds are in two editions.
 	 *
 	 * @param array $range    Range.
 	 * @param mixed $name     V3 software[].name.
@@ -400,9 +460,39 @@ class Artws_Sec_Editions {
 	 * @return string|null
 	 */
 	private static function range_edition( array $range, $name, array $editions ) {
-		$bound   = '*' !== $range['to_version'] ? $range['to_version'] : $range['from_version'];
-		$edition = '*' !== $bound ? self::edition_by_major( $bound, $editions ) : null;
-		return $edition ?? self::edition_by_name( $name, $editions );
+		$from = $range['from_version'];
+		$to   = $range['to_version'];
+		if ( '*' !== $to ) {
+			$edition = self::edition_by_major( $to, $editions );
+			if ( null !== $edition ) {
+				if ( self::is_edition_start( $to, $editions[ $edition ] ) ) {
+					return null;
+				}
+				$lower = '*' !== $from ? self::edition_by_major( $from, $editions ) : null;
+				return null === $lower || $lower === $edition ? $edition : null;
+			}
+		} elseif ( '*' !== $from ) {
+			$edition = self::edition_by_major( $from, $editions );
+			if ( null !== $edition ) {
+				return $edition;
+			}
+		}
+		return self::edition_by_name( $name, $editions );
+	}
+
+	/**
+	 * Whether a version is the first version of an edition: its lowest major number, the rest zeros.
+	 *
+	 * @param string $version Version.
+	 * @param array  $edition Edition.
+	 * @return bool
+	 */
+	private static function is_edition_start( $version, array $edition ) {
+		$majors = $edition['major'] ?? array();
+		if ( array() === $majors || ! preg_match( '/^([0-9]{1,15})(?:\.0+)*$/D', $version, $match ) ) {
+			return false;
+		}
+		return min( $majors ) === (int) $match[1];
 	}
 
 	/**
@@ -446,41 +536,47 @@ class Artws_Sec_Editions {
 	}
 
 	/**
-	 * Returns where an edition's span starts, or null when no edition lies below it.
+	 * Returns where an open lower bound stops: just above the nearest edition
+	 * below that the record describes, or null when it describes none.
 	 *
-	 * @param string $edition  Edition.
-	 * @param array  $editions The software's editions.
+	 * @param string   $edition  Edition.
+	 * @param array    $editions The software's editions.
+	 * @param string[] $present  Editions that the V3 record places ranges in.
 	 * @return string|null
 	 */
-	private static function span_start( $edition, array $editions ) {
+	private static function span_start( $edition, array $editions, array $present ) {
 		$majors = $editions[ $edition ]['major'] ?? array();
 		if ( array() === $majors ) {
 			return null;
 		}
-		$low = min( $majors );
-		foreach ( $editions as $key => $other ) {
-			if ( $key !== $edition && array() !== ( $other['major'] ?? array() ) && min( $other['major'] ) < $low ) {
-				return (string) $low;
+		$low   = min( $majors );
+		$below = null;
+		foreach ( $present as $key ) {
+			$other = $editions[ $key ]['major'] ?? array();
+			if ( $key !== $edition && array() !== $other && max( $other ) < $low && ( null === $below || max( $other ) > max( $editions[ $below ]['major'] ) ) ) {
+				$below = $key;
 			}
 		}
-		return null;
+		return null === $below ? null : self::next_span_start( $below, $editions, array_keys( $editions ) );
 	}
 
 	/**
-	 * Returns where the next edition's span starts, or null when no edition lies above.
+	 * Returns where the nearest edition above, of those given, starts, or null when none lies above.
 	 *
-	 * @param string $edition  Edition.
-	 * @param array  $editions The software's editions.
+	 * @param string   $edition  Edition.
+	 * @param array    $editions The software's editions.
+	 * @param string[] $among    Editions to look at.
 	 * @return string|null
 	 */
-	private static function next_span_start( $edition, array $editions ) {
+	private static function next_span_start( $edition, array $editions, array $among ) {
 		$majors = $editions[ $edition ]['major'] ?? array();
 		if ( array() === $majors ) {
 			return null;
 		}
 		$high = max( $majors );
 		$next = null;
-		foreach ( $editions as $key => $other ) {
+		foreach ( $among as $key ) {
+			$other = $editions[ $key ] ?? array();
 			if ( $key === $edition || array() === ( $other['major'] ?? array() ) ) {
 				continue;
 			}
