@@ -132,6 +132,29 @@ class Artws_Sec_Feed_Converter_Test extends Artws_Sec_Feed_Test_Case {
 	}
 
 	/**
+	 * The V3 name of each software comes back beside its record, and stays out of the record.
+	 */
+	public function test_returns_the_v3_name_of_each_record() {
+		$record = self::v3_record(
+			2,
+			array(
+				self::v3_software( 'plugin', 'example-forms', array( 'name' => 'Example Forms' ) ),
+				self::v3_software( 'plugin', 'example-forms', array( 'name' => 'Example Forms Premium' ) ),
+				array_diff_key( self::v3_software( 'theme', 'example-theme' ), array( 'name' => true ) ),
+			)
+		);
+
+		$converted = Artws_Sec_Feed_Converter::convert( $record );
+
+		$this->assertSame( array( 'Example Forms', 'Example Forms Premium', null ), $converted['names'] );
+		$this->assertSame( array_keys( $converted['records'] ), array_keys( $converted['names'] ) );
+		foreach ( $converted['records'] as $item ) {
+			$this->assertSame( array( 'type', 'slug' ), array_keys( $item['software'] ) );
+		}
+		$this->assertSame( array(), Artws_Sec_Feed_Converter::convert( self::v3_record( 3, array(), array( 'informational' => true ) ) )['names'] );
+	}
+
+	/**
 	 * Informational records are left out entirely.
 	 */
 	public function test_informational_record_has_no_feed_records() {

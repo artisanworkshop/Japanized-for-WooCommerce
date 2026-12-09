@@ -274,6 +274,25 @@ class Artws_Sec_Admin {
 								foreach ( (array) ( $stats['excluded_reasons'] ?? array() ) as $reason => $count ) {
 									echo '<br>' . esc_html( $reason . ': ' . number_format_i18n( (int) $count ) );
 								}
+								echo '<br>';
+								printf(
+									/* translators: 1: software entries whose ranges were rewritten for their edition, 2: entries of software with editions published as Wordfence wrote them. */
+									esc_html__( 'Edition ranges rewritten: %1$s / left as Wordfence wrote them: %2$s', 'artws-security-hub' ),
+									esc_html( number_format_i18n( (int) ( $stats['editions_rewritten'] ?? 0 ) ) ),
+									esc_html( number_format_i18n( (int) ( $stats['editions_as_is'] ?? 0 ) ) )
+								);
+								?>
+							</td>
+						</tr>
+					<?php endif; ?>
+					<?php if ( ! empty( $status['stats']['edition_samples'] ) ) : ?>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Edition examples left as they are', 'artws-security-hub' ); ?></th>
+							<td>
+								<?php
+								foreach ( $status['stats']['edition_samples'] as $sample ) {
+									echo esc_html( ( $sample['id'] ?? '' ) . ' ' . ( $sample['slug'] ?? '' ) . ': ' . ( $sample['reason'] ?? '' ) ) . '<br>';
+								}
 								?>
 							</td>
 						</tr>
