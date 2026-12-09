@@ -330,7 +330,7 @@ class Artws_Sec_Editions {
 					return 'version not numeric';
 				}
 				// A range that holds no version would hide the vulnerability (a fix in the release the range starts in).
-				if ( self::is_empty( $range ) ) {
+				if ( self::is_empty( $range, $parts ) ) {
 					return 'empty range after the rewrite';
 				}
 				$rewritten[] = $range;
@@ -349,9 +349,11 @@ class Artws_Sec_Editions {
 	/**
 	 * Rewrites one range of an edition.
 	 *
-	 * An open bound is closed where the nearest edition on that side that the
-	 * record describes begins, so that it does not take in that edition's
-	 * versions (editions in between, which the record does not describe, stay
+	 * An open bound is closed only toward an edition that the record
+	 * describes, so that it does not take in that edition's versions: an open
+	 * upper bound stops where the nearest such edition above begins, an open
+	 * lower bound starts at the first edition above the nearest such edition
+	 * below (editions above that one, which the record does not describe, stay
 	 * in). With release_parts, bounds become releases: the lower bound the
 	 * release it falls in, the upper bound the first patched release at or
 	 * above it (or the release after it when none is), both so that every
@@ -433,16 +435,26 @@ class Artws_Sec_Editions {
 	}
 
 	/**
-	 * Whether a rewritten range holds no version.
+	 * Whether a rewritten range holds no version (no release, with release_parts).
+	 *
+	 * With release_parts, the bounds are compared as releases: "[2 .. 2.0.0)"
+	 * holds "2" and "2.0", but no build such as 2.0.0.5.
 	 *
 	 * @param array $range Range.
+	 * @param int   $parts release_parts of the edition (0 for none).
 	 * @return bool
 	 */
-	private static function is_empty( array $range ) {
-		if ( '*' === $range['from_version'] || '*' === $range['to_version'] ) {
+	private static function is_empty( array $range, $parts ) {
+		$from = $range['from_version'];
+		$to   = $range['to_version'];
+		if ( '*' === $from || '*' === $to ) {
 			return false;
 		}
-		$order = version_compare( $range['from_version'], $range['to_version'] );
+		if ( $parts > 0 ) {
+			$from = self::release( $from, $parts ) ?? $from;
+			$to   = self::release( $to, $parts ) ?? $to;
+		}
+		$order = version_compare( $from, $to );
 		return $order > 0 || ( 0 === $order && ! ( $range['from_inclusive'] && $range['to_inclusive'] ) );
 	}
 
@@ -536,8 +548,9 @@ class Artws_Sec_Editions {
 	}
 
 	/**
-	 * Returns where an open lower bound stops: just above the nearest edition
-	 * below that the record describes, or null when it describes none.
+	 * Returns where an open lower bound starts: at the first edition above the
+	 * nearest edition below that the record describes, or null when it
+	 * describes none.
 	 *
 	 * @param string   $edition  Edition.
 	 * @param array    $editions The software's editions.
