@@ -5,9 +5,9 @@
 - 開始: 2026-12-09
 - 引数: auto-commit
 - PR: #401 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/401
-- 現在のステップ: 5-6(CI 待ち → G1 依頼)
-- Copilot: 依頼 0 回
-- Codex: 依頼 0 回
+- 現在のステップ: 7 → 6(G1 記録の push 後、Copilot に G2 を依頼)
+- Copilot: 依頼 1 回 / 未収束(G1 で保留 1)
+- Codex: 依頼 1 回 / 収束(G1 で新規指摘なし)
 
 ## 計画で決めたこと(2026-12-09 承認)
 - 段階 1 だけ(サーバー・契約・両方のテスト)。段階 2 は別 PR
@@ -27,3 +27,4 @@
 | 2026-12-09 13:25 | 3 | ユーザーが「直してから PR へ」を選択。f543c450: 範囲をエディションの最初のリリースから数えて空を判定（R1-1 の残り）、網羅テスト追加、ミューテーション 4/5 CAUGHT（残り 1 は二重の守り）、サーバー 587 件 green、実データ不変 |
 | 2026-12-09 13:33 | 4 | 初回 push（upstream、HEAD 359d7b53、T=2026-12-09T04:32:19Z）、PR #401 作成（milestone Version 3.4.2） |
 | 2026-12-09 13:45 | 5 | CI red: artws-security-hub の `Artws_Sec_Admin_Sites_Test::test_list_pages`（この PR の差分外）。WordPress 7.2 で esc_url() の & が `&#38;` になった（#400 と同類）。WP 7.2 環境で再現 → テストの正規表現が両方の形を受け付けるよう修正、7.2 / 7.1.3 とも 587 件 green |
+| 2026-12-09 13:50 | 6-7 | G1(d4bc367e、CI green): Codex 指摘なし = 収束、Copilot 1 件(G1-1 版の差し替え中の混在、Low → 保留・backlog)。修正なし |
