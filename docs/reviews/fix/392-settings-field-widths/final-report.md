@@ -34,12 +34,11 @@
 ## 品質ゲート
 - CI: red。PHP 8.5 / WP latest / WC latest の PHPUnit 2 件(`test_html_output_escapes_the_label_once`・`test_text_config_filter_applies`)。WordPress 7.2 の公開(2026-12-08)で esc_html() が `'` を `&#39;` に、wp_kses() が `<script>` の中身も消すようになったための既存テストの失敗で、#398 の変更とは無関係。ユーザー判断で別に issue #399 / PR #400 を作成(テストの期待値を 7.1 / 7.2 両対応に。#400 の CI は全ジョブ green)。ほかのジョブ(PHPCS、PHP 8.3 / WP 6.7 / WC 10.2.2、PHP 8.4 / WP 6.9 / WC 10.6.2)は green
 - 品質チェック: `composer lint` green、`composer test-local` green(WP 7.1.3 で 1451 件)、`npm run build` green(`settings.js` は main と同じ)
-- E2E(tests サイト): 設定画面の 4 spec 24 件中 23 件 green(新しい幅のテストを含む。修正を外すとこのテストだけが落ちる)。WordPress Studio のサイトが `[::1]:8891` を使っていたため、ブラウザーと Node 側を 127.0.0.1 に向けて実行。`enabling yomigana in admin persists after page reload` の 1 件は流せていない(一般設定タブは main と画素単位で同じ)
+- E2E(tests サイト): 設定画面の 4 spec 24 件中 23 件 green(新しい幅のテストを含む。修正を外すとこのテストだけが落ちる)。WordPress Studio のサイトが `[::1]:8891` を使っていたため、ブラウザーと Node 側を 127.0.0.1 に向けて実行。`enabling yomigana in admin persists after page reload` の 1 件は流せていない(一般設定タブは main と画素単位で同じ)。Studio のサイトが止まった後(2026-12-09、tests サイトは WordPress 7.2 に自動更新済み)、回避策なしで 4 spec を流し直して 24 件すべて green(`enabling yomigana in admin persists after page reload` を含む。HEAD 3c3a033c。更新直後の 1 回目は `admin-paidy-card` の 1 件が落ちたが、単独でも 2 回目の全体でも green)
 - 見た目: 本体の 6 タブを 2x・日本語で撮って画素比較(一般設定・セキュリティは main と同じ、配送・支払・特定商取引法・アフィリエイトが意図どおり変わる)。PRO と同じ構造の描画は main と全要素一致。WP 6.8 / 6.7 の components でセレクトが 400px。スクリーンショット 2〜5 を撮り直し、readme のキャプションは変更不要
 
 ## 次にできること(人間の判断)
 - PR #400(#399)をマージしてから、#398 の CI を取り直す(`gh run rerun <run id>` か、main を取り込む)。WP latest のジョブが green になることを確かめてからマージ
-- Studio のサイトを止めたら `npx playwright test tests/e2e/admin-settings.spec.ts -g "enabling yomigana"` を流す
 - マージ(GitHub 上で人間が行う)→ `/post-merge`。その後:
   - bump PR #396 で `/release-bump add 398`(#400 はテストだけなので `--skip 400`)
   - CLAUDE.md・AGENTS.md に落とし穴を追記(本体のタブは `<Panel>` で包まず PRO のタブは包む、`.components-panel` の規則は PRO 用、SelectControl のクラスは WP 6.9 から BaseControl に付く)

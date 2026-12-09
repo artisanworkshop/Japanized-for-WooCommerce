@@ -23,3 +23,4 @@
 | 2026-12-09 | 5 | CI red: PHP 8.5 / WP latest / WC latest の PHPUnit 2 件(WordPress 7.2 公開で esc_html() の `&#39;`、wp_kses() が `<script>` の中身も消す)。#398 と無関係(触っていないテスト)。ローカルの WP 7.2 環境で再現。ユーザー判断: 別 issue・別 PR → issue #399、PR #400(テストの期待値を 7.1/7.2 両対応、ミューテーション 4 件 CAUGHT)。#398 のゲートは CI を待たずに依頼(T は同じ) |
 | 2026-12-09 | 7 | G1: Copilot 0 件(2 本とも Approval recommended)・Codex 0 件 → 両 bot 収束 |
 | 2026-12-09 | 8 | 最終報告(final-report.md)。CI の WP latest は #400 のマージ待ち |
+| 2026-12-09 | 8 | Studio のサイトが止まった後(2026-12-09、tests サイトは WordPress 7.2 に自動更新済み)、回避策なしで 4 spec を流し直して 24 件すべて green(`enabling yomigana in admin persists after page reload` を含む。HEAD 3c3a033c。更新直後の 1 回目は `admin-paidy-card` の 1 件が落ちたが、単独でも 2 回目の全体でも green) |
