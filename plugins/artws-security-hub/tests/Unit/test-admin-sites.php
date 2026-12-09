@@ -214,8 +214,9 @@ class Artws_Sec_Admin_Sites_Test extends Artws_Sec_Scan_Test_Case {
 		$this->assertCount( 20, Artws_Sec_Site_Store::list_sites( '', 20, 0 )['rows'] );
 
 		// add_query_arg() does not encode the value it adds, so paginate_links() finds %#% in the base.
+		// esc_url() prints & as &#038; up to WordPress 7.1 and as &#38; from 7.2.
 		$html = self::render( 'sites' );
-		$this->assertMatchesRegularExpression( '/<a class="next page-numbers" href="[^"]*[?&](?:#038;|amp;)?paged=2"/', $html );
+		$this->assertMatchesRegularExpression( '/<a class="next page-numbers" href="[^"]*[?&](?:#0?38;|amp;)?paged=2"/', $html );
 		$this->assertStringNotContainsString( '%25%23%25', $html );
 
 		$_GET['paged'] = '2';
