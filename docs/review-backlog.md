@@ -422,3 +422,6 @@
 | 2026-12-09 | R1-L1 | Low | plugins/artws-security-hub/includes/class-artws-sec-editions.php `rewrite_range()`(fix/395-feed-edition-ranges R1) | 修正版が無く上限が exclusive でリリースの境目(`< 2.26.16`)のとき、上限を `< 2.26.17` にするので 2.26.16.x が「あり」になる(誤検知の側)。残りの数字が 0 か無いときは上限をそのリリースにするとよい | 未起票 |
 | 2026-12-09 | R1-L2 | Low | 同 `release()` の下限(fix/395-feed-edition-ranges R1) | 下限を 0 で埋めると `2.26` → `2.26.0` に上がり、数字が 3 つ未満の版 `2.26` が外れる。updraftplus.com の版は 4 つの数字なので実害なし。下限は切るだけにするとよい | 未起票 |
 | 2026-12-09 | R1-L3 | Low | 同 `merge()`(fix/395-feed-edition-ranges R1) | 同じエディションで修正ありと修正なしのエントリーを統合すると `patched` が true になり、当たらない修正版が出うる。`patched` が違うものは統合しないとよい | 未起票 |
+| 2026-12-09 | R2-L1 | Low | plugins/artws-security-hub/includes/class-artws-sec-editions.php `range_edition()` / `is_edition_start()`(fix/395-feed-edition-ranges R2) | 最初の版のガードがいちばん下のエディションでも効く。1 件に `[* .. 1.0)` と `[2.0.0 .. 2.26.16.25]` を持つエントリーは丸ごとそのまま配られ、2.26.16.0 の誤検知が戻る(通知が増える側)。下にエディションがあるときだけ効かせるとよい | 未起票 |
+| 2026-12-09 | R2-L2 | Low | 同 `is_empty()`(fix/395-feed-edition-ranges R2) | 書き換えで変わらなかった範囲にも効くので、Wordfence が最初から空に書いた範囲があるとエントリー全体が元のまま配られ、理由が「after the rewrite」になる(理由の文言だけの問題) | 未起票 |
+| 2026-12-09 | R2-L3 | Low | 同 `span_start()`(fix/395-feed-edition-ranges R2) | 登録表に隙間(エディション 1 と 3)があると、3 の `[* .. 3.5]` は 3 から始まり、どのエディションでもない 2.x が落ちる(上限の側は残す)。下限を「下のエディションの最大 + 1」からにするか、`is_valid()` で隙間を拒むとよい | 未起票 |
