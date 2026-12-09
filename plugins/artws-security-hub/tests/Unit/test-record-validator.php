@@ -131,6 +131,9 @@ class Artws_Sec_Record_Validator_Test extends Artws_Sec_Feed_Test_Case {
 			'64 multibyte characters'        => array( $set( array( 'patched_versions' ), array( str_repeat( 'é', 64 ) ) ), 'plugin' ),
 			'1000-character title'           => array( $set( array( 'title' ), str_repeat( 'あ', 1000 ) ), 'plugin' ),
 			'2000-character remediation'     => array( $set( array( 'remediation' ), str_repeat( 'r', 2000 ) ), 'plugin' ),
+			'edition'                        => array( $set( array( 'software', 'edition' ), 'vendor' ), 'plugin' ),
+			'edition with a dash and digits' => array( $set( array( 'software', 'edition' ), 'series-40' ), 'plugin' ),
+			'32-character edition'           => array( $set( array( 'software', 'edition' ), str_repeat( 'e', 32 ) ), 'plugin' ),
 			// Rejected by both.
 			'missing key'                    => array( $unset( array( 'remediation' ) ), 'plugin' ),
 			'extra key'                      => array( $set( array( 'description' ), 'x' ), 'plugin' ),
@@ -147,6 +150,13 @@ class Artws_Sec_Record_Validator_Test extends Artws_Sec_Feed_Test_Case {
 			'slug with a control character'  => array( $set( array( 'software', 'slug' ), "a\tb" ), 'plugin' ),
 			'201-character slug'             => array( $set( array( 'software', 'slug' ), str_repeat( 'a', 201 ) ), 'plugin' ),
 			'empty slug'                     => array( $set( array( 'software', 'slug' ), '' ), 'plugin' ),
+			'empty edition'                  => array( $set( array( 'software', 'edition' ), '' ), 'plugin' ),
+			'upper-case edition'             => array( $set( array( 'software', 'edition' ), 'Vendor' ), 'plugin' ),
+			'edition starting with a dash'   => array( $set( array( 'software', 'edition' ), '-pro' ), 'plugin' ),
+			'33-character edition'           => array( $set( array( 'software', 'edition' ), str_repeat( 'e', 33 ) ), 'plugin' ),
+			'edition with a newline'         => array( $set( array( 'software', 'edition' ), "pro\n" ), 'plugin' ),
+			'edition not a string'           => array( $set( array( 'software', 'edition' ), 2 ), 'plugin' ),
+			'edition null'                   => array( $set( array( 'software', 'edition' ), null ), 'plugin' ),
 			'no affected range'              => array( $set( array( 'affected_versions' ), array() ), 'plugin' ),
 			'affected ranges as an object'   => array(
 				$set(
@@ -208,6 +218,24 @@ class Artws_Sec_Record_Validator_Test extends Artws_Sec_Feed_Test_Case {
 			self::schema_accepts( $record, $type ),
 			null === Artws_Sec_Record_Validator::check_record( $record, $type )
 		);
+	}
+
+	/**
+	 * The edition (software.edition) is optional, and when present it must be an edition key.
+	 */
+	public function test_edition_is_optional_and_checked() {
+		$record = self::valid_record();
+		$this->assertNull( Artws_Sec_Record_Validator::check_record( $record, 'plugin' ) );
+
+		$record['software']['edition'] = 'vendor';
+		$this->assertNull( Artws_Sec_Record_Validator::check_record( $record, 'plugin' ) );
+		$this->assertTrue( self::schema_accepts( $record, 'plugin' ) );
+
+		foreach ( array( '', 'Vendor', '-pro', str_repeat( 'e', 33 ), "pro\n", 2, null ) as $edition ) {
+			$record['software']['edition'] = $edition;
+			$this->assertSame( 'software.edition', Artws_Sec_Record_Validator::check_record( $record, 'plugin' ), wp_json_encode( $edition ) );
+			$this->assertFalse( self::schema_accepts( $record, 'plugin' ), wp_json_encode( $edition ) );
+		}
 	}
 
 	/**
@@ -281,7 +309,7 @@ class Artws_Sec_Record_Validator_Test extends Artws_Sec_Feed_Test_Case {
 			}
 			$this->assertNull( Artws_Sec_Record_Validator::check_copyrights( $file['copyrights'] ) );
 		}
-		$this->assertSame( 7, $checked );
+		$this->assertSame( 9, $checked );
 	}
 
 	/**

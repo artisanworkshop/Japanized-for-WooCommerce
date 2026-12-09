@@ -129,6 +129,64 @@
                 "published": null,
                 "reference": "https://www.wordfence.com/threat-intel/vulnerabilities/id/00000000-0000-4000-8000-000000000004"
             }
+        ],
+        "sample-two-editions": [
+            {
+                "id": "00000000-0000-4000-8000-000000000005",
+                "title": "Sample Two Editions <= 1.4.2 and Sample Two Editions Premium <= 2.4.3.25 - Cross-Site Request Forgery (fixture)",
+                "software": {
+                    "type": "plugin",
+                    "slug": "sample-two-editions",
+                    "edition": "wporg"
+                },
+                "affected_versions": [
+                    {
+                        "from_version": "*",
+                        "from_inclusive": true,
+                        "to_version": "1.4.2",
+                        "to_inclusive": true
+                    }
+                ],
+                "patched": true,
+                "patched_versions": [
+                    "1.4.3"
+                ],
+                "remediation": "Update to version 2.4.3.26, or a newer patched version",
+                "cvss": {
+                    "score": 8.1,
+                    "rating": "High"
+                },
+                "published": "2026-11-20T00:00:00Z",
+                "reference": "https://www.wordfence.com/threat-intel/vulnerabilities/id/00000000-0000-4000-8000-000000000005"
+            },
+            {
+                "id": "00000000-0000-4000-8000-000000000005",
+                "title": "Sample Two Editions <= 1.4.2 and Sample Two Editions Premium <= 2.4.3.25 - Cross-Site Request Forgery (fixture)",
+                "software": {
+                    "type": "plugin",
+                    "slug": "sample-two-editions",
+                    "edition": "vendor"
+                },
+                "affected_versions": [
+                    {
+                        "from_version": "2.0.0",
+                        "from_inclusive": true,
+                        "to_version": "2.4.3",
+                        "to_inclusive": false
+                    }
+                ],
+                "patched": true,
+                "patched_versions": [
+                    "2.4.3"
+                ],
+                "remediation": "Update to version 2.4.3.26, or a newer patched version",
+                "cvss": {
+                    "score": 8.1,
+                    "rating": "High"
+                },
+                "published": "2026-11-20T00:00:00Z",
+                "reference": "https://www.wordfence.com/threat-intel/vulnerabilities/id/00000000-0000-4000-8000-000000000005"
+            }
         ]
     }
 }

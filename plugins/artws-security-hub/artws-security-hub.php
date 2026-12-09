@@ -3,7 +3,7 @@
  * Plugin Name: Artws Security Hub
  * Plugin URI: https://github.com/artisanworkshop/Japanized-for-WooCommerce/tree/main/plugins/artws-security-hub
  * Description: Server side of the Japanized for WooCommerce security check on wc.artws.info: serves the vulnerability feed and answers the free security check.
- * Version: 0.7.0
+ * Version: 0.8.0
  * Requires at least: 6.7
  * Requires PHP: 8.3
  * Author: Artisan Workshop
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ARTWS_SEC_VERSION', '0.7.0' );
+define( 'ARTWS_SEC_VERSION', '0.8.0' );
 define( 'ARTWS_SEC_PLUGIN_FILE', __FILE__ );
 define( 'ARTWS_SEC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -28,6 +28,7 @@ require_once ARTWS_SEC_PLUGIN_DIR . 'includes/class-artws-sec-vuln-index.php';
 require_once ARTWS_SEC_PLUGIN_DIR . 'includes/class-artws-sec-json-object-reader.php';
 require_once ARTWS_SEC_PLUGIN_DIR . 'includes/class-artws-sec-feed-converter.php';
 require_once ARTWS_SEC_PLUGIN_DIR . 'includes/class-artws-sec-record-validator.php';
+require_once ARTWS_SEC_PLUGIN_DIR . 'includes/class-artws-sec-editions.php';
 require_once ARTWS_SEC_PLUGIN_DIR . 'includes/class-artws-sec-feed-builder.php';
 require_once ARTWS_SEC_PLUGIN_DIR . 'includes/class-artws-sec-feed-publisher.php';
 require_once ARTWS_SEC_PLUGIN_DIR . 'includes/class-artws-sec-feed-updater.php';

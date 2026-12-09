@@ -448,6 +448,64 @@ class JP4WC_Security_Scanner_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Builds of the two-edition sample and the patched versions shown for them (null: not affected).
+	 *
+	 * The sample is what the server publishes for a slug of its edition
+	 * registry (#395): one Wordfence record split into a record per edition,
+	 * the 2.x one rewritten by release (2.Y.Z.N, N counting add-ons).
+	 *
+	 * @return array<string, array{string, string[]|null}>
+	 */
+	public function two_editions_provider() {
+		return array(
+			'1.x vulnerable'               => array( '1.4.2', array( '1.4.3' ) ),
+			'1.x fixed'                    => array( '1.4.3', null ),
+			'between the editions'         => array( '1.9', null ),
+			'2.x first build'              => array( '2.0.0.0', array( '2.4.3' ) ),
+			'2.x vulnerable, every add-on' => array( '2.4.2.26', array( '2.4.3' ) ),
+			'2.x fixed, no add-ons'        => array( '2.4.3.0', null ),
+			'2.x fixed, three numbers'     => array( '2.4.3', null ),
+			'2.x fixed, every add-on'      => array( '2.4.3.26', null ),
+			'2.x later release'            => array( '2.5.0.0', null ),
+		);
+	}
+
+	/**
+	 * Records published per edition match with the released matcher; edition is ignored and each ID is reported once.
+	 *
+	 * @dataProvider two_editions_provider
+	 *
+	 * @param string        $version Installed version.
+	 * @param string[]|null $patched Patched versions shown, or null when not affected.
+	 */
+	public function test_records_split_per_edition( $version, $patched ) {
+		$installed = array( 'plugin' => array( 'sample-two-editions' => array( self::copy_of( $version ) ) ) );
+
+		$items = JP4WC_Security_Scanner::scan( self::sample_files(), $installed );
+
+		if ( null === $patched ) {
+			$this->assertSame( array(), $items );
+			return;
+		}
+		$this->assertSame( array( "plugin:sample-two-editions@{$version}" => array( '005' ) ), self::found_ids( $items ) );
+		$this->assertSame( $patched, $items[0]['vulnerabilities'][0]['patched_versions'] );
+		$this->assertTrue( $items[0]['vulnerabilities'][0]['patched'] );
+	}
+
+	/**
+	 * Both sample records of the two editions carry the same ID and an edition, which the client does not need.
+	 */
+	public function test_two_edition_sample_shape() {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local fixture file.
+		$data = json_decode( file_get_contents( self::sample_files()['plugin'] ), true );
+		$this->assertSame( array( 'wporg', 'vendor' ), array_column( array_column( $data['vulnerabilities']['sample-two-editions'], 'software' ), 'edition' ) );
+		$this->assertCount( 1, array_unique( array_column( $data['vulnerabilities']['sample-two-editions'], 'id' ) ) );
+		foreach ( $data['vulnerabilities']['sample-two-editions'] as $record ) {
+			$this->assertIsArray( JP4WC_Security_Scanner::normalize_record( $record, 'plugin', 'sample-two-editions' ) );
+		}
+	}
+
+	/**
 	 * Slugs of the installed plugins: the directory, or the file name of a single-file plugin.
 	 */
 	public function test_installed_plugins_are_keyed_by_slug() {

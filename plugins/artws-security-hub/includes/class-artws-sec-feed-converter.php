@@ -26,8 +26,10 @@ class Artws_Sec_Feed_Converter {
 	 * Converts one V3 record.
 	 *
 	 * @param array $record V3 record decoded as an associative array.
-	 * @return array{informational: bool, records: array<int, array>, copyrights: mixed}
-	 *               The feed records (one per affected software) and the record's
+	 * @return array{informational: bool, records: array<int, array>, names: array<int, mixed>, copyrights: mixed}
+	 *               The feed records (one per affected software), the V3 software
+	 *               name of each record (same keys; not published, it only places
+	 *               a record in an edition, see Artws_Sec_Editions) and the record's
 	 *               copyright holders without the V3 "message" key.
 	 * @throws UnexpectedValueException When the record has no software list, or an empty one.
 	 */
@@ -38,6 +40,7 @@ class Artws_Sec_Feed_Converter {
 
 		$informational = isset( $record['informational'] ) && true === $record['informational'];
 		$records       = array();
+		$names         = array();
 
 		// A vulnerability that affects no software cannot be placed anywhere; count it as left out rather than lose it.
 		if ( ! $informational && array() === $record['software'] ) {
@@ -66,12 +69,14 @@ class Artws_Sec_Feed_Converter {
 					'published'         => $published,
 					'reference'         => is_string( $id ) ? self::REFERENCE_BASE . $id : null,
 				);
+				$names[]   = $software['name'] ?? null;
 			}
 		}
 
 		return array(
 			'informational' => $informational,
 			'records'       => $records,
+			'names'         => $names,
 			'copyrights'    => self::copyrights( $record['copyrights'] ?? array() ),
 		);
 	}
