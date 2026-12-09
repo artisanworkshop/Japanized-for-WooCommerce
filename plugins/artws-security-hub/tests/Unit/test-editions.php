@@ -415,12 +415,17 @@ class Artws_Sec_Editions_Test extends Artws_Sec_Scan_Test_Case {
 	 */
 	public function left_as_is_provider() {
 		return array(
-			'no bound and no name'      => array( self::software_entry( array( self::range( '*', '*' ) ), array() ), 'edition not determined' ),
-			'a third series'            => array( self::software_entry( array( self::range( '3.0.0', '3.1.0' ) ), array( '3.1.1' ) ), 'edition not determined' ),
-			'one range of the two'      => array( self::software_entry( array( self::range( '*', '1.26.14' ), self::range( '0.1', '0.2' ) ), array( '1.26.16' ) ), 'edition not determined' ),
-			'not a number'              => array( self::software_entry( array( self::range( '2.0.0', '2.26.16-beta' ) ), array( '2.26.16.0' ) ), 'version not numeric' ),
-			'patch not a number'        => array( self::software_entry( array( self::range( '2.0.0', '2.26.15' ) ), array( '2.26.16-1' ) ), 'version not numeric' ),
-			'contract fails afterwards' => array( self::software_entry( array( self::range( '2.0.0', '2.26.15' ) ), array( '2.26.16.0' ) ), 'contract check after the rewrite: title' ),
+			'no bound and no name'       => array( self::software_entry( array( self::range( '*', '*' ) ), array() ), 'edition not determined' ),
+			'a third series'             => array( self::software_entry( array( self::range( '3.0.0', '3.1.0' ) ), array( '3.1.1' ) ), 'edition not determined' ),
+			'one range of the two'       => array( self::software_entry( array( self::range( '*', '1.26.14' ), self::range( '0.1', '0.2' ) ), array( '1.26.16' ) ), 'edition not determined' ),
+			'not a number'               => array( self::software_entry( array( self::range( '2.0.0', '2.26.16-beta' ) ), array( '2.26.16.0' ) ), 'version not numeric' ),
+			'patch not a number'         => array( self::software_entry( array( self::range( '2.0.0', '2.26.15' ) ), array( '2.26.16-1' ) ), 'version not numeric' ),
+			// The release the range starts in is the patched one: the rewritten range would hold nothing.
+			'within the patched release' => array( self::software_entry( array( self::range( '2.26.16.0', '2.26.16.25' ) ), array( '2.26.16.26' ) ), 'empty range after the rewrite' ),
+			// Ends where the 2.x builds begin: the range is about the versions below them.
+			'below the 2.x builds'       => array( self::software_entry( array( self::range( '*', '2.0', false ) ), array() ), 'edition not determined' ),
+			'up to the first 2.x build'  => array( self::software_entry( array( self::range( '*', '2.0.0' ) ), array() ), 'edition not determined' ),
+			'across both editions'       => array( self::software_entry( array( self::range( '1.0', '2.26.15' ) ), array( '1.26.16', '2.26.16.0' ) ), 'edition not determined' ),
 		);
 	}
 
@@ -433,9 +438,8 @@ class Artws_Sec_Editions_Test extends Artws_Sec_Scan_Test_Case {
 	 * @param string $reason Reason recorded.
 	 */
 	public function test_entries_that_cannot_be_placed_are_left_as_they_are( array $entry, $reason ) {
-		$overrides = str_starts_with( $reason, 'contract' ) ? array( 'title' => '' ) : array();
-		$record    = self::v3_record( 11, array( $entry ), $overrides );
-		$result    = self::normalize_v3( $record );
+		$record = self::v3_record( 11, array( $entry ) );
+		$result = self::normalize_v3( $record );
 
 		$this->assertSame( Artws_Sec_Feed_Converter::convert( $record )['records'], $result['records'] );
 		$this->assertSame( 0, $result['normalized'] );
@@ -448,6 +452,90 @@ class Artws_Sec_Editions_Test extends Artws_Sec_Scan_Test_Case {
 			),
 			$result['left_as_is']
 		);
+	}
+
+	/**
+	 * A rewrite whose result fails the contract leaves the record as Wordfence wrote it.
+	 *
+	 * Ten release parts pad a 53-character version past the contract's 64.
+	 */
+	public function test_a_rewrite_that_breaks_the_contract_is_left_as_it_was() {
+		$version = '11111.' . implode( '.', array_fill( 0, 3, str_repeat( '1', 15 ) ) );
+		self::use_registry(
+			array(
+				'plugin/updraftplus' => array(
+					'long' => array(
+						'major'         => array( 11111 ),
+						'release_parts' => 10,
+					),
+				),
+			)
+		);
+		$record = self::v3_record( 16, array( self::software_entry( array( self::range( '*', $version ) ), array() ) ) );
+		$this->assertNull( Artws_Sec_Record_Validator::check_record( Artws_Sec_Feed_Converter::convert( $record )['records'][0], 'plugin' ), 'Wordfence\'s record passes the contract.' );
+
+		$result = self::normalize_v3( $record );
+
+		$this->assertSame( Artws_Sec_Feed_Converter::convert( $record )['records'], $result['records'] );
+		$this->assertSame( 0, $result['normalized'] );
+		$this->assertSame(
+			array(
+				array(
+					'slug'   => 'updraftplus',
+					'reason' => 'contract check after the rewrite: affected_versions[0].to_version',
+				),
+			),
+			$result['left_as_is']
+		);
+	}
+
+	/**
+	 * An open bound stays open when the record describes no edition on that side.
+	 *
+	 * Wordfence listing one edition does not say the other is not affected.
+	 */
+	public function test_open_bounds_of_a_lone_edition_stay_open() {
+		$vendor = self::normalize_v3( self::v3_record( 17, array( self::software_entry( array( self::range( '*', '2.26.15.0' ) ), array( '2.26.16.0' ) ) ) ) )['records'];
+		$this->assertSame( array( self::range( '*', '2.26.16', false ) ), $vendor[0]['affected_versions'] );
+		$this->assertSame( 'vendor', $vendor[0]['software']['edition'] );
+		$this->assertTrue( self::affects( $vendor, '1.26.14' ) );
+		$this->assertTrue( self::affects( $vendor, '2.26.15.26' ) );
+		$this->assertFalse( self::affects( $vendor, '2.26.16.0' ) );
+
+		$wporg = self::normalize_v3( self::v3_record( 18, array( self::software_entry( array( self::range( '1.0', '*' ) ), array() ) ) ) )['records'];
+		$this->assertSame( array( self::range( '1.0', '*' ) ), $wporg[0]['affected_versions'] );
+		$this->assertSame( 'wporg', $wporg[0]['software']['edition'] );
+		$this->assertTrue( self::affects( $wporg, '2.26.16.0' ) );
+	}
+
+	/**
+	 * An open bound stops at the nearest edition the record describes, keeping the editions it skips.
+	 */
+	public function test_open_bounds_keep_editions_the_record_does_not_describe() {
+		self::use_registry(
+			array(
+				'plugin/updraftplus' => array(
+					'one'   => array( 'major' => array( 1 ) ),
+					'two'   => array( 'major' => array( 2 ) ),
+					'three' => array( 'major' => array( 3 ) ),
+				),
+			)
+		);
+		$record  = self::v3_record(
+			19,
+			array(
+				self::software_entry( array( self::range( '1.0', '*' ) ), array() ),
+				self::software_entry( array( self::range( '*', '3.5' ) ), array( '3.6' ) ),
+			)
+		);
+		$records = self::normalize_v3( $record )['records'];
+
+		$this->assertSame( array( self::range( '1.0', '3', false ) ), $records[0]['affected_versions'] );
+		$this->assertSame( array( self::range( '2', '3.5' ) ), $records[1]['affected_versions'] );
+		$this->assertTrue( self::affects( $records, '2.5' ) );
+		$this->assertTrue( self::affects( $records, '3.5' ) );
+		$this->assertFalse( self::affects( $records, '3.6' ) );
+		$this->assertFalse( self::affects( $records, '0.9' ) );
 	}
 
 	/**
@@ -507,9 +595,14 @@ class Artws_Sec_Editions_Test extends Artws_Sec_Scan_Test_Case {
 		$this->assertSame( array( 'free', 'pro' ), array_map( static fn( $r ) => $r['software']['edition'], $fields ) );
 		$this->assertSame( array( self::range( '*', '6.3.6.2' ) ), $fields[1]['affected_versions'], 'No span, no release_parts: the range stays.' );
 
-		$premium = self::normalize_v3( self::v3_record( 13, array( self::software_entry( array( self::range( '*', '*' ) ), array(), 'updraftplus', 'UpdraftPlus Premium' ) ) ) )['records'];
-		$this->assertSame( 'vendor', $premium[0]['software']['edition'] );
-		$this->assertSame( array( self::range( '2', '*' ) ), $premium[0]['affected_versions'] );
+		$premium_entry = self::software_entry( array( self::range( '*', '*' ) ), array(), 'updraftplus', 'UpdraftPlus Premium' );
+		$premium       = self::normalize_v3( self::v3_record( 13, array( self::software_entry( array( self::range( '*', '1.26.14' ) ), array( '1.26.16' ) ), $premium_entry ) ) )['records'];
+		$this->assertSame( 'vendor', $premium[1]['software']['edition'] );
+		$this->assertSame( array( self::range( '2', '*' ) ), $premium[1]['affected_versions'], 'Next to a 1.x range, the open bound stops at 2.' );
+
+		$alone = self::normalize_v3( self::v3_record( 20, array( $premium_entry ) ) )['records'];
+		$this->assertSame( 'vendor', $alone[0]['software']['edition'] );
+		$this->assertSame( array( self::range( '*', '*' ) ), $alone[0]['affected_versions'], 'Alone, it stays open.' );
 	}
 
 	/**
