@@ -4,8 +4,8 @@
 - タスク: #395 段階 1 — artws-security-hub がフィードを作るとき、登録表のある slug（UpdraftPlus）の範囲をエディションごとに正規化する
 - 開始: 2026-12-09
 - 引数: auto-commit
-- PR: 未作成
-- 現在のステップ: 4(push と PR 作成)
+- PR: #401 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/401
+- 現在のステップ: 5-6(CI 待ち → G1 依頼)
 - Copilot: 依頼 0 回
 - Codex: 依頼 0 回
 
@@ -23,5 +23,7 @@
 | 2026-12-09 13:20 | 2 | 実装コミット 2 件(7001a278 fix, 1a5100f9 docs)。品質チェック green: サーバー lint + 578 件、ルート lint + 1461 件。12/08 の実フィードで updraftplus 35 件 → 書き換え 35 / そのまま 0、1.x の範囲は不変、2.26.15.26 は 0 → 7 件、2.26.8.0 は 66944a3c が消える、2.26.16.x は 0 |
 | 2026-12-09 14:10 | 3 | review-loop R1: CHANGES REQUESTED(High 1・Medium 3、Low 4 + 対象外 1 は backlog)。修正 58d7f17c、サーバー 584 件・ルート Security 653 件 green |
 | 2026-12-09 14:45 | 3 | review-loop R2: CHANGES REQUESTED(R1-2〜R1-4 解消、R1-1 の一部が未解消 → 修正 83c21576。新規は Low 3 件を backlog)。サーバー 585 件 green |
-| 2026-12-09 15:20 | 3 | review-loop R3: CHANGES REQUESTED(R1-1 の残り: 2.x だけの `[* .. 2.0.0.5]` 修正 2.0.0.6 → `[* .. 2.0.0)`)。規則どおり修正せず停止、ユーザーに確認 |
-| 2026-12-09 15:40 | 3 | ユーザーが「直してから PR へ」を選択。f543c450: 範囲をエディションの最初のリリースから数えて空を判定（R1-1 の残り）、網羅テスト追加、ミューテーション 4/5 CAUGHT（残り 1 は二重の守り）、サーバー 587 件 green、実データ不変 |
+| 2026-12-09 13:05 | 3 | review-loop R3: CHANGES REQUESTED(R1-1 の残り: 2.x だけの `[* .. 2.0.0.5]` 修正 2.0.0.6 → `[* .. 2.0.0)`)。規則どおり修正せず停止、ユーザーに確認 |
+| 2026-12-09 13:25 | 3 | ユーザーが「直してから PR へ」を選択。f543c450: 範囲をエディションの最初のリリースから数えて空を判定（R1-1 の残り）、網羅テスト追加、ミューテーション 4/5 CAUGHT（残り 1 は二重の守り）、サーバー 587 件 green、実データ不変 |
+| 2026-12-09 13:33 | 4 | 初回 push（upstream、HEAD 359d7b53、T=2026-12-09T04:32:19Z）、PR #401 作成（milestone Version 3.4.2） |
+| 2026-12-09 13:45 | 5 | CI red: artws-security-hub の `Artws_Sec_Admin_Sites_Test::test_list_pages`（この PR の差分外）。WordPress 7.2 で esc_url() の & が `&#38;` になった（#400 と同類）。WP 7.2 環境で再現 → テストの正規表現が両方の形を受け付けるよう修正、7.2 / 7.1.3 とも 587 件 green |
