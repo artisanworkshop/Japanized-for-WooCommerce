@@ -1,0 +1,24 @@
+# dev-cycle 状態: fix/395-feed-edition-ranges
+- CI: あり
+- 記録: docs/reviews/fix/395-feed-edition-ranges/
+- タスク: #395 段階 1 — artws-security-hub がフィードを作るとき、登録表のある slug（UpdraftPlus）の範囲をエディションごとに正規化する
+- 開始: 2026-12-09
+- 引数: auto-commit
+- PR: 未作成
+- 現在のステップ: 3(review-loop)
+- Copilot: 依頼 0 回
+- Codex: 依頼 0 回
+
+## 計画で決めたこと(2026-12-09 承認)
+- 段階 1 だけ(サーバー・契約・両方のテスト)。段階 2 は別 PR
+- 上限・修正版は 3 つの版(`2.26.16`)。修正版が無ければ最後の数字 +1 を exclusive
+- 9baaa0d8(`[2.0 .. 2.26.15.0)`、修正 2.26.16.0)は 2.26.15.N を「あり」にする
+- JP4WC の changelog なし(3.4.2 の bump では `--skip`)。サーバーは 0.8.0、反映は JP4WC のタグと無関係
+- 未決定の要素は元のまま出して数える。登録表は updraftplus だけ
+
+## ログ
+| 日時(JST) | ステップ | 内容 |
+|---|---|---|
+| 2026-12-09 12:15 | 1 | 計画承認(plan: ~/.claude/plans/kind-chasing-tiger-…md) |
+| 2026-12-09 13:20 | 2 | 実装コミット 2 件(7001a278 fix, 1a5100f9 docs)。品質チェック green: サーバー lint + 578 件、ルート lint + 1461 件。12/08 の実フィードで updraftplus 35 件 → 書き換え 35 / そのまま 0、1.x の範囲は不変、2.26.15.26 は 0 → 7 件、2.26.8.0 は 66944a3c が消える、2.26.16.x は 0 |
+| 2026-12-09 14:10 | 3 | review-loop R1: CHANGES REQUESTED(High 1・Medium 3、Low 4 + 対象外 1 は backlog)。修正 58d7f17c、サーバー 584 件・ルート Security 653 件 green |
