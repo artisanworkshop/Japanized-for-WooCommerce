@@ -5,8 +5,8 @@
 - 開始: 2026-12-09
 - 引数: auto-commit
 - PR: #401 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/401
-- 現在のステップ: 完了(最終報告 final-report.md)
-- Copilot: 依頼 2 回 / 収束(G2 で新規指摘なし)
+- 現在のステップ: 6(Copilot に G3 を依頼)
+- Copilot: 依頼 2 回 / 未収束(G2 で本文の見出し 1 件を保留)
 - Codex: 依頼 1 回 / 収束(G1 で新規指摘なし)
 
 ## 計画で決めたこと(2026-12-09 承認)
@@ -30,3 +30,4 @@
 | 2026-12-09 13:50 | 6-7 | G1(d4bc367e、CI green): Codex 指摘なし = 収束、Copilot 1 件(G1-1 版の差し替え中の混在、Low → 保留・backlog)。修正なし |
 | 2026-12-09 14:06 | 7 | G2(9d68c49d、CI green): Copilot 新規 0 件(本文は「Needs a closer look」の見出しだけ、No open issues)= 収束。G1-1 は Copilot 自身が Resolve |
 | 2026-12-09 14:10 | 8 | 最終報告 |
+| 2026-12-09 14:20 | 7 | 訂正: G2 のレビュー本文の見出し「Needs a closer look」を G2-1(保留)として数え、Copilot は未収束とした(9f049f2a の最終報告は G3 の後に直す)。R3 の検証スクリプトを HEAD で再実行: 905 通りでクラッシュ 0、ビルドを含まない書き換え 0、83c21576 との差はすべて元のまま配るものに |
