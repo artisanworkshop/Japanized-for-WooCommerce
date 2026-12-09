@@ -415,17 +415,19 @@ class Artws_Sec_Editions_Test extends Artws_Sec_Scan_Test_Case {
 	 */
 	public function left_as_is_provider() {
 		return array(
-			'no bound and no name'       => array( self::software_entry( array( self::range( '*', '*' ) ), array() ), 'edition not determined' ),
-			'a third series'             => array( self::software_entry( array( self::range( '3.0.0', '3.1.0' ) ), array( '3.1.1' ) ), 'edition not determined' ),
-			'one range of the two'       => array( self::software_entry( array( self::range( '*', '1.26.14' ), self::range( '0.1', '0.2' ) ), array( '1.26.16' ) ), 'edition not determined' ),
-			'not a number'               => array( self::software_entry( array( self::range( '2.0.0', '2.26.16-beta' ) ), array( '2.26.16.0' ) ), 'version not numeric' ),
-			'patch not a number'         => array( self::software_entry( array( self::range( '2.0.0', '2.26.15' ) ), array( '2.26.16-1' ) ), 'version not numeric' ),
+			'no bound and no name'        => array( self::software_entry( array( self::range( '*', '*' ) ), array() ), 'edition not determined' ),
+			'a third series'              => array( self::software_entry( array( self::range( '3.0.0', '3.1.0' ) ), array( '3.1.1' ) ), 'edition not determined' ),
+			'one range of the two'        => array( self::software_entry( array( self::range( '*', '1.26.14' ), self::range( '0.1', '0.2' ) ), array( '1.26.16' ) ), 'edition not determined' ),
+			'not a number'                => array( self::software_entry( array( self::range( '2.0.0', '2.26.16-beta' ) ), array( '2.26.16.0' ) ), 'version not numeric' ),
+			'patch not a number'          => array( self::software_entry( array( self::range( '2.0.0', '2.26.15' ) ), array( '2.26.16-1' ) ), 'version not numeric' ),
 			// The release the range starts in is the patched one: the rewritten range would hold nothing.
-			'within the patched release' => array( self::software_entry( array( self::range( '2.26.16.0', '2.26.16.25' ) ), array( '2.26.16.26' ) ), 'empty range after the rewrite' ),
+			// Alone, the open lower bound stays, but no 2.x build is left before the patched first release.
+			'alone, in the first release' => array( self::software_entry( array( self::range( '*', '2.0.0.5' ) ), array( '2.0.0.6' ) ), 'empty range after the rewrite' ),
+			'within the patched release'  => array( self::software_entry( array( self::range( '2.26.16.0', '2.26.16.25' ) ), array( '2.26.16.26' ) ), 'empty range after the rewrite' ),
 			// Ends where the 2.x builds begin: the range is about the versions below them.
-			'below the 2.x builds'       => array( self::software_entry( array( self::range( '*', '2.0', false ) ), array() ), 'edition not determined' ),
-			'up to the first 2.x build'  => array( self::software_entry( array( self::range( '*', '2.0.0' ) ), array() ), 'edition not determined' ),
-			'across both editions'       => array( self::software_entry( array( self::range( '1.0', '2.26.15' ) ), array( '1.26.16', '2.26.16.0' ) ), 'edition not determined' ),
+			'below the 2.x builds'        => array( self::software_entry( array( self::range( '*', '2.0', false ) ), array() ), 'edition not determined' ),
+			'up to the first 2.x build'   => array( self::software_entry( array( self::range( '*', '2.0.0' ) ), array() ), 'edition not determined' ),
+			'across both editions'        => array( self::software_entry( array( self::range( '1.0', '2.26.15' ) ), array( '1.26.16', '2.26.16.0' ) ), 'edition not determined' ),
 		);
 	}
 
@@ -484,6 +486,93 @@ class Artws_Sec_Editions_Test extends Artws_Sec_Scan_Test_Case {
 		$this->assertTrue( self::affects( $result['records'], '2.0.0.0' ) );
 		$this->assertTrue( self::affects( $result['records'], '2.0.0.5' ) );
 		$this->assertTrue( self::affects( $result['records'], '1.26.14' ) );
+	}
+
+	/**
+	 * Every 2.x entry counted as rewritten still holds a build that Wordfence's range holds.
+	 *
+	 * Each review round of #395 found one more way for a rewritten range to
+	 * hold no build of its edition (R1-1); this sweeps the shapes together:
+	 * open and explicit lower bounds, upper bounds in and after the first
+	 * release, patches in the first release and later, alone and next to a
+	 * 1.x range. A build inside the patched release may drop out (that is the
+	 * fix of #395), but never all of them.
+	 */
+	public function test_rewritten_ranges_keep_a_build_wordfence_lists() {
+		$lowers  = array( '*', '2', '2.0', '2.0.0', '2.0.0.0', '2.0.0.3', '2.26.15.0', '2.26.16.0' );
+		$uppers  = array( '2.0.0', '2.0.0.5', '2.0.1.2', '2.26.15', '2.26.15.0', '2.26.16.25', '2.26.16' );
+		$patches = array( array(), array( '2.0.0.0' ), array( '2.0.0.6' ), array( '2.0.1.3' ), array( '2.26.16.0' ), array( '2.26.16.26' ) );
+		$wporg   = self::software_entry( array( self::range( '*', '1.26.14' ) ), array( '1.26.16' ) );
+		$checked = 0;
+
+		foreach ( $lowers as $from ) {
+			foreach ( $uppers as $to ) {
+				foreach ( array( true, false ) as $to_inclusive ) {
+					foreach ( $patches as $patched ) {
+						$entry  = self::software_entry( array( self::range( $from, $to, $to_inclusive ) ), $patched );
+						$builds = array_values(
+							array_filter(
+								self::builds_near( array_merge( array( $from, $to ), $patched ) ),
+								static function ( $build ) use ( $from, $to, $to_inclusive ) {
+									return Artws_Sec_Vuln_Index::is_affected( $build, array( self::range( $from, $to, $to_inclusive ) ) );
+								}
+							)
+						);
+						if ( array() === $builds ) {
+							continue;
+						}
+						foreach ( array( array( $entry ), array( $wporg, $entry ) ) as $entries ) {
+							$records = self::normalize_v3( self::v3_record( 30, $entries ) )['records'];
+							$vendor  = array_values(
+								array_filter(
+									$records,
+									static function ( $record ) {
+										return 'vendor' === ( $record['software']['edition'] ?? null );
+									}
+								)
+							);
+							if ( array() === $vendor ) {
+								continue;
+							}
+							$kept = array_filter(
+								$builds,
+								static function ( $build ) use ( $vendor ) {
+									return self::affects( $vendor, $build );
+								}
+							);
+							$this->assertNotEmpty( $kept, sprintf( '[%s .. %s%s patched %s, %d entries', $from, $to, $to_inclusive ? ']' : ')', implode( ',', $patched ), count( $entries ) ) );
+							++$checked;
+						}
+					}
+				}
+			}
+		}
+		$this->assertGreaterThan( 200, $checked );
+	}
+
+	/**
+	 * 2.x builds around some versions: each version, the 0th, 5th, 25th and 26th build of its release and of the next one.
+	 *
+	 * @param string[] $versions Versions.
+	 * @return string[]
+	 */
+	private static function builds_near( array $versions ) {
+		$builds = array( '2.0.0.0' );
+		foreach ( $versions as $version ) {
+			if ( ! preg_match( '/^2(?:\.[0-9]+)*$/D', $version ) ) {
+				continue;
+			}
+			$numbers  = array_pad( array_slice( explode( '.', $version ), 0, 3 ), 3, '0' );
+			$next     = $numbers;
+			$next[2]  = (string) ( (int) $next[2] + 1 );
+			$builds[] = $version;
+			foreach ( array( $numbers, $next ) as $release ) {
+				foreach ( array( 0, 5, 25, 26 ) as $addons ) {
+					$builds[] = implode( '.', $release ) . '.' . $addons;
+				}
+			}
+		}
+		return array_values( array_unique( $builds ) );
 	}
 
 	/**

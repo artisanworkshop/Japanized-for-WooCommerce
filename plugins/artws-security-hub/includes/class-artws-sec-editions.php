@@ -303,6 +303,8 @@ class Artws_Sec_Editions {
 		$split = array();
 		foreach ( $by_edition as $edition => $edition_ranges ) {
 			$parts   = $editions[ $edition ]['release_parts'] ?? 0;
+			$majors  = $editions[ $edition ]['major'] ?? array();
+			$first   = $parts > 0 && array() !== $majors ? self::release( (string) min( $majors ), $parts ) : null;
 			$patched = array();
 			foreach ( $patched_versions as $version ) {
 				if ( ! is_string( $version ) ) {
@@ -329,8 +331,8 @@ class Artws_Sec_Editions {
 				if ( null === $range ) {
 					return 'version not numeric';
 				}
-				// A range that holds no version would hide the vulnerability (a fix in the release the range starts in).
-				if ( self::is_empty( $range, $parts ) ) {
+				// A range that holds no build of its edition would hide the vulnerability (a fix in the release the range starts in).
+				if ( self::is_empty( $range, $first ) ) {
 					return 'empty range after the rewrite';
 				}
 				$rewritten[] = $range;
@@ -435,27 +437,30 @@ class Artws_Sec_Editions {
 	}
 
 	/**
-	 * Whether a rewritten range holds no version (no release, with release_parts).
+	 * Whether a rewritten range holds no build of its edition.
 	 *
-	 * With release_parts, the bounds are compared as releases: "[2 .. 2.0.0)"
-	 * holds "2" and "2.0", but no build such as 2.0.0.5.
+	 * With release_parts, rewrite_range() has written the bounds as releases,
+	 * and the lower bound counts from the edition's first release at the
+	 * lowest: "[2 .. 2.0.0)" and "[* .. 2.0.0)" hold "2" or 1.x versions, but
+	 * no build such as 2.0.0.5.
 	 *
-	 * @param array $range Range.
-	 * @param int   $parts release_parts of the edition (0 for none).
+	 * @param array       $range Range.
+	 * @param string|null $first The edition's first release (with release_parts), or null.
 	 * @return bool
 	 */
-	private static function is_empty( array $range, $parts ) {
-		$from = $range['from_version'];
-		$to   = $range['to_version'];
+	private static function is_empty( array $range, $first ) {
+		$from           = $range['from_version'];
+		$from_inclusive = $range['from_inclusive'];
+		if ( null !== $first && ( '*' === $from || version_compare( $from, $first, '<' ) ) ) {
+			$from           = $first;
+			$from_inclusive = true;
+		}
+		$to = $range['to_version'];
 		if ( '*' === $from || '*' === $to ) {
 			return false;
 		}
-		if ( $parts > 0 ) {
-			$from = self::release( $from, $parts ) ?? $from;
-			$to   = self::release( $to, $parts ) ?? $to;
-		}
 		$order = version_compare( $from, $to );
-		return $order > 0 || ( 0 === $order && ! ( $range['from_inclusive'] && $range['to_inclusive'] ) );
+		return $order > 0 || ( 0 === $order && ! ( $from_inclusive && $range['to_inclusive'] ) );
 	}
 
 	/**
