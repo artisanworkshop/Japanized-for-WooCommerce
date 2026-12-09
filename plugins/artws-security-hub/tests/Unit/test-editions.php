@@ -455,6 +455,38 @@ class Artws_Sec_Editions_Test extends Artws_Sec_Scan_Test_Case {
 	}
 
 	/**
+	 * A range closed at the first 2.x release by a patch in that release holds no build, and is left as it is.
+	 *
+	 * "[* .. 2.0.0.5]" next to a 1.x range starts at 2, and the patched
+	 * 2.0.0.6 makes its end 2.0.0: "[2 .. 2.0.0)" holds no 2.0.0.N build.
+	 */
+	public function test_a_range_empty_as_releases_is_left_as_it_is() {
+		$record = self::v3_record(
+			21,
+			array(
+				self::software_entry( array( self::range( '*', '1.26.14' ) ), array( '1.26.16' ) ),
+				self::software_entry( array( self::range( '*', '2.0.0.5' ) ), array( '2.0.0.6' ) ),
+			)
+		);
+		$result = self::normalize_v3( $record );
+
+		$this->assertSame( 1, $result['normalized'] );
+		$this->assertSame(
+			array(
+				array(
+					'slug'   => 'updraftplus',
+					'reason' => 'empty range after the rewrite',
+				),
+			),
+			$result['left_as_is']
+		);
+		$this->assertSame( Artws_Sec_Feed_Converter::convert( $record )['records'][1], $result['records'][1] );
+		$this->assertTrue( self::affects( $result['records'], '2.0.0.0' ) );
+		$this->assertTrue( self::affects( $result['records'], '2.0.0.5' ) );
+		$this->assertTrue( self::affects( $result['records'], '1.26.14' ) );
+	}
+
+	/**
 	 * A rewrite whose result fails the contract leaves the record as Wordfence wrote it.
 	 *
 	 * Ten release parts pad a 53-character version past the contract's 64.
