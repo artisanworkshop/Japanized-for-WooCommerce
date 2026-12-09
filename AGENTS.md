@@ -65,6 +65,7 @@ Report defects that change behaviour: security holes, data loss, wrong results, 
 - The admin notice (`JP4WC_Security_Notice::severity_key()`) and the Security tab (`ratingSeverity()` in `security-labels.js`) group severities the same way. Every vulnerability record shown links to its Wordfence page, and the credits and licenses are shown wherever records are (in the notice, while a row is open).
 - `jp4wc_security_check_updates_automatically` and `jp4wc_security_findings_updated` are used by JP4WC Pro: keep their names and arguments. The action fires only when `JP4WC_Security_Feed::rescan()` kept its write (CLAUDE.md, #300).
 - `@since` and "since x.y.z" name the first release tag that will contain the change. That is the next version after the last pushed tag, which may be a minor or major step (the security check code says 3.0.0 after 2.9.20). Once a bump PR merges, the readme `Stable tag` already names it.
+- The `.components-panel` rules in `Settings.scss` style JP4WC PRO's settings tabs, which wrap their panels in a `<Panel>` through the `jp4wc.settings.tabContent` filter: they are not dead code although this plugin's own tabs have no `<Panel>` (#392).
 
 ### Packaging and disclosure
 
