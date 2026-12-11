@@ -83,7 +83,7 @@ Report defects that change behaviour: security holes, data loss, wrong results, 
 - A fix comes with a test that fails without it. Calling a hook callback directly does not prove the hook is registered; Store API behaviour is tested with `jp4wc_tests_dispatch_rest_request()` (`tests/bootstrap.php`), which wraps `rest_get_server()->dispatch()` in `jp4wc_tests_without_known_php85_notices()`, which drops only the PHP 8.5 `SplObjectStorage::contains()` deprecation raised by WooCommerce 11.3.1's `SessionConcurrencyGuard` or by the opis/json-schema bundled with WooCommerce 10.2.2; a test that registers the delivery fields or calls Opis runs them through that function.
 - Never `markTestSkipped()` because a plugin class is missing: `require_once` it and assert `class_exists()`.
 - A test passes for the wrong reason when WooCommerce catches the warning-turned-exception it expects, or when it sets up state the code no longer reads.
-- A test that compares WordPress's escaped output accepts what every WordPress version CI runs prints (7.2: `'` as `&#39;`, a `<script>`'s text dropped by `wp_kses()`; earlier: `&#039;`, the text kept) and still fails on the bug it guards (#400).
+- A test that compares WordPress's escaped output accepts what every WordPress version CI runs prints (7.2: `'` as `&#39;`, `&` in `esc_url()` as `&#38;`, a `<script>`'s text dropped by `wp_kses()`; earlier: `&#039;`, `&#038;`, the text kept) and still fails on the bug it guards (#400).
 - In `tests/e2e/`, a POST or DELETE of `/jp4wc/v1/security/scan` is answered by the test; `route.fetch()` / `route.continue()` on it sends real data to wc.artws.info.
 
 ### plugins/artws-security-hub (wc.artws.info)
@@ -91,6 +91,7 @@ Report defects that change behaviour: security holes, data loss, wrong results, 
 - Fail closed: a rate limit, token or index lookup that cannot be read answers 500 / 503, never "allowed", 404 or 401.
 - Registrations are per site token. No request may read, change or use up the rate limit of a registration whose token it did not send, and a token is served only with a `site_url` of the same site.
 - A change to the JSON exchanged with the client changes the Schemas and samples in `tests/fixtures/security-feed/` in the same PR, and both test suites pass.
+- The edition rewrite (`Artws_Sec_Editions::normalize()`) leaves a record as Wordfence wrote it when its edition is undetermined, a version is not numeric, the rewritten range would hold no build of its edition, or the validator refuses the result. Bounds and fixed versions of a `release_parts` edition are releases (`2.26.16`), not builds (#395).
 - `dbDelta()` never drops or changes an index: a table version that does runs `DROP INDEX` itself and records the version only once the change is seen.
 - Code under test uses no explicit transactions (the WordPress test library wraps each test in one); undo with compensating writes.
 - A change that needs a step on the server adds it to `DEPLOY.md`.
