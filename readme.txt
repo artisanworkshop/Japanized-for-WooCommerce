@@ -200,7 +200,7 @@ Yes, Japanized for WooCommerce is completely free and open source under the GPLv
 
 == Changelog ==
 
-= 3.4.2 - 2026-12-08 =
+= 3.4.2 - 2026-12-11 =
 * **Fixed** - Saving a Checkout block order on the admin order screen no longer changes its delivery date or time when they were left alone. A date that is no longer among the dates offered at checkout, or a time zone that was removed or renamed in the settings, was replaced by the first one in the list (#368)
 * **Changed** - On the admin order screen, the delivery date and time of a Checkout block order are now edited only in the "Shipping Detail" box. The shipping address form (opened with the pencil icon) no longer has them, since saving that form undid a change made in the box; the shipping section still shows them (#369)
 * **Fixed** - Saving a Checkout block order on the admin order screen no longer keeps a second copy of its delivery date and time, which made e-mails and the order details page show them twice and could differ from the first after an edit. Each order now keeps one record, shown once. Where an order already has two different values, the one shown in the "Shipping Detail" box is used and the next update keeps only it; until then, its e-mails still show both. The "Delivery" column of the orders list now also shows the delivery date and time of Checkout block orders, which it left empty (#369)
