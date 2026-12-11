@@ -12,7 +12,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Artws_Sec_Feed_Builder
  *
- * Receives the V3 records one at a time, keeps the feed records that pass
+ * Receives the V3 records one at a time, rewrites the ranges of software
+ * with editions (Artws_Sec_Editions), keeps the feed records that pass
  * Artws_Sec_Record_Validator under their type and slug, and counts what it
  * leaves out. A record that fails the check is dropped on its own; whether
  * too many were dropped is for Artws_Sec_Feed_Updater to decide.
@@ -58,6 +59,9 @@ class Artws_Sec_Feed_Builder {
 		'excluded_reasons'   => array(),
 		'excluded_samples'   => array(),
 		'copyright_variants' => 0,
+		'editions_rewritten' => 0,
+		'editions_as_is'     => 0,
+		'edition_samples'    => array(),
 	);
 
 	/**
@@ -97,9 +101,22 @@ class Artws_Sec_Feed_Builder {
 			return;
 		}
 
+		$normalized                         = Artws_Sec_Editions::normalize( $converted['records'], $converted['names'] );
+		$this->stats['editions_rewritten'] += $normalized['normalized'];
+		foreach ( $normalized['left_as_is'] as $left ) {
+			++$this->stats['editions_as_is'];
+			if ( count( $this->stats['edition_samples'] ) < self::SAMPLE_LIMIT ) {
+				$this->stats['edition_samples'][] = array(
+					'id'     => self::sample_text( $key ),
+					'slug'   => self::sample_text( $left['slug'] ),
+					'reason' => $left['reason'],
+				);
+			}
+		}
+
 		$copyright_error = Artws_Sec_Record_Validator::check_copyrights( $converted['copyrights'] );
 		$published       = false;
-		foreach ( $converted['records'] as $item ) {
+		foreach ( $normalized['records'] as $item ) {
 			$type   = $item['software']['type'];
 			$slug   = $item['software']['slug'];
 			$reason = $copyright_error ?? Artws_Sec_Record_Validator::check_record( $item, $type );

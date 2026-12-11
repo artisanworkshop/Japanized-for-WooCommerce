@@ -61,6 +61,9 @@ class JP4WC_Framework_Text_Config_Test extends WP_UnitTestCase {
 
 	/**
 	 * The jp4wc_framework_config filter still applies, and the result is still passed through wp_kses().
+	 *
+	 * WordPress 7.2's wp_kses() also removes the contents of a <script> element,
+	 * earlier versions only its tags (#399).
 	 */
 	public function test_text_config_filter_applies() {
 		$filter = static function ( $config ) {
@@ -74,7 +77,10 @@ class JP4WC_Framework_Text_Config_Test extends WP_UnitTestCase {
 			remove_filter( 'jp4wc_framework_config', $filter );
 		}
 
-		$this->assertSame( 'Custom x<strong>help</strong>', $framework->text_array['support_notice_01'] );
+		$this->assertContains(
+			$framework->text_array['support_notice_01'],
+			array( 'Custom x<strong>help</strong>', 'Custom <strong>help</strong>' )
+		);
 	}
 
 	/**

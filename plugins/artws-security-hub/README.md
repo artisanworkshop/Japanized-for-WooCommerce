@@ -5,7 +5,7 @@ wc.artws.info で動かす WordPress プラグイン。Japanized for WooCommerce
 | フェーズ | 内容 | 状態 |
 |---|---|---|
 | S0（#261） | 土台（lint・テスト・CI）と JSON 形式の確定 | 完了 |
-| S1（#262） | Wordfence Intelligence V3 の取り込みと `/feed/v1/` の配信 | 完了（0.2.0） |
+| S1（#262） | Wordfence Intelligence V3 の取り込みと `/feed/v1/` の配信 | 完了（0.2.0。0.8.0 で同じ slug の別製品（エディション）の範囲を書き換え（#395）） |
 | S2（#263） | REST `artws-sec/v1`（`POST /scan`・`GET /scan/{token}`・`DELETE /site`） | このディレクトリ（0.3.0。0.4.0 で登録をトークン単位に変更、0.7.0 で `GET /scan/{token}`・`DELETE /site` でも `site_url` を照合（#329）） |
 
 JP4WC とやり取りする JSON の形式は、リポジトリ直下の `tests/fixtures/security-feed/`（README と JSON Schema）で定める。
@@ -33,6 +33,11 @@ API キーは `Authorization: Bearer <値>` でそのまま送る。wordfence-cl
 WP-Cron の日次イベント `artws_sec_feed_update` が Wordfence Intelligence V3 の production フィード（`https://www.wordfence.com/api/intelligence/v3/vulnerabilities/production`）を一時ファイルに落とし、契約 README の「V3 からの変換」どおりに `vuln-plugins.json.gz` / `vuln-themes.json.gz` / `vuln-core.json.gz` と `manifest.json` を作る。
 
 - フィードは数十 MB の1つの JSON オブジェクトなので、丸ごと `json_decode()` せず1件ずつ読む（`Artws_Sec_Json_Object_Reader`）。レコードは JSON 文字列のまま集める（4 万件で最大使用メモリ約 100 MB。`wp_raise_memory_limit()` で `WP_MAX_MEMORY_LIMIT` まで上げる）
+- 同じ slug で別の製品を配るソフトウェア（UpdraftPlus の WordPress.org 版 1.x と updraftplus.com 版 2.Y.Z.N）は、登録表 `Artws_Sec_Editions::REGISTRY` に載せ、検査の前に範囲を書き換える（契約 README の「V3 からの変換」、#395）。クライアントの照合（`version_compare()`）を変えずに済むので、配布済みの JP4WC にも、無料診断の V-01 にも同じように効く
+  - 登録表はデータだけ（エディションごとに、版の先頭の数字 `major`・V3 の製品名 `names`・リリースを表す先頭の数の個数 `release_parts`・表示名 `label`）。ソフトウェアを足すときは、提供元の版数の決まりを確かめてから表に 1 件足す。コードは変えない。テストは `artws_sec_editions` フィルターで差し替える
+  - updraftplus.com 版の 4 つ目の数字はアドオンの数で、リリースの新旧ではない。そこで範囲と修正版を先頭 3 つのリリースで書き、同じリリースのどのビルドも同じ側に入るようにする（例 `[2.0.0 .. 2.26.16.25]`・修正 `2.26.16.26` → `[2.0.0 .. 2.26.16)`・修正 `2.26.16`）
+  - `*` の下限・上限は、同じ Wordfence レコードが隣のエディションの範囲も持つときだけ、そのエディションの手前で止める。片方のエディションだけを書いたレコードの `*` は残す（もう片方が影響を受けないとは書かれていないため）
+  - エディションを決められない範囲（上限が別のエディションの最初の版 `< 2.0` のもの、下限と上限が別のエディションのものを含む）を含むもの・`release_parts` のエディションで版が数字でないもの・書き換えるとそのエディションの版を 1 つも含まなくなる範囲（下限が `*` の `[* .. 2.0.0)` など）を含むもの・書き換えた結果が契約に合わないものは、Wordfence の値のまま配る（通知を減らす方向に倒さない）。管理画面の最後の実行の件数に、書き換えた数と、そのまま配った数（例は最大 20 件）を出す。Wordfence の書き方が変わったら、ここに出る
 - 変換したレコードは1件ずつ契約の Schema と同じ条件で検査し（`Artws_Sec_Record_Validator`。実行時に Composer の依存は使わないので手書き。テストで Schema 本体と突き合わせている）、合わないものだけ除外して理由別に数える。UTF-8 でない文字列を含むレコードも除外する。構文の壊れたレコードはダウンロードの破損とみなし、実行全体を失敗にする（再試行の対象）
 - mbstring は使わない（WordPress が必須にしていない）。使うのは WordPress が無いときに補う `mb_strlen()` / `mb_substr()` だけ
 - 次のどれかに当たったら生成失敗とし、前回のファイルを残したまま manifest を `"stale": true` で書き直す（ほぼ空のフィードを出すと、クライアントは「脆弱性なし」と表示してしまう）
@@ -55,7 +60,7 @@ WP-Cron の日次イベント `artws_sec_feed_update` が Wordfence Intelligence
 
 Sites（既定）/ Plugins / Feed のタブ（`&tab=`）。無料診断の Sites・Plugins タブは「無料診断の REST API」の「管理画面」を見る。Feed タブ:
 
-- 最後の成功（version・件数）、stale、最後の実行の結果とエラー、除外件数と除外例（最大 20 件）
+- 最後の成功（version・件数）、stale、最後の実行の結果とエラー、除外件数と除外例（最大 20 件）、エディションの範囲を書き換えた数とそのまま配った数・その例（最大 20 件）
 - 「Update now」: 取り込みを WP-Cron に積む。WP-CLI があれば `wp cron event run artws_sec_feed_update` でその場で走らせて結果を見られる。「Update now」「Allow fewer records…」の後は Feed タブに戻る
 - EOL（manifest の `eol.{php,wordpress,woocommerce}.min_supported`）: 数字とドットだけ。保存すると manifest を書き直す（取り込みの実行中なら 1 分後に `artws_sec_feed_republish` で書き直す。既定 PHP 8.2 / WordPress 6.7 / WooCommerce 10.2）
 

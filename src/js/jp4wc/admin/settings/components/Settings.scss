@@ -67,6 +67,34 @@
 	}
 
 	.jp4wc-settings-tab-content {
+		// Field widths by kind on this plugin's own tabs (#392): the control of a
+		// row takes the row, so its label and help text use the width of the
+		// row, and the field itself is capped by its kind. Rows inside a <Panel>
+		// (JP4WC PRO's tabs) keep their own widths, and groups wrapped in a
+		// <div> (weekdays, holiday term, time zones) keep their own layout.
+		.components-panel__row:not(.components-panel *) > .components-base-control {
+			width: 100%;
+
+			// Numbers.
+			&.components-number-control .components-input-control__container,
+			input.components-text-control__input[type="number"] {
+				max-width: 160px;
+			}
+
+			// Short texts and selects. SelectControl puts its class on the
+			// control from WordPress 6.9 and on the field inside it before. A
+			// textarea takes the whole row.
+			input.components-text-control__input:not([type="number"]),
+			&.components-select-control .components-input-control__container,
+			.components-select-control .components-input-control__container {
+				max-width: 400px;
+			}
+		}
+
+		// JP4WC PRO's tabs (the jp4wc.settings.tabContent filter) wrap their
+		// <PanelBody> elements in a <Panel>, and these rules style them. This
+		// plugin's own tabs put <PanelBody> straight in the tab, so they do not
+		// apply there (#392).
 		.components-panel {
 			border: none;
 

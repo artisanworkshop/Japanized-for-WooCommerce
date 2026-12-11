@@ -164,16 +164,25 @@ class Artws_Sec_Admin_Test extends Artws_Sec_Feed_Test_Case {
 				'result'       => 'failure',
 				'message'      => 'Wordfence answered <b>HTTP 500</b>.',
 				'stats'        => array(
-					'records'          => 2,
-					'informational'    => 0,
-					'candidates'       => 2,
-					'excluded'         => 1,
-					'excluded_reasons' => array( 'software.slug' => 1 ),
-					'excluded_samples' => array(
+					'records'            => 2,
+					'informational'      => 0,
+					'candidates'         => 2,
+					'excluded'           => 1,
+					'excluded_reasons'   => array( 'software.slug' => 1 ),
+					'excluded_samples'   => array(
 						array(
 							'id'     => '<script>alert(1)</script>',
 							'slug'   => '"><img src=x>',
 							'reason' => 'software.slug',
+						),
+					),
+					'editions_rewritten' => 1234,
+					'editions_as_is'     => 2,
+					'edition_samples'    => array(
+						array(
+							'id'     => '<b>edition-id</b>',
+							'slug'   => 'updraftplus',
+							'reason' => 'edition <i>not</i> determined',
 						),
 					),
 				),
@@ -191,6 +200,9 @@ class Artws_Sec_Admin_Test extends Artws_Sec_Feed_Test_Case {
 		$this->assertStringContainsString( '&lt;script&gt;alert(1)&lt;/script&gt;', $html );
 		$this->assertStringNotContainsString( '<script>alert(1)', $html );
 		$this->assertStringNotContainsString( '<img src=x>', $html );
+		$this->assertStringContainsString( 'Edition ranges rewritten: 1,234 / left as Wordfence wrote them: 2', $html );
+		$this->assertStringContainsString( '&lt;b&gt;edition-id&lt;/b&gt; updraftplus: edition &lt;i&gt;not&lt;/i&gt; determined', $html );
+		$this->assertStringNotContainsString( '<i>not</i>', $html );
 		$this->assertStringContainsString( 'name="artws_sec_feed_eol[php]"', $html );
 	}
 

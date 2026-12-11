@@ -187,6 +187,11 @@
                         },
                         "slug": {
                             "$ref": "common.schema.json#/$defs/slug"
+                        },
+                        "edition": {
+                            "description": "For software whose editions share the slug (the server's edition registry): the edition this record is for. Its ranges and patched versions are rewritten for that edition, so version_compare() gives the right answer without it; a reader may ignore it.",
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
                         }
                     }
                 },

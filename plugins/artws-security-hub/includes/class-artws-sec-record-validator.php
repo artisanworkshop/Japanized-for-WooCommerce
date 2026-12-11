@@ -69,7 +69,7 @@ class Artws_Sec_Record_Validator {
 		}
 
 		$software = $record['software'];
-		if ( ! is_array( $software ) || ! self::has_keys( $software, array( 'type', 'slug' ) ) ) {
+		if ( ! is_array( $software ) || ! ( self::has_keys( $software, array( 'type', 'slug' ) ) || self::has_keys( $software, array( 'type', 'slug', 'edition' ) ) ) ) {
 			return 'software';
 		}
 		if ( ! in_array( $type, self::TYPES, true ) || $type !== $software['type'] ) {
@@ -77,6 +77,9 @@ class Artws_Sec_Record_Validator {
 		}
 		if ( ! self::is_slug( $software['slug'] ) || ( 'core' === $type && self::CORE_SLUG !== $software['slug'] ) ) {
 			return 'software.slug';
+		}
+		if ( array_key_exists( 'edition', $software ) && ( ! is_string( $software['edition'] ) || ! preg_match( Artws_Sec_Editions::KEY_PATTERN, $software['edition'] ) ) ) {
+			return 'software.edition';
 		}
 
 		$ranges = $record['affected_versions'];
