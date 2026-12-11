@@ -801,8 +801,12 @@ class Artws_Sec_Editions_Test extends Artws_Sec_Scan_Test_Case {
 		self::use_registry(
 			array(
 				'plugin/sample-two-editions' => array(
-					'wporg'  => array( 'major' => array( 1 ) ),
+					'wporg'  => array(
+						'label' => 'Sample Two Editions (WordPress.org)',
+						'major' => array( 1 ),
+					),
 					'vendor' => array(
+						'label'         => 'Sample Two Editions (vendor / Pro)',
 						'major'         => array( 2 ),
 						'release_parts' => 3,
 					),
@@ -845,6 +849,86 @@ class Artws_Sec_Editions_Test extends Artws_Sec_Scan_Test_Case {
 			$sample['vulnerabilities']['sample-two-editions'],
 			array_map( static fn( $json ) => json_decode( $json, true ), $builder->result()['vulnerabilities']['plugin']['sample-two-editions'] )
 		);
+		$this->assertSame( $sample['editions'], Artws_Sec_Editions::published( 'plugin' ) );
+	}
+
+	/**
+	 * The shipped registry publishes UpdraftPlus's labels and major numbers, and nothing else.
+	 */
+	public function test_published_editions_of_the_registry() {
+		$this->assertSame(
+			array(
+				'updraftplus' => array(
+					'wporg'  => array(
+						'label' => 'UpdraftPlus (WordPress.org)',
+						'major' => array( 1 ),
+					),
+					'vendor' => array(
+						'label' => 'UpdraftPlus (updraftplus.com / Premium)',
+						'major' => array( 2 ),
+					),
+				),
+			),
+			Artws_Sec_Editions::published( 'plugin' )
+		);
+		$this->assertSame( array(), Artws_Sec_Editions::published( 'theme' ) );
+		$this->assertSame( array(), Artws_Sec_Editions::published( 'core' ) );
+	}
+
+	/**
+	 * Only the label and the major numbers are published, for the type asked;
+	 * malformed software is left out, and a label too long for the contract is
+	 * dropped while the edition stays.
+	 */
+	public function test_published_editions_keep_label_and_major_of_usable_entries() {
+		self::use_registry(
+			array(
+				'plugin/sample-names'  => array(
+					'free' => array(
+						'label' => 'Sample Names',
+						'names' => array( 'Sample Names' ),
+					),
+					'pro'  => array(
+						'label'         => str_repeat( 'x', 201 ),
+						'names'         => array( 'Sample Names Pro' ),
+						'release_parts' => 3,
+					),
+				),
+				'plugin/sample-broken' => array( 'Pro' => array( 'major' => array( 1 ) ) ),
+				'plugin/a/b'           => array( 'free' => array( 'major' => array( 1 ) ) ),
+				'plugins'              => array( 'free' => array( 'major' => array( 1 ) ) ),
+				'theme/sample-theme'   => array(
+					'free' => array(
+						'label' => 'Sample Theme',
+						'major' => array( 1 ),
+					),
+					'pro'  => array( 'major' => array( 2 ) ),
+				),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'sample-names' => array(
+					'free' => array( 'label' => 'Sample Names' ),
+					'pro'  => array(),
+				),
+			),
+			Artws_Sec_Editions::published( 'plugin' )
+		);
+		$this->assertSame(
+			array(
+				'sample-theme' => array(
+					'free' => array(
+						'label' => 'Sample Theme',
+						'major' => array( 1 ),
+					),
+					'pro'  => array( 'major' => array( 2 ) ),
+				),
+			),
+			Artws_Sec_Editions::published( 'theme' )
+		);
+		$this->assertSame( array(), Artws_Sec_Editions::published( 'core' ) );
 	}
 
 	/**

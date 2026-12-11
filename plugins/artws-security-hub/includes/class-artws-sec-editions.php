@@ -99,6 +99,45 @@ class Artws_Sec_Editions {
 	}
 
 	/**
+	 * Returns the editions published in the vulnerability file of one type, by slug.
+	 *
+	 * Clients show the edition of an installed copy (contract README: the one
+	 * edition whose major numbers hold its version's first number), so only
+	 * the label and the major numbers are published: names and release_parts
+	 * describe Wordfence's records, not installed copies. Software whose
+	 * editions are malformed is left out, as normalize() leaves it alone.
+	 *
+	 * @since 0.9.0
+	 *
+	 * @param string $type Software type (plugin, theme, core).
+	 * @return array<string, array<string, array{label?: string, major?: int[]}>> Slug => edition key => edition.
+	 */
+	public static function published( $type ) {
+		$published = array();
+		foreach ( self::registry() as $key => $editions ) {
+			if ( ! is_string( $key ) || 0 !== strpos( $key, $type . '/' ) || ! self::is_valid( $editions ) ) {
+				continue;
+			}
+			$slug = substr( $key, strlen( $type ) + 1 );
+			if ( '' === $slug || false !== strpos( $slug, '/' ) ) {
+				continue;
+			}
+			foreach ( $editions as $edition => $data ) {
+				$item = array();
+				// The contract caps a label at 200 characters; a longer one is left out, not cut.
+				if ( isset( $data['label'] ) && '' !== $data['label'] && mb_strlen( $data['label'], 'UTF-8' ) <= 200 ) {
+					$item['label'] = $data['label'];
+				}
+				if ( isset( $data['major'] ) && array() !== $data['major'] ) {
+					$item['major'] = $data['major'];
+				}
+				$published[ $slug ][ $edition ] = $item;
+			}
+		}
+		return $published;
+	}
+
+	/**
 	 * Whether a software's editions can be used.
 	 *
 	 * @param mixed $editions Edition key => edition.

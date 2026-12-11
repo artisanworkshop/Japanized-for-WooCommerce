@@ -77,6 +77,66 @@ class Artws_Sec_Feed_Updater_Test extends Artws_Sec_Feed_Test_Case {
 	}
 
 	/**
+	 * The plugin file carries the published editions before the records; the
+	 * files of types without editions do not have the member at all.
+	 */
+	public function test_editions_are_published_before_the_records() {
+		$this->mock_wordfence( self::fixture_feed() );
+		Artws_Sec_Feed_Updater::update( self::NOW );
+
+		$header  = array( 'schema_version', 'type', 'generated_at', 'copyrights', 'attribution' );
+		$plugins = self::read_vulnerability_file( 'vuln-plugins.json.gz' );
+		$this->assertSame( array_merge( $header, array( 'editions', 'vulnerabilities' ) ), array_keys( get_object_vars( $plugins ) ) );
+		$this->assertSame( Artws_Sec_Editions::published( 'plugin' ), json_decode( wp_json_encode( $plugins->editions ), true ) );
+		$this->assertSame(
+			array(
+				'label' => 'UpdraftPlus (updraftplus.com / Premium)',
+				'major' => array( 2 ),
+			),
+			(array) $plugins->editions->updraftplus->vendor
+		);
+		foreach ( array( 'vuln-themes.json.gz', 'vuln-core.json.gz' ) as $name ) {
+			$this->assertSame( array_merge( $header, array( 'vulnerabilities' ) ), array_keys( get_object_vars( self::read_vulnerability_file( $name ) ) ), $name );
+		}
+	}
+
+	/**
+	 * Editions are JSON objects at every level, also for a numeric slug, list-like
+	 * keys and an edition with nothing to publish, and go to the file of their type.
+	 */
+	public function test_editions_are_objects_in_the_file_of_their_type() {
+		add_filter(
+			'artws_sec_editions',
+			static function () {
+				return array(
+					'theme/12345'         => array(
+						'a1' => array( 'names' => array( 'Example Theme' ) ),
+						'b2' => array(
+							'label' => 'Example Theme Pro',
+							'major' => array( 3 ),
+						),
+					),
+					'theme/example-theme' => array(
+						'free' => array( 'major' => array( 1 ) ),
+						'pro'  => array( 'major' => array( 2 ) ),
+					),
+				);
+			}
+		);
+		$this->mock_wordfence( self::fixture_feed() );
+		Artws_Sec_Feed_Updater::update( self::NOW );
+
+		$json = gzdecode( file_get_contents( self::feed_path( 'vuln-themes.json.gz' ) ) );
+		$this->assertStringContainsString( ',"attribution":"' . Artws_Sec_Feed_Updater::ATTRIBUTION . '","editions":{"12345":{"a1":{},"b2":{"label":"Example Theme Pro","major":[3]}},"example-theme":{"free":{"major":[1]},"pro":{"major":[2]}}},"vulnerabilities":{', $json );
+		// Opis hands a numeric member name to propertyNames as a PHP integer, so the schema is checked without it.
+		$file = json_decode( $json, false, 512, JSON_THROW_ON_ERROR );
+		unset( $file->editions->{'12345'} );
+		$this->assert_matches_schema( $file, 'vuln-file' );
+		$this->assertFalse( property_exists( self::read_vulnerability_file( 'vuln-plugins.json.gz' ), 'editions' ) );
+		$this->assertFalse( property_exists( self::read_vulnerability_file( 'vuln-core.json.gz' ), 'editions' ) );
+	}
+
+	/**
 	 * The request goes to the production feed with the key as a bearer token, streamed to a file.
 	 */
 	public function test_requests_the_production_feed_with_the_api_key() {
