@@ -1,5 +1,3 @@
-> **G3 待ち**: G2 の判定を訂正しました(見出しの指摘を G2-1 として保留し、Copilot は未収束)。この報告は G3 の後に更新します。
-
 # dev-cycle 最終報告: fix/395-edition-labels
 
 ## 開発内容
@@ -20,6 +18,8 @@
 | 41b286a5 | docs: record dev-cycle plan and review-loop for #395 edition labels |
 | 58f75774 | docs: record the decision on empty edition labels for #395 |
 | d73bdc20 | docs: record dev-cycle gate round 1 for #395 edition labels |
+| 18607301 | docs: record dev-cycle final report for #395 edition labels |
+| 8ac0f8ef | docs: correct the gate round 2 record for #395 edition labels |
 
 ### 計画からの逸脱
 - フィードの `label: ""` を、クライアントは「名前なし」として受ける。計画では、形の崩れとして slug ごと無視する予定だった
@@ -41,7 +41,8 @@
 |---|---|---|---|---|---|
 | G1 | Codex | 0 | 0 | 0 | 収束 |
 | G1 | Copilot | 1 | 0 | 1 | 未収束 |
-| G2 | Copilot | 0 | 0 | 0 | 収束 |
+| G2 | Copilot | 1(見出しのみ) | 0 | 1 | 未収束 |
+| G3 | Copilot | 0(既出の繰り返し) | 0 | 0 | 収束 |
 
 ### 修正した指摘
 | ID | bot | 重大度 | 内容 | コミット | スレッド |
@@ -51,6 +52,7 @@
 ### 修正しなかった指摘(PR 上で未解決のまま残してある)
 | ID | bot | 重大度 | 理由 | スレッド |
 |---|---|---|---|---|
+| G2-1 | Copilot | Low | レビュー本文の見出し。本番の反映と実際のフィードでの確認は人が行う、というマージ後の作業で、DEPLOY.md の「0.9.0 に更新したとき」で行う(スレッドなし) | https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/403#pullrequestreview-6292375683 |
 | G1-1 | Copilot | Low(誤検知) | Schema の `minProperties: 1` は、`editions` と各 slug のオブジェクトにだけある。`{}` のエディションは Opis で VALID。エディション 0 個の slug は `is_valid()` が拒むので出ない | https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/403#discussion_r4882569492 |
 | R1-L1〜L3、R2-L1〜L3 | (review-loop) | Low | `docs/review-backlog.md` に送った。内容は次の 6 件 | — |
 
@@ -62,7 +64,7 @@ backlog に送った 6 件:
 - E2E のコメント 2 件
 
 ## 品質ゲート
-- CI: green(d73bdc2。PHP 8.3 / WP 6.7 / WC 10.2.2、PHP 8.4 / WP 6.9 / WC 10.6.2、PHP 8.5 / WP latest / WC latest、PHPCS、artws-security-hub の Lint and test)
+- CI: green(最後の head 8ac0f8e。d73bdc2・18607301 も green。PHP 8.3 / WP 6.7 / WC 10.2.2、PHP 8.4 / WP 6.9 / WC 10.6.2、PHP 8.5 / WP latest / WC latest、PHPCS、artws-security-hub の Lint and test)
 - 品質チェック: green
   - ルート: lint 0 件、PHPUnit 1490 件
   - サーバー: lint 0 件、PHPUnit 591 件
@@ -75,8 +77,12 @@ backlog に送った 6 件:
 
 ## 次にできること(人間の判断)
 - マージ(GitHub 上で人間が行う)。マージ後は次を行う
-  - `/post-merge`
+  - `/post-merge`。CLAUDE.md の「matching by edition is stage 2 of #395」は、この PR で照合を変えないと決めたので正しくなくなる。段階 2 は表示だけ、と直す
   - #396 に `release-bump add 403`
   - サーバー 0.9.0 を反映する。手順は `plugins/artws-security-hub/DEPLOY.md` の「0.8.0 → 0.9.0」と「0.9.0 に更新したとき」。0.8.0 が未反映なら、0.7.0 から直接上げてよい
 - #395 を閉じるかは、ACF 型の別 issue を起票するときに判断する
 - 保留分の修正: `/dev-cycle fix G1-1`。backlog の Low は別の PR で
+- ローカルに残したもの
+  - wp-env は起動したまま
+  - 開発サイト(8890)は WordPress 7.2 で DB が古く、`upgrade.php` に飛ばされたので `wp core update-db` を実行した
+  - 撮影のため、admin の閉じた通知の記録(`JP4WC_Security_Notice::DISMISSED_META`)を消した。元の値は控えていない(開発サイトの findings は 0 件なので、通知は出ない)
