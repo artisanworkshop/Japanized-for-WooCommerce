@@ -506,6 +506,342 @@ class JP4WC_Security_Scanner_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The sample's editions of the two-edition slug (#395).
+	 *
+	 * @return array
+	 */
+	private static function sample_editions() {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local fixture file.
+		return json_decode( file_get_contents( self::sample_files()['plugin'] ), true )['editions'];
+	}
+
+	/**
+	 * Writes a plugin vulnerability file with the two-edition sample's records and the given editions.
+	 *
+	 * @param mixed  $editions Value of `editions`.
+	 * @param string $place    Where `editions` goes: before or after the records, or none.
+	 * @return string Path.
+	 */
+	private function write_two_editions_file( $editions, $place = 'before' ) {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local fixture file.
+		$sample  = json_decode( file_get_contents( self::sample_files()['plugin'] ), true );
+		$records = array( 'vulnerabilities' => array( 'sample-two-editions' => $sample['vulnerabilities']['sample-two-editions'] ) );
+		$header  = array(
+			'schema_version' => 1,
+			'type'           => 'plugin',
+		);
+		if ( 'before' === $place ) {
+			$data = array_merge( $header, array( 'editions' => $editions ), $records );
+		} elseif ( 'after' === $place ) {
+			$data = array_merge( $header, $records, array( 'editions' => $editions ) );
+		} else {
+			$data = array_merge( $header, $records );
+		}
+		$path = tempnam( get_temp_dir(), 'jp4wc-scanner' );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+		file_put_contents( $path, wp_json_encode( $data ) );
+		$this->temporary[] = $path;
+		return $path;
+	}
+
+	/**
+	 * Scans one copy of the two-edition slug and returns its edition key and label.
+	 *
+	 * @param string $path    Plugin vulnerability file.
+	 * @param string $version Installed version (affected by the sample).
+	 * @return array{string, string}
+	 */
+	private static function edition_found( $path, $version ) {
+		$items = JP4WC_Security_Scanner::scan( array( 'plugin' => $path ), array( 'plugin' => array( 'sample-two-editions' => array( self::copy_of( $version ) ) ) ) );
+		self::assertCount( 1, $items, 'The sample affects ' . $version );
+		return array( $items[0]['edition'], $items[0]['edition_label'] );
+	}
+
+	/**
+	 * Affected copies of the two editions and the edition shown for them.
+	 *
+	 * @return array<string, array{string, string, string}>
+	 */
+	public function edition_provider() {
+		return array(
+			'1.x'               => array( '1.4.2', 'wporg', 'Sample Two Editions (WordPress.org)' ),
+			'2.x first build'   => array( '2.0.0.0', 'vendor', 'Sample Two Editions (vendor / Pro)' ),
+			'2.x, every add-on' => array( '2.4.2.26', 'vendor', 'Sample Two Editions (vendor / Pro)' ),
+			'2.x, two numbers'  => array( '2.1', 'vendor', 'Sample Two Editions (vendor / Pro)' ),
+		);
+	}
+
+	/**
+	 * An affected copy gets the edition whose major numbers hold its version's first number (#395).
+	 *
+	 * @dataProvider edition_provider
+	 *
+	 * @param string $version Installed version.
+	 * @param string $edition Edition key.
+	 * @param string $label   Edition label.
+	 */
+	public function test_copies_get_the_edition_of_their_version( $version, $edition, $label ) {
+		$this->assertSame( array( $edition, $label ), self::edition_found( self::sample_files()['plugin'], $version ) );
+	}
+
+	/**
+	 * Copies of software without editions, and items of the other files, get none.
+	 */
+	public function test_software_without_editions_gets_none() {
+		$items = JP4WC_Security_Scanner::scan(
+			self::sample_files(),
+			array(
+				'plugin' => array( 'sample-plugin' => array( self::copy_of( '1.2.3' ) ) ),
+				'theme'  => array( 'sample-theme' => array( self::copy_of( '3.0.0' ) ) ),
+			)
+		);
+
+		$this->assertCount( 2, $items );
+		foreach ( $items as $item ) {
+			$this->assertSame( '', $item['edition'], $item['slug'] );
+			$this->assertSame( '', $item['edition_label'], $item['slug'] );
+		}
+	}
+
+	/**
+	 * The file may put `editions` after the records; a file without it gives no edition.
+	 */
+	public function test_editions_are_read_wherever_the_file_puts_them() {
+		$label = 'Sample Two Editions (vendor / Pro)';
+		$this->assertSame( array( 'vendor', $label ), self::edition_found( $this->write_two_editions_file( self::sample_editions(), 'before' ), '2.4.2.26' ) );
+		$this->assertSame( array( 'vendor', $label ), self::edition_found( $this->write_two_editions_file( self::sample_editions(), 'after' ), '2.4.2.26' ) );
+		$this->assertSame( array( '', '' ), self::edition_found( $this->write_two_editions_file( null, 'none' ), '2.4.2.26' ) );
+	}
+
+	/**
+	 * A file that turns out to be damaged keeps its editions for what was found before the damage.
+	 */
+	public function test_damaged_file_keeps_the_edition_of_what_was_found() {
+		$path = $this->write_two_editions_file( self::sample_editions(), 'before' );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Test fixture.
+		$json = file_get_contents( $path );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+		file_put_contents( $path, substr( $json, 0, -2 ) . ',"sample-plugin":[{"id":' );
+
+		$this->assertSame( array( 'wporg', 'Sample Two Editions (WordPress.org)' ), self::edition_found( $path, '1.4.2' ) );
+	}
+
+	/**
+	 * Editions decide no match: the records found and their order are the same without them.
+	 */
+	public function test_editions_do_not_change_the_match() {
+		$with    = $this->write_two_editions_file( self::sample_editions(), 'before' );
+		$without = $this->write_two_editions_file( null, 'none' );
+		$strip   = static function ( array $items ) {
+			foreach ( $items as &$item ) {
+				unset( $item['edition'], $item['edition_label'] );
+			}
+			return $items;
+		};
+
+		foreach ( array_column( $this->two_editions_provider(), 0 ) as $version ) {
+			$installed = array( 'plugin' => array( 'sample-two-editions' => array( self::copy_of( $version ) ) ) );
+			$this->assertSame(
+				$strip( JP4WC_Security_Scanner::scan( array( 'plugin' => $without ), $installed ) ),
+				$strip( JP4WC_Security_Scanner::scan( array( 'plugin' => $with ), $installed ) ),
+				$version
+			);
+		}
+	}
+
+	/**
+	 * A version whose first number no edition holds, or that does not start with a number, gets none;
+	 * an edition without a label gives its key only.
+	 */
+	public function test_versions_outside_the_editions_and_editions_without_a_label() {
+		$editions = array(
+			'sample-two-editions' => array(
+				'wporg'  => array( 'major' => array( 1 ) ),
+				'vendor' => array( 'label' => 'Vendor' ),
+				'other'  => array(
+					'label' => '',
+					'major' => array( 3 ),
+				),
+			),
+		);
+		$path     = $this->write_two_editions_file( $editions );
+
+		$this->assertSame( array( 'wporg', '' ), self::edition_found( $path, '1.4.2' ) );
+		$this->assertSame( array( '', '' ), self::edition_found( $path, '2.4.2.26' ), 'No edition lists 2.' );
+
+		$sample = $this->write_two_editions_file( self::sample_editions() );
+		$this->assertSame( array( '', '' ), self::edition_found( $sample, '0.9' ), 'No edition lists 0.' );
+		$this->assertSame( array( '', '' ), self::edition_found( $sample, 'v1.0' ), 'The version does not start with a number.' );
+		$this->assertSame( array( 'wporg', 'Sample Two Editions (WordPress.org)' ), self::edition_found( $sample, '1.0-beta' ) );
+	}
+
+	/**
+	 * Editions of a slug that the security check does not use.
+	 *
+	 * @return array<string, array{mixed}>
+	 */
+	public function malformed_editions_provider() {
+		$valid  = array(
+			'wporg'  => array(
+				'label' => 'Free',
+				'major' => array( 1 ),
+			),
+			'vendor' => array(
+				'label' => 'Pro',
+				'major' => array( 2 ),
+			),
+		);
+		$change = static function ( $key, $field, $value ) use ( $valid ) {
+			$valid[ $key ][ $field ] = $value;
+			return $valid;
+		};
+		return array(
+			'not an object'         => array( 'wporg' ),
+			'no editions'           => array( array() ),
+			'upper-case key'        => array( array( 'Pro' => $valid['vendor'] ) ),
+			'key with a space'      => array( array( 'pro edition' => $valid['vendor'] ) ),
+			'edition not an object' => array( array( 'vendor' => 'Pro' ) ),
+			'label not a string'    => array( $change( 'vendor', 'label', 2 ) ),
+			'label null'            => array( $change( 'vendor', 'label', null ) ),
+			'label too long'        => array( $change( 'vendor', 'label', str_repeat( 'あ', 201 ) ) ),
+			'major not a list'      => array( $change( 'vendor', 'major', array( 'a' => 2 ) ) ),
+			'major not an array'    => array( $change( 'vendor', 'major', 2 ) ),
+			'major as a string'     => array( $change( 'vendor', 'major', array( '2' ) ) ),
+			'negative major'        => array( $change( 'vendor', 'major', array( -2 ) ) ),
+			'fractional major'      => array( $change( 'vendor', 'major', array( 2.5 ) ) ),
+			'shared major'          => array( $change( 'vendor', 'major', array( 1, 2 ) ) ),
+		);
+	}
+
+	/**
+	 * Malformed editions of a slug are ignored as a whole; another slug's are still used.
+	 *
+	 * @dataProvider malformed_editions_provider
+	 *
+	 * @param mixed $editions Editions of sample-two-editions.
+	 */
+	public function test_malformed_editions_are_ignored( $editions ) {
+		$file = $this->write_two_editions_file(
+			array(
+				'sample-two-editions' => $editions,
+				'sample-plugin'       => array(
+					'free' => array(
+						'label' => 'Sample Plugin (free)',
+						'major' => array( 1 ),
+					),
+				),
+			)
+		);
+		// The records of sample-plugin go into the same file.
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Test fixture.
+		$data                                     = json_decode( file_get_contents( $file ), true );
+		$data['vulnerabilities']['sample-plugin'] = array( self::sample_record( 'plugin', 'sample-plugin', '001' ) );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+		file_put_contents( $file, wp_json_encode( $data ) );
+
+		$items = JP4WC_Security_Scanner::scan(
+			array( 'plugin' => $file ),
+			array(
+				'plugin' => array(
+					'sample-two-editions' => array( self::copy_of( '2.4.2.26' ), self::copy_of( '1.4.2' ) ),
+					'sample-plugin'       => array( self::copy_of( '1.2.3' ) ),
+				),
+			)
+		);
+
+		$found = array();
+		foreach ( $items as $item ) {
+			$found[ $item['slug'] . '@' . $item['version'] ] = array( $item['edition'], $item['edition_label'] );
+		}
+		ksort( $found );
+		$this->assertSame(
+			array(
+				'sample-plugin@1.2.3'          => array( 'free', 'Sample Plugin (free)' ),
+				'sample-two-editions@1.4.2'    => array( '', '' ),
+				'sample-two-editions@2.4.2.26' => array( '', '' ),
+			),
+			$found
+		);
+	}
+
+	/**
+	 * The filter sees the checked editions and the type, and can add, change or remove them;
+	 * what it returns is checked again.
+	 */
+	public function test_editions_filter() {
+		$path = self::sample_files()['plugin'];
+		$seen = array();
+		add_filter(
+			'jp4wc_security_software_editions',
+			static function ( $editions, $type ) use ( &$seen ) {
+				$seen[ $type ]                                      = $editions;
+				$editions['sample-two-editions']['vendor']['label'] = 'Changed';
+				$editions['sample-plugin']                          = array(
+					'own' => array(
+						'label' => 'Own edition',
+						'major' => array( 1 ),
+					),
+				);
+				return $editions;
+			},
+			10,
+			2
+		);
+
+		$items = JP4WC_Security_Scanner::scan(
+			array( 'plugin' => $path ),
+			array(
+				'plugin' => array(
+					'sample-two-editions' => array( self::copy_of( '2.4.2.26' ) ),
+					'sample-plugin'       => array( self::copy_of( '1.2.3' ) ),
+				),
+			)
+		);
+
+		$this->assertSame( array( 'plugin' ), array_keys( $seen ) );
+		$this->assertSame(
+			array(
+				'wporg'  => array(
+					'label' => 'Sample Two Editions (WordPress.org)',
+					'major' => array( 1 ),
+				),
+				'vendor' => array(
+					'label' => 'Sample Two Editions (vendor / Pro)',
+					'major' => array( 2 ),
+				),
+			),
+			$seen['plugin']['sample-two-editions']
+		);
+		$labels = array_column( $items, 'edition_label', 'slug' );
+		$this->assertSame( 'Changed', $labels['sample-two-editions'] );
+		$this->assertSame( 'Own edition', $labels['sample-plugin'] );
+
+		remove_all_filters( 'jp4wc_security_software_editions' );
+		add_filter(
+			'jp4wc_security_software_editions',
+			static function () {
+				return array(
+					'sample-two-editions' => array(
+						'vendor' => array(
+							'label' => array( 'Pro' ),
+							'major' => array( 2 ),
+						),
+					),
+				);
+			}
+		);
+		$this->assertSame( array( '', '' ), self::edition_found( $path, '2.4.2.26' ), 'A malformed answer of the filter is ignored.' );
+
+		remove_all_filters( 'jp4wc_security_software_editions' );
+		add_filter( 'jp4wc_security_software_editions', '__return_empty_array' );
+		$this->assertSame( array( '', '' ), self::edition_found( $path, '2.4.2.26' ), 'The filter can remove the editions.' );
+
+		remove_all_filters( 'jp4wc_security_software_editions' );
+		add_filter( 'jp4wc_security_software_editions', '__return_false' );
+		$this->assertSame( array( '', '' ), self::edition_found( $path, '2.4.2.26' ), 'An answer that is not an array is ignored.' );
+	}
+
+	/**
 	 * Slugs of the installed plugins: the directory, or the file name of a single-file plugin.
 	 */
 	public function test_installed_plugins_are_keyed_by_slug() {

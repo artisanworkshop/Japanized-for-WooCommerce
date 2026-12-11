@@ -529,6 +529,8 @@ class JP4WC_Security_API extends WP_REST_Controller {
 				'slug'            => (string) $item['slug'],
 				'name'            => (string) $item['name'],
 				'version'         => (string) $item['version'],
+				// Since 3.4.2; findings saved by an earlier version have none.
+				'edition_label'   => isset( $item['edition_label'] ) && is_string( $item['edition_label'] ) ? $item['edition_label'] : '',
 				'manage_url'      => self::manage_url( $item ),
 				'vulnerabilities' => $records,
 			);
