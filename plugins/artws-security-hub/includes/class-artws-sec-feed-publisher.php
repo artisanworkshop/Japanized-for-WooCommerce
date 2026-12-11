@@ -118,7 +118,8 @@ class Artws_Sec_Feed_Publisher {
 	 * Encodes one vulnerability file.
 	 *
 	 * The records arrive already encoded, so the file is assembled from
-	 * encoded parts: the header object without its closing brace, then each
+	 * encoded parts: the header object (with the editions of the type's
+	 * software, when the registry has any) without its closing brace, then each
 	 * slug (encoded as a string, so a numeric slug stays an object key) with
 	 * its list of records.
 	 *
@@ -131,16 +132,19 @@ class Artws_Sec_Feed_Publisher {
 	 * @throws Artws_Sec_Feed_Exception When a part cannot be encoded.
 	 */
 	private static function encode_vulnerability_file( $type, array $by_slug, array $copyrights, $attribution, $generated_at ) {
-		$header = wp_json_encode(
-			array(
-				'schema_version' => self::SCHEMA_VERSION,
-				'type'           => $type,
-				'generated_at'   => $generated_at,
-				'copyrights'     => (object) $copyrights,
-				'attribution'    => $attribution,
-			),
-			self::JSON_FLAGS
+		$header = array(
+			'schema_version' => self::SCHEMA_VERSION,
+			'type'           => $type,
+			'generated_at'   => $generated_at,
+			'copyrights'     => (object) $copyrights,
+			'attribution'    => $attribution,
 		);
+		// Before the records, so that a reader that streams the file meets it first (it must not rely on that).
+		$editions = self::encode_editions( Artws_Sec_Editions::published( $type ) );
+		if ( null !== $editions ) {
+			$header['editions'] = $editions;
+		}
+		$header = wp_json_encode( $header, self::JSON_FLAGS );
 		if ( false === $header ) {
 			throw new Artws_Sec_Feed_Exception( sprintf( 'The %s file could not be encoded as JSON.', $type ) );
 		}
@@ -155,6 +159,33 @@ class Artws_Sec_Feed_Publisher {
 		}
 
 		return substr( $header, 0, -1 ) . ',"vulnerabilities":{' . implode( ',', $slugs ) . '}}';
+	}
+
+	/**
+	 * Returns the editions of a vulnerability file as JSON objects, or null when there are none.
+	 *
+	 * Every level is an object in the contract, also when its keys look like
+	 * list indexes (a numeric slug) or an edition has no members.
+	 *
+	 * @since 0.9.0
+	 *
+	 * @param array $editions Slug => edition key => edition (Artws_Sec_Editions::published()).
+	 * @return object|null
+	 */
+	private static function encode_editions( array $editions ) {
+		if ( array() === $editions ) {
+			return null;
+		}
+		$encoded = array();
+		foreach ( $editions as $slug => $by_key ) {
+			$encoded[ (string) $slug ] = (object) array_map(
+				static function ( $edition ) {
+					return (object) $edition;
+				},
+				$by_key
+			);
+		}
+		return (object) $encoded;
 	}
 
 	/**
