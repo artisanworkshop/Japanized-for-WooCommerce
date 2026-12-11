@@ -6,7 +6,7 @@
     "files": {
         "plugin": {
             "file": "vuln-plugins.json.gz",
-            "sha256": "48ef135a0fdbcd59040d0b50c3af577e8b31dd4f0aeb0219ac9911b925468c50",
+            "sha256": "bd5344e0ab7007bd574d996f63fdc39d83f791725f5ff91dfc80e6271db105f9",
             "count": 6
         },
         "theme": {

@@ -29,6 +29,24 @@
         "attribution": {
             "$ref": "common.schema.json#/$defs/attribution"
         },
+        "editions": {
+            "description": "For display only: the editions of the software in the server's edition registry whose slug they share, by slug. Absent when no software of this type has editions. Written before vulnerabilities; a reader must not rely on the order.",
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+                "$ref": "common.schema.json#/$defs/slug"
+            },
+            "additionalProperties": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                    "$ref": "#/$defs/edition_key"
+                },
+                "additionalProperties": {
+                    "$ref": "#/$defs/edition"
+                }
+            }
+        },
         "vulnerabilities": {
             "description": "Slug => the records that affect that plugin, theme or core. A Wordfence record that affects several slugs appears once under each.",
             "type": "object",
@@ -134,6 +152,31 @@
         }
     ],
     "$defs": {
+        "edition_key": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+        },
+        "edition": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "label": {
+                    "description": "The name shown for the edition (a product name, not translated).",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                },
+                "major": {
+                    "description": "The first numbers of the edition's versions. No two editions of one slug share a number.",
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                }
+            }
+        },
         "software_type": {
             "enum": [
                 "plugin",
@@ -190,8 +233,7 @@
                         },
                         "edition": {
                             "description": "For software whose editions share the slug (the server's edition registry): the edition this record is for. Its ranges and patched versions are rewritten for that edition, so version_compare() gives the right answer without it; a reader may ignore it.",
-                            "type": "string",
-                            "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"
+                            "$ref": "#/$defs/edition_key"
                         }
                     }
                 },

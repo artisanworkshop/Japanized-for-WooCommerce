@@ -159,4 +159,30 @@ class JP4WC_Security_Feed_Fixtures_Test extends WP_UnitTestCase {
 			}
 		}
 	}
+
+	/**
+	 * The editions of the plugin sample name slugs of the file and each version's
+	 * first number belongs to one edition; the other files have none (#395).
+	 */
+	public function test_editions_of_the_samples() {
+		$plugins = self::read_json( 'vuln-plugins.json' );
+
+		$this->assertSame( array( 'schema_version', 'type', 'generated_at', 'copyrights', 'attribution', 'editions', 'vulnerabilities' ), array_keys( $plugins ), 'The server writes editions before the records.' );
+		$this->assertSame( array( 'sample-two-editions' ), array_keys( $plugins['editions'] ) );
+		foreach ( $plugins['editions'] as $slug => $editions ) {
+			$this->assertArrayHasKey( $slug, $plugins['vulnerabilities'] );
+			$majors = array();
+			foreach ( $editions as $key => $edition ) {
+				$this->assertMatchesRegularExpression( '/^[a-z0-9][a-z0-9_-]{0,31}$/D', $key );
+				$this->assertIsString( $edition['label'] );
+				$majors = array_merge( $majors, $edition['major'] );
+			}
+			$this->assertSame( $majors, array_unique( $majors ), $slug );
+			foreach ( $plugins['vulnerabilities'][ $slug ] as $record ) {
+				$this->assertArrayHasKey( $record['software']['edition'], $editions, $record['id'] );
+			}
+		}
+		$this->assertArrayNotHasKey( 'editions', self::read_json( 'vuln-themes.json' ) );
+		$this->assertArrayNotHasKey( 'editions', self::read_json( 'vuln-core.json' ) );
+	}
 }

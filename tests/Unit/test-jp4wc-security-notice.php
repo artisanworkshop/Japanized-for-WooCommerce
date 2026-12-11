@@ -218,6 +218,63 @@ class JP4WC_Security_Notice_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The edition of a copy follows its name, as text; copies without one,
+	 * findings saved before 3.4.2 and a label that is not text show none (#395).
+	 */
+	public function test_shows_the_edition_of_a_copy() {
+		$labeled                  = self::item( 'plugin', 'sample-plugin', array( self::record( '1' ) ) );
+		$labeled['edition']       = 'vendor';
+		$labeled['edition_label'] = 'Sample (vendor / <b>Pro</b>)';
+		$unknown                  = self::item( 'plugin', 'unknown-edition', array( self::record( '2' ) ) );
+		$unknown['edition']       = '';
+		$unknown['edition_label'] = '';
+		$broken                   = self::item( 'plugin', 'broken-label', array( self::record( '3' ) ) );
+		$broken['edition_label']  = array( 'Pro' );
+		self::store_findings( array( $labeled, $unknown, $broken, self::item( 'plugin', 'saved-by-3-4-1', array( self::record( '4' ) ) ) ) );
+
+		$plugin = self::type_row( self::render(), 'Plugins' );
+
+		$this->assertStringContainsString( '<h4>Sample Plugin 1.2.3 <span class="jp4wc-sn-edition">Edition: Sample (vendor / &lt;b&gt;Pro&lt;/b&gt;)</span></h4>', $plugin );
+		$this->assertStringContainsString( '<h4>Unknown Edition 1.2.3</h4>', $plugin );
+		$this->assertStringContainsString( '<h4>Broken Label 1.2.3</h4>', $plugin );
+		$this->assertStringContainsString( '<h4>Saved By 3 4 1 1.2.3</h4>', $plugin );
+		$this->assertSame( 1, substr_count( $plugin, 'jp4wc-sn-edition' ) );
+	}
+
+	/**
+	 * The edition is shown in Japanese from the bundled translation (#395).
+	 */
+	public function test_edition_uses_the_bundled_translation() {
+		$labeled                  = self::item( 'plugin', 'sample-plugin', array( self::record( '1' ) ) );
+		$labeled['edition_label'] = 'Sample Pro';
+		self::store_findings( array( $labeled ) );
+		$japanese = static function () {
+			return 'ja';
+		};
+		add_filter( 'pre_determine_locale', $japanese );
+		try {
+			$html = self::render();
+		} finally {
+			remove_filter( 'pre_determine_locale', $japanese );
+		}
+
+		$this->assertStringContainsString( '<span class="jp4wc-sn-edition">エディション: Sample Pro</span>', $html );
+	}
+
+	/**
+	 * A closed notice stays closed when only the edition is added: it shows no new finding (#395).
+	 */
+	public function test_edition_does_not_change_the_fingerprint() {
+		$items   = array( self::item( 'plugin', 'sample-plugin', array( self::record( '1' ) ) ) );
+		$labeled = $items;
+
+		$labeled[0]['edition']       = 'vendor';
+		$labeled[0]['edition_label'] = 'Sample Pro';
+
+		$this->assertSame( JP4WC_Security_Notice::fingerprint( $items, false ), JP4WC_Security_Notice::fingerprint( $labeled, false ) );
+	}
+
+	/**
 	 * A Critical record adds the "Act now" label and marks its row (#340).
 	 */
 	public function test_critical_findings_ask_to_act_now() {

@@ -374,6 +374,21 @@ const FindingsTable = ( { view } ) => {
 											{ row.item.name }
 										</a>{ ' ' }
 										{ row.item.version }
+										{ row.item.edition_label && (
+											<>
+												<br />
+												<span className="description">
+													{ sprintf(
+														/* translators: %s: name of the edition of a plugin, such as "UpdraftPlus (updraftplus.com / Premium)" */
+														__(
+															'Edition: %s',
+															'woocommerce-for-japan'
+														),
+														row.item.edition_label
+													) }
+												</span>
+											</>
+										) }
 										<br />
 										<span className="description">
 											{ row.record.title }

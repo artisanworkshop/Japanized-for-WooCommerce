@@ -659,7 +659,7 @@ class JP4WC_Security_API_Test extends WP_UnitTestCase {
 		$this->assertSame( admin_url( 'plugins.php' ) . '#checkbox_' . md5( 'sample-plugin/sample-plugin.php' ), $items[0]['manage_url'] );
 		$this->assertSame( admin_url( 'themes.php?theme=sample-theme' ), $items[1]['manage_url'] );
 		$this->assertSame( network_admin_url( 'update-core.php' ), $items[2]['manage_url'] );
-		$this->assertSame( array( 'type', 'slug', 'name', 'version', 'manage_url', 'vulnerabilities' ), array_keys( $items[0] ) );
+		$this->assertSame( array( 'type', 'slug', 'name', 'version', 'edition_label', 'manage_url', 'vulnerabilities' ), array_keys( $items[0] ) );
 		$this->assertSame(
 			array(
 				'id'               => '00000000-0000-4000-8000-000000000001',
@@ -671,6 +671,34 @@ class JP4WC_Security_API_Test extends WP_UnitTestCase {
 				'patched_versions' => array( '1.2.4' ),
 			),
 			$items[0]['vulnerabilities'][0]
+		);
+	}
+
+	/**
+	 * The edition label of a copy reaches the tab; findings saved before 3.4.2,
+	 * or with a label that is not text, give '' (#395).
+	 */
+	public function test_vulnerabilities_carry_the_edition_label() {
+		$labeled                  = self::item( 'plugin', 'sample-plugin', 'sample-plugin/sample-plugin.php' );
+		$labeled['edition']       = 'vendor';
+		$labeled['edition_label'] = 'Sample (vendor / <b>Pro</b>)';
+		$unknown                  = self::item( 'plugin', 'unknown-edition' );
+		$unknown['edition']       = '';
+		$unknown['edition_label'] = '';
+		$broken                   = self::item( 'plugin', 'broken-label' );
+		$broken['edition_label']  = array( 'Pro' );
+		self::store( array( 'V-01' => 'fail' ), array( $labeled, $unknown, $broken, self::item( 'theme', 'saved-by-3-4-1' ) ) );
+
+		$items = $this->get_findings()->get_data()['vulnerabilities']['items'];
+
+		$this->assertSame(
+			array(
+				'sample-plugin'   => 'Sample (vendor / <b>Pro</b>)',
+				'unknown-edition' => '',
+				'broken-label'    => '',
+				'saved-by-3-4-1'  => '',
+			),
+			array_column( $items, 'edition_label', 'slug' )
 		);
 	}
 

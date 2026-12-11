@@ -647,6 +647,10 @@ class JP4WC_Security_Feed {
 		 * items of the previous match, so an item's version may not be the one
 		 * installed now.
 		 *
+		 * Each item is an affected copy as JP4WC_Security_Scanner::scan() returns
+		 * it. Since 3.4.2 it also has edition and edition_label, for display
+		 * only; items kept from a match by an earlier version lack both.
+		 *
 		 * @since 3.0.2
 		 * @param array|null $findings The saved findings, as get_findings() returns
 		 *                             them; null when they have no items: no sync

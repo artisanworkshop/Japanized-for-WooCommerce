@@ -31,6 +31,20 @@ class JP4WC_Security_Scanner {
 	const RATINGS = array( 'None', 'Low', 'Medium', 'High', 'Critical' );
 
 	/**
+	 * Keys of the editions of a slug, as the feed contract defines them.
+	 *
+	 * @since 3.4.2
+	 */
+	const EDITION_KEY_PATTERN = '/^[a-z0-9][a-z0-9_-]{0,31}$/D';
+
+	/**
+	 * Most characters of an edition label, as the feed contract defines it.
+	 *
+	 * @since 3.4.2
+	 */
+	const EDITION_LABEL_MAX_LENGTH = 200;
+
+	/**
 	 * Returns the installed software, by type and slug.
 	 *
 	 * Software without a version is left out. version_compare() treats an
@@ -105,10 +119,16 @@ class JP4WC_Security_Scanner {
 	 * A file that cannot be read is skipped, and a file that turns out to be
 	 * damaged keeps what was found before the damage.
 	 *
+	 * Each affected copy also gets the edition the file's `editions` give it
+	 * (since 3.4.2), for display only: the edition decides no match, and the
+	 * file may put `editions` after the records.
+	 *
 	 * @param array<string, string> $files     Type => path of its vulnerability file (decompressed JSON).
 	 * @param array                 $installed Installed software, as installed_software() returns it.
-	 * @return array<int, array> Each affected copy: type, slug, name, version, file and
-	 *                           vulnerabilities (normalized records, most severe first).
+	 * @return array<int, array> Each affected copy: type, slug, name, version, file, edition and
+	 *                           edition_label (the key and the label of its edition, '' when
+	 *                           unknown or without one) and vulnerabilities (normalized
+	 *                           records, most severe first).
 	 */
 	public static function scan( array $files, array $installed ) {
 		$items = array();
@@ -116,30 +136,12 @@ class JP4WC_Security_Scanner {
 			if ( empty( $installed[ $type ] ) || ! is_array( $installed[ $type ] ) || ! is_readable( $path ) ) {
 				continue;
 			}
-			$wanted = $installed[ $type ];
-			try {
-				JP4WC_Security_Feed_Reader::read(
-					$path,
-					static function () {},
-					static function ( $slug, $json ) use ( $type, $wanted, &$items ) {
-						if ( ! isset( $wanted[ $slug ] ) || ! is_array( $wanted[ $slug ] ) ) {
-							return;
-						}
-						$records = json_decode( $json, true );
-						if ( ! is_array( $records ) ) {
-							return;
-						}
-						foreach ( $wanted[ $slug ] as $software ) {
-							$item = self::match_software( $type, $slug, $software, $records );
-							if ( null !== $item ) {
-								$items[] = $item;
-							}
-						}
-					}
-				);
-			} catch ( UnexpectedValueException $e ) {
-				// The file was checked when it was downloaded; keep what was found.
-				continue;
+			list( $found, $editions ) = self::read_file( $type, $path, $installed[ $type ] );
+
+			// After the whole file: the contract lets `editions` come after the records.
+			$editions = self::parse_editions( $editions, $type );
+			foreach ( $found as $item ) {
+				$items[] = self::add_edition( $item, $editions );
 			}
 		}
 
@@ -152,6 +154,53 @@ class JP4WC_Security_Scanner {
 		);
 
 		return $items;
+	}
+
+	/**
+	 * Reads one vulnerability file: the affected copies and the decoded `editions` member.
+	 *
+	 * A file that turns out to be damaged keeps what was found before the damage.
+	 *
+	 * @since 3.4.2
+	 *
+	 * @param string $type   Software type of the file.
+	 * @param string $path   Path of the file (decompressed JSON).
+	 * @param array  $wanted Installed copies of the type, by slug.
+	 * @return array{0: array<int, array>, 1: mixed} The affected copies, as match_software()
+	 *                                               returns them, and `editions` (null when absent).
+	 */
+	private static function read_file( $type, $path, array $wanted ) {
+		$found    = array();
+		$editions = null;
+		try {
+			JP4WC_Security_Feed_Reader::read(
+				$path,
+				static function ( $key, $json ) use ( &$editions ) {
+					if ( 'editions' === $key ) {
+						$editions = json_decode( $json, true );
+					}
+				},
+				static function ( $slug, $json ) use ( $type, $wanted, &$found ) {
+					if ( ! isset( $wanted[ $slug ] ) || ! is_array( $wanted[ $slug ] ) ) {
+						return;
+					}
+					$records = json_decode( $json, true );
+					if ( ! is_array( $records ) ) {
+						return;
+					}
+					foreach ( $wanted[ $slug ] as $software ) {
+						$item = self::match_software( $type, $slug, $software, $records );
+						if ( null !== $item ) {
+							$found[] = $item;
+						}
+					}
+				}
+			);
+		} catch ( UnexpectedValueException $e ) {
+			// The file was checked when it was downloaded; keep what was found.
+			return array( $found, $editions );
+		}
+		return array( $found, $editions );
 	}
 
 	/**
@@ -198,8 +247,154 @@ class JP4WC_Security_Scanner {
 			'name'            => isset( $software['name'] ) && is_string( $software['name'] ) ? $software['name'] : (string) $slug,
 			'version'         => $software['version'],
 			'file'            => isset( $software['file'] ) && is_string( $software['file'] ) ? $software['file'] : '',
+			'edition'         => '',
+			'edition_label'   => '',
 			'vulnerabilities' => $vulnerabilities,
 		);
+	}
+
+	/**
+	 * Checks the editions of a vulnerability file and passes them through the filter.
+	 *
+	 * The software of a slug whose editions are malformed gets no edition.
+	 *
+	 * @since 3.4.2
+	 *
+	 * @param mixed  $editions The decoded `editions` member of the file, or null without one.
+	 * @param string $type     Software type of the file.
+	 * @return array<string, array<string, array{label: string, major: int[]}>> Slug => edition key => edition.
+	 */
+	private static function parse_editions( $editions, $type ) {
+		/**
+		 * Filters the editions the security check shows for software whose
+		 * products share a slug (the `editions` of the vulnerability file).
+		 *
+		 * An installed copy is shown as the one edition whose major numbers
+		 * hold its version's first number. Editions decide no match.
+		 *
+		 * @since 3.4.2
+		 * @param array  $editions Slug => edition key => array( 'label' => string ('' for none),
+		 *                         'major' => int[] ), as the file gives them; slugs whose
+		 *                         editions are malformed are left out.
+		 * @param string $type     plugin, theme or core.
+		 */
+		$filtered = apply_filters( 'jp4wc_security_software_editions', self::check_editions( $editions ), $type );
+		return self::check_editions( $filtered );
+	}
+
+	/**
+	 * Keeps the slugs whose editions are well formed.
+	 *
+	 * @since 3.4.2
+	 *
+	 * @param mixed $editions Slug => edition key => edition.
+	 * @return array<string, array<string, array{label: string, major: int[]}>>
+	 */
+	private static function check_editions( $editions ) {
+		$checked = array();
+		if ( ! is_array( $editions ) ) {
+			return $checked;
+		}
+		foreach ( $editions as $slug => $by_key ) {
+			$slug_editions = self::check_slug_editions( $by_key );
+			if ( null !== $slug_editions ) {
+				$checked[ (string) $slug ] = $slug_editions;
+			}
+		}
+		return $checked;
+	}
+
+	/**
+	 * Checks the editions of one slug.
+	 *
+	 * @since 3.4.2
+	 *
+	 * @param mixed $editions Edition key => edition.
+	 * @return array<string, array{label: string, major: int[]}>|null Null when one of them is malformed.
+	 */
+	private static function check_slug_editions( $editions ) {
+		if ( ! is_array( $editions ) || array() === $editions ) {
+			return null;
+		}
+		$checked = array();
+		$seen    = array();
+		foreach ( $editions as $key => $edition ) {
+			// json_decode() turns a key such as "1" into an integer.
+			$key = (string) $key;
+			if ( 1 !== preg_match( self::EDITION_KEY_PATTERN, $key ) || ! is_array( $edition ) ) {
+				return null;
+			}
+
+			// '' is no label: the checked editions say so, and the filter gets them that way.
+			$label = array_key_exists( 'label', $edition ) ? $edition['label'] : '';
+			if ( ! is_string( $label ) || 1 !== preg_match( '//u', $label ) || mb_strlen( $label, 'UTF-8' ) > self::EDITION_LABEL_MAX_LENGTH ) {
+				return null;
+			}
+
+			$majors = array();
+			if ( array_key_exists( 'major', $edition ) ) {
+				if ( ! is_array( $edition['major'] ) || ! array_is_list( $edition['major'] ) ) {
+					return null;
+				}
+				foreach ( $edition['major'] as $major ) {
+					// No two editions of a slug share a number, so a version names one edition at most.
+					if ( ! is_int( $major ) || $major < 0 || isset( $seen[ $major ] ) ) {
+						return null;
+					}
+					$seen[ $major ] = true;
+					$majors[]       = $major;
+				}
+			}
+
+			$checked[ $key ] = array(
+				'label' => $label,
+				'major' => $majors,
+			);
+		}
+		return $checked;
+	}
+
+	/**
+	 * Sets the edition of an affected copy.
+	 *
+	 * @since 3.4.2
+	 *
+	 * @param array $item     Affected copy, as match_software() returns it.
+	 * @param array $editions Editions of its type, as parse_editions() returns them.
+	 * @return array
+	 */
+	private static function add_edition( array $item, array $editions ) {
+		if ( ! isset( $editions[ $item['slug'] ] ) ) {
+			return $item;
+		}
+		$edition = self::edition_of( $item['version'], $editions[ $item['slug'] ] );
+		if ( null !== $edition ) {
+			$item['edition']       = $edition;
+			$item['edition_label'] = $editions[ $item['slug'] ][ $edition ]['label'];
+		}
+		return $item;
+	}
+
+	/**
+	 * Returns the one edition whose major numbers hold a version's first number.
+	 *
+	 * @since 3.4.2
+	 *
+	 * @param string $version  Installed version.
+	 * @param array  $editions Edition key => edition, as check_slug_editions() returns them.
+	 * @return string|null
+	 */
+	private static function edition_of( $version, array $editions ) {
+		if ( 1 !== preg_match( '/^([0-9]{1,15})(?:\.|$)/D', $version, $match ) ) {
+			return null;
+		}
+		$found = array();
+		foreach ( $editions as $key => $edition ) {
+			if ( in_array( (int) $match[1], $edition['major'], true ) ) {
+				$found[] = (string) $key;
+			}
+		}
+		return 1 === count( $found ) ? $found[0] : null;
 	}
 
 	/**

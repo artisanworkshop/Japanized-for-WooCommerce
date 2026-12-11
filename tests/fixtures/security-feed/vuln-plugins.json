@@ -10,6 +10,22 @@
         }
     },
     "attribution": "Vulnerability data: Wordfence Intelligence",
+    "editions": {
+        "sample-two-editions": {
+            "wporg": {
+                "label": "Sample Two Editions (WordPress.org)",
+                "major": [
+                    1
+                ]
+            },
+            "vendor": {
+                "label": "Sample Two Editions (vendor / Pro)",
+                "major": [
+                    2
+                ]
+            }
+        }
+    },
     "vulnerabilities": {
         "sample-plugin": [
             {
