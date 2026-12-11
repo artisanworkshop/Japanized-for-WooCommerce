@@ -92,6 +92,7 @@ Report defects that change behaviour: security holes, data loss, wrong results, 
 - Registrations are per site token. No request may read, change or use up the rate limit of a registration whose token it did not send, and a token is served only with a `site_url` of the same site.
 - A change to the JSON exchanged with the client changes the Schemas and samples in `tests/fixtures/security-feed/` in the same PR, and both test suites pass.
 - The edition rewrite (`Artws_Sec_Editions::normalize()`) leaves a record as Wordfence wrote it when its edition is undetermined, a version is not numeric, the rewritten range would hold no build of its edition, or the validator refuses the result. Bounds and fixed versions of a `release_parts` edition are releases (`2.26.16`), not builds (#395).
+- The edition of a found copy (`edition` / `edition_label` of the findings items, JP4WC 3.4.2) is display only: matching never reads it and `JP4WC_Security_Notice::fingerprint()` leaves it out. In the feed's `editions`, an edition with neither `label` nor `major` is written as `{}`, which the schema allows: `minProperties: 1` applies to `editions` and to each slug, not to an edition (#403).
 - `dbDelta()` never drops or changes an index: a table version that does runs `DROP INDEX` itself and records the version only once the change is seen.
 - Code under test uses no explicit transactions (the WordPress test library wraps each test in one); undo with compensating writes.
 - A change that needs a step on the server adds it to `DEPLOY.md`.
