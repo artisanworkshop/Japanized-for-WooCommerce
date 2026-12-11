@@ -223,6 +223,13 @@ msgstr[1] ""
 msgid "No fix: %d"
 msgstr ""
 
+#. translators: %s: name of the edition of a plugin, such as "UpdraftPlus (updraftplus.com / Premium)"
+#: includes/admin/class-jp4wc-security-notice.php:480
+#, php-format
+msgctxt "security notice"
+msgid "Edition: %s"
+msgstr ""
+
 #: includes/admin/class-jp4wc-settings-api.php:77
 msgid "Sorry, you are not allowed to view settings."
 msgstr ""
@@ -2887,6 +2894,12 @@ msgstr ""
 
 #: assets/js/build/admin/settings.js:12
 msgid "\"Unconfirmed\" means the check could not be run on this site, for example because the server cannot send requests to itself. It costs no points."
+msgstr ""
+
+#. translators: %s: name of the edition of a plugin, such as "UpdraftPlus (updraftplus.com / Premium)"
+#: assets/js/build/admin/settings.js:12
+#, js-format
+msgid "Edition: %s"
 msgstr ""
 
 #. translators: %s: host name of the vulnerability feed, e.g. wc.artws.info
