@@ -243,6 +243,13 @@ msgstr[0] "%d 件"
 msgid "No fix: %d"
 msgstr "修正版なし %d 個"
 
+#. translators: %s: name of the edition of a plugin, such as "UpdraftPlus (updraftplus.com / Premium)"
+#: includes/admin/class-jp4wc-security-notice.php:480
+#, php-format
+msgctxt "security notice"
+msgid "Edition: %s"
+msgstr "エディション: %s"
+
 #: includes/admin/class-jp4wc-settings-api.php:77
 msgid "Sorry, you are not allowed to view settings."
 msgstr "申し訳ありませんが、設定を表示することは許可されていません。"
@@ -3375,6 +3382,11 @@ msgid ""
 msgstr ""
 "「未確認」は、サーバーが自分自身にリクエストを送れないなどの理由で、このサイ"
 "トではチェックを実行できなかったことを表します。減点はしません。"
+
+#. translators: %s: name of the edition of a plugin, such as "UpdraftPlus (updraftplus.com / Premium)"
+#: assets/js/build/admin/settings.js:12
+msgid "Edition: %s"
+msgstr "エディション: %s"
 
 #. translators: %s: host name of the vulnerability feed, e.g. wc.artws.info
 #: assets/js/build/admin/settings.js:13
