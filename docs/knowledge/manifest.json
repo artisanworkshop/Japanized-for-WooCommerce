@@ -106,9 +106,9 @@
       "post_type": "saai_kb",
       "id": 10949,
       "status": "publish",
-      "synced": "2026-12-07",
+      "synced": "2026-12-11",
       "slug": "jp4wc-delivery-date",
-      "sha256": "0a83219ec40d1b7203ae11058ce4d80eae3f122032abd0d7620eab936582f48f"
+      "sha256": "121e5226b9cf303597e2aa70313eba40979c8fc7d240f50524dc45c7708dc703"
     },
     "kb/06-delivery-time.md": {
       "post_type": "saai_kb",
