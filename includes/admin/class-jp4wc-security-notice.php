@@ -154,6 +154,7 @@ class JP4WC_Security_Notice {
 			. '.jp4wc-security-notice .jp4wc-sn-nofix{color:#8a2424;font-weight:600}'
 			. '.jp4wc-security-notice .jp4wc-sn-body{padding:0 0 10px 1.6em}'
 			. '.jp4wc-security-notice .jp4wc-sn-body h4{margin:8px 0 5px;font-size:13px}'
+			. '.jp4wc-security-notice .jp4wc-sn-edition{font-weight:400;color:#50575e}'
 			. '.jp4wc-security-notice .jp4wc-sn-records{margin:0;padding:0;list-style:none}'
 			. '.jp4wc-security-notice .jp4wc-sn-records li{display:flex;gap:10px;align-items:baseline;margin:0 0 5px}'
 			. '.jp4wc-security-notice .jp4wc-sn-records .jp4wc-sn-sev{flex:0 0 auto;min-width:3.4em}'
@@ -470,7 +471,16 @@ JS;
 				if ( $shown >= self::MAX_RECORDS ) {
 					break;
 				}
-				echo '<h4>' . esc_html( $copy['name'] . ' ' . $copy['version'] ) . '</h4><ul class="jp4wc-sn-records">';
+				echo '<h4>' . esc_html( $copy['name'] . ' ' . $copy['version'] );
+				// The edition of a product that shares the slug with another (since 3.4.2; earlier findings have none).
+				if ( isset( $copy['edition_label'] ) && is_string( $copy['edition_label'] ) && '' !== $copy['edition_label'] ) {
+					printf(
+						' <span class="jp4wc-sn-edition">%s</span>',
+						/* translators: %s: name of the edition of a plugin, such as "UpdraftPlus (updraftplus.com / Premium)" */
+						esc_html( sprintf( _x( 'Edition: %s', 'security notice', 'woocommerce-for-japan' ), $copy['edition_label'] ) )
+					);
+				}
+				echo '</h4><ul class="jp4wc-sn-records">';
 				foreach ( $copy['vulnerabilities'] as $vulnerability ) {
 					if ( $shown >= self::MAX_RECORDS ) {
 						break;
