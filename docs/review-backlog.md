@@ -438,5 +438,7 @@
 | 2026-12-13 | R1-X3 | Low | Paidy ウィザード(fix/404-paidy-onboarding-send R1) | ページは `manage_woocommerce` で開けるが `/wp/v2/settings` は GET も POST も `manage_options` が要る。店長が開くと読み込みに失敗し、送信は 403 なのに「時間をおいて」のエラーが出る | 未起票 |
 | 2026-12-13 | R1-L1 | Low | `WC_Paidy_Admin_Wizard::stuck_application_kind()`(fix/404-paidy-onboarding-send R1) | 自動送信の判定が hash の「行が無い」ではなく「空」。空の行のまま送った過去の版があれば別の hash で 2 回目が送られる(本番のコードで `''` を書いた箇所は無く、仮定) | 未起票 |
 | 2026-12-13 | R1-L2 | Low | `WC_Paidy_Admin_Wizard::send_on_apply()`(fix/404-paidy-onboarding-send R1) | 旧 step が 3 のとき step 2 をそのまま保存するので、承認前に開いたタブから送ると承認済みが審査中に戻る(送信はしない。以前から) | 未起票 |
-| 2026-12-13 | R1-L3 | Low | `WC_Paidy_Admin_Wizard::resend_notice()`(fix/404-paidy-onboarding-send R1) | `failed` の通知は、あとで手入力の API キーを設定しても閉じるまで出る(`sent` の通知は R1 の修正で step 2 の間だけになった) | 未起票 |
+| 2026-12-13 | R1-L3 | Low | `WC_Paidy_Admin_Wizard::resend_notice()`(fix/404-paidy-onboarding-send R1) | `failed` の通知は、あとで手入力の API キーを設定しても閉じるまで出る(`sent` の通知は R1 の修正で、申込設定が step 1・2 の間だけになった) | 未起票 |
 | 2026-12-13 | R1-L4 | Low | padiy-app(fix/404-paidy-onboarding-send R1) | 2.9.15 以前にキャンセル後の再申し込みをしたストア(hash あり・ID なし)が通知から送り直したとき、仲介サーバーがキャンセル済みの申し込みの ID を返すかは未確認 | 未起票 |
+| 2026-12-13 | R2-L1 | Low | `WC_Paidy_Admin_Wizard::names_this_site()`(fix/404-paidy-onboarding-send R2) | ホスト名だけを比べるので、同じホストで別のパス・ポートにある複製(`WP_HOME` だけ変えて DB の URL を置き換えていないもの)は自動送信の対象のまま。`WP_ENVIRONMENT_TYPE` が未設定のときに限られる | 未起票 |
+| 2026-12-13 | R2-L2 | Low | 「確認を求める」通知の文言(fix/404-paidy-onboarding-send R2) | 「届いているか確認できません」は、site hash の無いストア(未完成・別ホスト・cron で判定が分かれたもの)では不正確(送られていないことは確か)。案内は合っている。文言を分けるには新しい文字列の翻訳が要る | 未起票 |
