@@ -635,8 +635,19 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 	 * A run finds the application sent meanwhile and leaves it.
 	 */
 	public function test_run_skips_an_application_sent_meanwhile() {
+		global $wpdb;
 		$this->make_stuck_store();
-		update_option( 'paidy_application_id', 'WC000000011' );
+		// This process has cached that there is no ID; another request then stores one.
+		$this->assertEmpty( get_option( 'paidy_application_id' ) );
+		$this->assertArrayHasKey( 'paidy_application_id', (array) wp_cache_get( 'notoptions', 'options' ) );
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Another process's write.
+			$wpdb->options,
+			array(
+				'option_name'  => 'paidy_application_id',
+				'option_value' => 'WC000000011',
+				'autoload'     => 'off',
+			)
+		);
 
 		WC_Paidy_Admin_Wizard::resend_stuck_application();
 
@@ -669,6 +680,80 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 
 		$this->assertSame( '', $this->notice() );
+	}
+
+	/**
+	 * A store manager who cannot save the wizard (no manage_options) gets no notice and cannot reopen it.
+	 */
+	public function test_store_manager_without_manage_options_changes_nothing() {
+		$this->make_stuck_store( true );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		wp_get_current_user()->add_cap( 'manage_woocommerce' );
+		$this->assertFalse( current_user_can( 'manage_options' ) );
+
+		$this->assertSame( '', $this->notice() );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( WC_Paidy_Admin_Wizard::REOPEN_ACTION );
+		try {
+			$this->run_handler( array( 'WC_Paidy_Admin_Wizard', 'handle_reopen_application' ) );
+			$this->fail( 'A user who cannot save the wizard must be refused.' );
+		} catch ( WPDieException $e ) {
+			$this->assertSame( 2, $this->stored_onboarding()['currentStep'] );
+			$this->assertFalse( get_option( WC_Paidy_Admin_Wizard::RESEND_OPTION ) );
+		}
+	}
+
+	/**
+	 * Sends marked as sending: one that never finished shows as failed, one under way shows nothing.
+	 */
+	public function test_send_left_as_sending_shows_as_failed_after_an_hour() {
+		$this->log_in_administrator();
+		$this->make_stuck_store();
+
+		update_option(
+			WC_Paidy_Admin_Wizard::RESEND_OPTION,
+			array(
+				'status' => 'sending',
+				'time'   => time() - 60,
+			),
+			false
+		);
+		$this->assertSame( '', $this->notice() );
+
+		update_option(
+			WC_Paidy_Admin_Wizard::RESEND_OPTION,
+			array(
+				'status' => 'sending',
+				'time'   => time() - HOUR_IN_SECONDS - 60,
+			),
+			false
+		);
+		$notice = $this->notice();
+		$this->assertStringContainsString( 'notice-error', $notice );
+		$this->assertStringContainsString( WC_Paidy_Admin_Wizard::REOPEN_ACTION, $notice );
+	}
+
+	/**
+	 * A send WP-Cron has not run for an hour shows as failed, so the store is not left stuck unseen.
+	 */
+	public function test_send_wp_cron_never_ran_shows_as_failed() {
+		$this->log_in_administrator();
+		$this->make_stuck_store();
+
+		wp_schedule_single_event( time() - 60, WC_Paidy_Admin_Wizard::RESEND_HOOK );
+		$this->assertSame( '', $this->notice(), 'Not before WP-Cron had its chance.' );
+
+		wp_clear_scheduled_hook( WC_Paidy_Admin_Wizard::RESEND_HOOK );
+		wp_schedule_single_event( time() - HOUR_IN_SECONDS - 60, WC_Paidy_Admin_Wizard::RESEND_HOOK );
+		$notice = $this->notice();
+		$this->assertStringContainsString( 'notice-error', $notice );
+		$this->assertStringContainsString( WC_Paidy_Admin_Wizard::REOPEN_ACTION, $notice );
+
+		$_REQUEST['_wpnonce'] = wp_create_nonce( WC_Paidy_Admin_Wizard::REOPEN_ACTION );
+		$this->run_handler( array( 'WC_Paidy_Admin_Wizard', 'handle_reopen_application' ) );
+
+		$this->assertFalse( wp_next_scheduled( WC_Paidy_Admin_Wizard::RESEND_HOOK ), 'The store manager sends it now.' );
+		$this->assertSame( 1, $this->stored_onboarding()['currentStep'] );
+		$this->assertCount( 0, $this->requests );
 	}
 
 	/**
