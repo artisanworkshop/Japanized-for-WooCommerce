@@ -92,6 +92,9 @@ function jp4wc_delete_paidy_options() {
 	}
 	delete_option( 'wc_paidy_show_pr_notice' );
 	delete_option( 'paidy_application_id' );
+	// The one-time send of an application that was never sent (WC_Paidy_Admin_Wizard::RESEND_OPTION / RESEND_HOOK).
+	delete_option( 'jp4wc_paidy_application_resend' );
+	wp_clear_scheduled_hook( 'jp4wc_paidy_resend_application' );
 
 	// Delete onboarding state token options, signature-claim options, and
 	// event-claim options (one non-autoloaded row per token/claim, keyed by a

@@ -137,6 +137,31 @@ tests_add_filter( 'plugins_loaded', '_record_jp4wc_plugins_loaded_state', PHP_IN
 require "{$_tests_dir}/includes/bootstrap.php";
 
 /**
+ * Fail a test that would send a request to the Paidy onboarding intermediary.
+ *
+ * The wizard sends the application whenever its option is saved as
+ * submitted (#404), and paidy.artws.info is the production intermediary: a
+ * test answers the request itself through pre_http_request, or the test
+ * site's application would reach Paidy. This runs last, so a test's own
+ * answer comes first, and the exception fails the test instead of a warning
+ * standing in for it.
+ *
+ * @param false|array|WP_Error $preempt The answer so far.
+ * @param array                $args    Request arguments.
+ * @param string               $url     Request URL.
+ * @return false|array|WP_Error
+ * @throws RuntimeException When no test answered a request to the intermediary.
+ */
+function _jp4wc_tests_block_paidy_intermediary( $preempt, $args, $url ) {
+	if ( false === $preempt && 'paidy.artws.info' === wp_parse_url( $url, PHP_URL_HOST ) ) {
+		throw new RuntimeException( 'Unmocked request to the Paidy onboarding intermediary: ' . $url ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- A test failure message, never printed to a page.
+	}
+	return $preempt;
+}
+
+add_filter( 'pre_http_request', '_jp4wc_tests_block_paidy_intermediary', PHP_INT_MAX, 3 );
+
+/**
  * Run a callback, dropping one known PHP 8.5 deprecation notice raised
  * inside WooCommerce.
  *

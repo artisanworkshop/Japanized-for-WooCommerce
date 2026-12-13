@@ -189,6 +189,9 @@ function jp4wc_on_deactivation() {
 	wp_clear_scheduled_hook( 'jp4wc_security_feed_sync' );
 	wp_clear_scheduled_hook( 'jp4wc_security_rescan' );
 	wp_clear_scheduled_hook( 'jp4wc_security_recheck' );
+	// The one-time send of a Paidy application that was never sent (WC_Paidy_Admin_Wizard::RESEND_HOOK).
+	// After activation it is scheduled again when a store manager opens the admin.
+	wp_clear_scheduled_hook( 'jp4wc_paidy_resend_application' );
 }
 
 /**

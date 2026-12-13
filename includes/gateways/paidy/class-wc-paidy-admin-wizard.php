@@ -38,21 +38,114 @@ class WC_Paidy_Admin_Wizard {
 	public $paidy_on_boarding_settings;
 
 	/**
+	 * Option that holds the wizard's application.
+	 *
+	 * @since 3.4.3
+	 */
+	const ONBOARDING_OPTION = 'woocommerce_paidy_on_boarding_settings';
+
+	/**
+	 * Wizard step of the filled-in application form.
+	 *
+	 * @since 3.4.3
+	 */
+	const STEP_FORM = 1;
+
+	/**
+	 * Wizard step of an application the intermediary accepted (under review).
+	 *
+	 * @since 3.4.3
+	 */
+	const STEP_APPLIED = 2;
+
+	/**
+	 * Wizard step of an approved application.
+	 *
+	 * @since 3.4.3
+	 */
+	const STEP_APPROVED = 3;
+
+	/**
+	 * Record of the one-time send of an application that was never sent (issue #404).
+	 *
+	 * Holds `status` (sending, sent, failed, skipped, reopened or dismissed),
+	 * `time` and, once sent, `application_id`. While it exists the store is
+	 * never sent again.
+	 *
+	 * @since 3.4.3
+	 */
+	const RESEND_OPTION = 'jp4wc_paidy_application_resend';
+
+	/**
+	 * WP-Cron hook of that send. Its own hook, so WordPress never drops it as
+	 * a duplicate of another event.
+	 *
+	 * @since 3.4.3
+	 */
+	const RESEND_HOOK = 'jp4wc_paidy_resend_application';
+
+	/**
+	 * A send still marked as sending after this long is shown as failed.
+	 *
+	 * @since 3.4.3
+	 */
+	const RESEND_STALE_AFTER = HOUR_IN_SECONDS;
+
+	/**
+	 * Admin-post action that brings an unsent application back to the form.
+	 *
+	 * @since 3.4.3
+	 */
+	const REOPEN_ACTION = 'jp4wc_paidy_reopen_application';
+
+	/**
+	 * Admin-post action that closes the notice about the application.
+	 *
+	 * @since 3.4.3
+	 */
+	const DISMISS_ACTION = 'jp4wc_paidy_dismiss_resend_notice';
+
+	/**
+	 * Environment type set by the tests; null reads wp_get_environment_type(),
+	 * which keeps the first value it finds for the rest of the process.
+	 *
+	 * @var string|null
+	 */
+	private static $environment_type = null;
+
+	/**
 	 * Constructor for the WC_Paidy_Admin_Wizard class.
 	 */
 	public function __construct() {
 		$this->paidy_settings             = get_option( 'woocommerce_' . $this->id . '_settings' );
-		$this->paidy_on_boarding_settings = get_option( 'woocommerce_paidy_on_boarding_settings' );
+		$this->paidy_on_boarding_settings = get_option( self::ONBOARDING_OPTION );
 		add_action( 'admin_menu', array( $this, 'paidy_on_boarding_add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'wc_admin_paidy_on_boarding_scripts' ) );
 		add_action( 'init', array( $this, 'paidy_on_boarding_settings' ) );
 		add_filter( 'woocommerce_gateway_method_description', array( $this, 'paidy_method_description' ), 20, 2 );
 		add_action( 'woocommerce_settings_tabs_checkout', array( $this, 'paidy_after_settings_checkout' ) );
-		if ( isset( $this->paidy_settings['api_public_key'] ) && isset( $this->paidy_settings['test_api_public_key'] ) ) {
-			add_action( 'updated_option', array( $this, 'change_paidy_on_boarding_settings' ), 10, 3 );
-			add_action( 'add_option', array( $this, 'add_paidy_on_boarding_settings' ), 10, 2 );
-		}
 		add_action( 'admin_init', array( $this, 'paidy_handle_wizard_false_redirect' ) );
+		self::register_application_hooks();
+	}
+
+	/**
+	 * Registers the hooks that send the application and look after one that was never sent.
+	 *
+	 * They do not depend on the Paidy gateway settings. Up to 3.4.2 the send
+	 * hooks were added only when those settings had the API key fields, so a
+	 * store that had never saved the gateway saw "Under review" while nothing
+	 * was sent (issue #404). The callbacks are static, so a second instance of
+	 * this class adds nothing and an application is sent once.
+	 *
+	 * @since 3.4.3
+	 */
+	public static function register_application_hooks() {
+		add_filter( 'pre_update_option_' . self::ONBOARDING_OPTION, array( __CLASS__, 'send_on_apply' ), 10, 2 );
+		add_action( 'admin_init', array( __CLASS__, 'maybe_schedule_resend' ) );
+		add_action( self::RESEND_HOOK, array( __CLASS__, 'resend_stuck_application' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'render_resend_notice' ) );
+		add_action( 'admin_post_' . self::REOPEN_ACTION, array( __CLASS__, 'handle_reopen_application' ) );
+		add_action( 'admin_post_' . self::DISMISS_ACTION, array( __CLASS__, 'handle_dismiss_resend_notice' ) );
 	}
 
 	/**
@@ -206,8 +299,10 @@ class WC_Paidy_Admin_Wizard {
 				'representativeFirstNameKana'     => array(
 					'type' => 'string',
 				),
+				// A date as the input sends it (Y-m-d). Up to 3.4.2 the type was
+				// 'date', which REST schemas do not have (#404).
 				'representativeDateOfBirth'       => array(
-					'type' => 'date',
+					'type' => 'string',
 				),
 				'annualGrossValue'                => array(
 					'type' => 'string',
@@ -286,7 +381,7 @@ class WC_Paidy_Admin_Wizard {
 	 * @param mixed $input The input to sanitize.
 	 * @return string Sanitized input.
 	 */
-	public function paidy_sanitize_on_boarding_settings( $input ) {
+	public static function paidy_sanitize_on_boarding_settings( $input ) {
 		if ( is_object( $input ) ) {
 			$input = (array) $input;
 		} elseif ( ! is_array( $input ) ) {
@@ -340,19 +435,38 @@ class WC_Paidy_Admin_Wizard {
 	}
 
 	/**
-	 * Handles changes to the Paidy on-boarding settings.
+	 * Sends the application when the wizard saves it as submitted, and keeps
+	 * it on the form when the send fails.
 	 *
-	 * @param string $option The option name.
-	 * @param mixed  $old_value Previous value of the option.
-	 * @param mixed  $value New value of the option.
+	 * Runs before the row is written, so the step saved is the outcome: 2
+	 * only when the intermediary accepted the application and returned its
+	 * ID, 1 (the filled-in form) otherwise. The REST settings response then
+	 * tells the wizard what happened; up to 3.4.2 a failed send still saved
+	 * step 2 and showed "Under review". update_option() passes a missing row
+	 * through here too, with the registered default (step 0) as the old value,
+	 * so a first application and a later one are decided in one place.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @param mixed $value     New value, after the setting's sanitize callback.
+	 * @param mixed $old_value Stored value, or the registered default.
+	 * @return mixed The value to store.
 	 */
-	public function change_paidy_on_boarding_settings( $option, $old_value, $value ) {
-		if ( 'woocommerce_paidy_on_boarding_settings' !== $option ) {
-			return;
+	public static function send_on_apply( $value, $old_value ) {
+		if ( ! is_array( $value ) || ! isset( $value['currentStep'] ) || self::STEP_APPLIED !== absint( $value['currentStep'] ) ) {
+			return $value;
 		}
-		if ( isset( $value['currentStep'] ) && 2 === $value['currentStep'] && 1 === $old_value['currentStep'] ) {
-			$result = $this->send_apply_data_to_wcartws( $value, $this->get_or_create_site_hash() );
+		$old_step = is_array( $old_value ) && isset( $old_value['currentStep'] ) ? absint( $old_value['currentStep'] ) : 0;
+		// Saved again while under review or after approval: nothing to send.
+		if ( self::STEP_APPLIED === $old_step || self::STEP_APPROVED === $old_step ) {
+			return $value;
 		}
+		// Sanitized again so a value saved before the setting is registered
+		// still has every field the send reads.
+		if ( ! self::send_apply_data_to_wcartws( self::paidy_sanitize_on_boarding_settings( $value ), self::get_or_create_site_hash() ) ) {
+			$value['currentStep'] = self::STEP_FORM;
+		}
+		return $value;
 	}
 
 	/**
@@ -369,10 +483,10 @@ class WC_Paidy_Admin_Wizard {
 	 *
 	 * @return string
 	 */
-	private function get_or_create_site_hash() {
+	private static function get_or_create_site_hash() {
 		$site_hash = get_option( 'paidy_site_hash' );
 		if ( ! $site_hash ) {
-			$site_hash = $this->generate_random_string( 16 );
+			$site_hash = self::generate_random_string( 16 );
 			update_option( 'paidy_site_hash', $site_hash );
 		}
 		return $site_hash;
@@ -381,11 +495,15 @@ class WC_Paidy_Admin_Wizard {
 	/**
 	 * Sends application data to WCART web service.
 	 *
+	 * Succeeds only when the intermediary answered 2xx with an application ID,
+	 * which is then stored: the ID is what marks an application as received
+	 * (since 3.4.3; a 2xx without one used to count as sent).
+	 *
 	 * @param array  $value The application data to be sent.
 	 * @param string $site_hash The site hash.
 	 * @return bool Returns true if data was sent successfully, false otherwise.
 	 */
-	public function send_apply_data_to_wcartws( $value, $site_hash ) {
+	public static function send_apply_data_to_wcartws( $value, $site_hash ) {
 
 		$wcartws_api_url = 'https://paidy.artws.info/api/applications/';
 
@@ -483,8 +601,13 @@ class WC_Paidy_Admin_Wizard {
 			$result = false;
 		}
 
-		if ( $result ) {
-			$this->store_application_id( wp_remote_retrieve_body( $response ) );
+		if ( $result && ! self::store_application_id( wp_remote_retrieve_body( $response ) ) ) {
+			wc_get_logger()->error(
+				'Paidy On Boarding API Response carried no application ID.',
+				array( 'source' => 'paidy-wc' )
+			);
+			WC_Paidy_Apply_Receiver::consume_state_token( $state_token );
+			$result = false;
 		}
 
 		return $result;
@@ -500,17 +623,17 @@ class WC_Paidy_Admin_Wizard {
 	 * @since 2.9.16
 	 *
 	 * @param string $response_body Raw JSON body of the application POST response.
-	 * @return void
+	 * @return bool Whether a valid ID was stored (since 3.4.3).
 	 */
-	private function store_application_id( $response_body ) {
+	private static function store_application_id( $response_body ) {
 		$body = json_decode( (string) $response_body, true );
 		if ( ! is_array( $body ) || empty( $body['application_id'] ) ) {
-			return;
+			return false;
 		}
 
 		$application_id = self::sanitize_application_id( $body['application_id'] );
 		if ( '' === $application_id ) {
-			return;
+			return false;
 		}
 
 		update_option( 'paidy_application_id', $application_id, false );
@@ -518,6 +641,7 @@ class WC_Paidy_Admin_Wizard {
 			'Paidy onboarding application accepted by the intermediary. Application ID: ' . $application_id,
 			array( 'source' => 'paidy-wc' )
 		);
+		return true;
 	}
 
 	/**
@@ -548,7 +672,7 @@ class WC_Paidy_Admin_Wizard {
 	 * @return string Random string containing numbers, letters and symbols.
 	 * @throws Exception If length is less than 6.
 	 */
-	public function generate_random_string( $length = 12 ) {
+	public static function generate_random_string( $length = 12 ) {
 		if ( $length < 6 ) {
 			throw new Exception( 'Length must be at least 6.' );
 		}
@@ -577,28 +701,6 @@ class WC_Paidy_Admin_Wizard {
 		$random_string = str_shuffle( $random_string );
 
 		return $random_string;
-	}
-
-	/**
-	 * Handles additions to the Paidy on-boarding settings.
-	 *
-	 * @param string $option The option name.
-	 * @param mixed  $value New value of the option.
-	 */
-	public function add_paidy_on_boarding_settings( $option, $value ) {
-		if ( 'woocommerce_paidy_on_boarding_settings' !== $option ) {
-			return;
-		}
-
-		if ( isset( $value['currentStep'] ) && 1 === $value['currentStep'] ) {
-			$this->get_or_create_site_hash();
-			$value['currentStep'] = 2;
-			update_option( $option, $value );
-		} elseif ( isset( $value['currentStep'] ) && 2 === $value['currentStep'] ) {
-			// The hash is kept after a canceled review or a reinstall, so a
-			// re-application must send the stored one (issue #234).
-			$result = $this->send_apply_data_to_wcartws( $value, $this->get_or_create_site_hash() );
-		}
 	}
 
 	/**
@@ -723,5 +825,414 @@ class WC_Paidy_Admin_Wizard {
 
 		wp_safe_redirect( $redirect_url );
 		exit;
+	}
+
+	/**
+	 * What to do about an application saved as submitted that has no
+	 * application ID (issue #404).
+	 *
+	 * Up to 3.4.2 a store without the Paidy gateway settings got step 2 while
+	 * nothing was sent. Such a store has no site hash: every send since 2.7.0
+	 * stores one first and nothing deletes it, so it is sent once. A store
+	 * with a hash may have sent its application (the ID is kept only since
+	 * 2.9.16), and the intermediary takes a send from a copied site or a
+	 * changed address as a new application, so that store is asked to send
+	 * it again itself.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @param mixed $onboarding     Stored onboarding settings.
+	 * @param mixed $application_id Stored application ID.
+	 * @param mixed $site_hash      Stored site hash.
+	 * @param mixed $gateway        Stored Paidy gateway settings.
+	 * @return string|null 'send' (never sent), 'ask' (may have been sent) or
+	 *                     null (nothing to do).
+	 */
+	private static function stuck_application_kind( $onboarding, $application_id, $site_hash, $gateway ) {
+		if ( ! is_array( $onboarding ) || ! isset( $onboarding['currentStep'] ) || self::STEP_APPLIED !== absint( $onboarding['currentStep'] ) ) {
+			return null;
+		}
+		if ( ! empty( $application_id ) ) {
+			return null;
+		}
+		// A store with API keys already takes Paidy (keys entered by hand).
+		if ( is_array( $gateway ) && ( ! empty( $gateway['api_public_key'] ) || ! empty( $gateway['test_api_public_key'] ) ) ) {
+			return null;
+		}
+		// Never from a development or staging copy of the store.
+		$environment = null === self::$environment_type ? wp_get_environment_type() : self::$environment_type;
+		if ( 'production' !== $environment ) {
+			return null;
+		}
+		return empty( $site_hash ) ? 'send' : 'ask';
+	}
+
+	/**
+	 * The stuck_application_kind() of the stored options.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @return string|null
+	 */
+	private static function current_stuck_kind() {
+		return self::stuck_application_kind(
+			get_option( self::ONBOARDING_OPTION ),
+			get_option( 'paidy_application_id' ),
+			get_option( 'paidy_site_hash' ),
+			get_option( 'woocommerce_paidy_settings' )
+		);
+	}
+
+	/**
+	 * Whether this request is a store manager opening an admin page.
+	 *
+	 * The admin_init action also runs for AJAX (a shopper's included),
+	 * admin-post.php and form posts, as paidy_redirect_to_wizard() notes.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @return bool
+	 */
+	private static function is_admin_page_view() {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
+		return 'get' === $method
+			&& ! wp_doing_ajax()
+			&& ! ( isset( $GLOBALS['pagenow'] ) && 'admin-post.php' === $GLOBALS['pagenow'] )
+			&& ! is_network_admin()
+			&& current_user_can( 'manage_woocommerce' );
+	}
+
+	/**
+	 * Schedules the one-time send of an application that was never sent.
+	 *
+	 * Scheduled when a store manager opens the admin, so someone sees the
+	 * notice, and sent from WP-Cron, so no admin page waits for the request.
+	 *
+	 * @since 3.4.3
+	 */
+	public static function maybe_schedule_resend() {
+		if ( ! self::is_admin_page_view() || false !== get_option( self::RESEND_OPTION, false ) ) {
+			return;
+		}
+		if ( 'send' !== self::current_stuck_kind() || false !== wp_next_scheduled( self::RESEND_HOOK ) ) {
+			return;
+		}
+		$scheduled = wp_schedule_single_event( time(), self::RESEND_HOOK, array(), true );
+		// Two requests at once: the other one scheduled it.
+		if ( is_wp_error( $scheduled ) && 'duplicate_event' !== $scheduled->get_error_code() ) {
+			wc_get_logger()->warning(
+				'Paidy onboarding: could not schedule the send of the saved application: ' . $scheduled->get_error_message(),
+				array( 'source' => 'paidy-wc' )
+			);
+		}
+	}
+
+	/**
+	 * Sends an application that was saved as submitted but never sent, once.
+	 *
+	 * The record is created first with INSERT IGNORE, so of two runs at once
+	 * only one sends, and a store is never sent again while it exists. The
+	 * options are then read from the database, since another request may
+	 * have changed them. A failed send brings the application back to the
+	 * filled-in form, unless the row changed during the send.
+	 *
+	 * @since 3.4.3
+	 */
+	public static function resend_stuck_application() {
+		if ( ! self::claim_resend() ) {
+			return;
+		}
+		$onboarding = self::read_stored_option( self::ONBOARDING_OPTION );
+		$others     = array(
+			self::read_stored_option( 'paidy_application_id' ),
+			self::read_stored_option( 'paidy_site_hash' ),
+			self::read_stored_option( 'woocommerce_paidy_settings' ),
+		);
+		if ( null === $onboarding || in_array( null, $others, true ) ) {
+			self::finish_resend( array( 'status' => 'failed' ) );
+			return;
+		}
+		if ( 'send' !== self::stuck_application_kind( $onboarding['value'], $others[0]['value'], $others[1]['value'], $others[2]['value'] ) ) {
+			// Applied, approved or given keys since it was scheduled.
+			self::finish_resend( array( 'status' => 'skipped' ) );
+			return;
+		}
+
+		$settings = self::paidy_sanitize_on_boarding_settings( $onboarding['value'] );
+		if ( self::send_apply_data_to_wcartws( $settings, self::get_or_create_site_hash() ) ) {
+			self::finish_resend(
+				array(
+					'status'         => 'sent',
+					'application_id' => (string) get_option( 'paidy_application_id', '' ),
+				)
+			);
+			return;
+		}
+
+		$settings['currentStep'] = self::STEP_FORM;
+		self::replace_stored_option( self::ONBOARDING_OPTION, $onboarding['raw'], $settings );
+		self::finish_resend( array( 'status' => 'failed' ) );
+	}
+
+	/**
+	 * Creates the send record, which only one run can do.
+	 *
+	 * The options API has no create-if-missing write (add_option() can
+	 * overwrite a row another request just added), so this inserts it as
+	 * JP4WC_Paidy_Card::move() does.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @return bool Whether this run created it.
+	 */
+	private static function claim_resend() {
+		global $wpdb;
+		$record = maybe_serialize(
+			array(
+				'status' => 'sending',
+				'time'   => time(),
+			)
+		);
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A create-if-missing write, which the options API has no call for; the cache is cleared below.
+		$written = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')", self::RESEND_OPTION, $record ) );
+		self::forget_cached_option( self::RESEND_OPTION );
+		return 1 === $written;
+	}
+
+	/**
+	 * Stores the outcome of the send.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @param array $record Status and, once sent, the application ID.
+	 */
+	private static function finish_resend( array $record ) {
+		$record['time'] = time();
+		update_option( self::RESEND_OPTION, $record, false );
+	}
+
+	/**
+	 * Reads an option from the database, past the object cache.
+	 *
+	 * The onboarding settings are autoloaded, so a cached copy can predate
+	 * another request's write.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @param string $name Option name.
+	 * @return array|null `raw` (null for a missing row) and `value` (false for
+	 *                    a missing row), or null when the read failed.
+	 */
+	private static function read_stored_option( $name ) {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Reads the row as stored, past a cached copy.
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $name ) );
+		if ( '' !== $wpdb->last_error ) {
+			return null;
+		}
+		if ( null === $row ) {
+			return array(
+				'raw'   => null,
+				'value' => false,
+			);
+		}
+		return array(
+			'raw'   => (string) $row->option_value,
+			'value' => maybe_unserialize( $row->option_value ),
+		);
+	}
+
+	/**
+	 * Replaces an option only while its row still holds the value read.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @param string      $name  Option name.
+	 * @param string|null $raw   Stored value as read by read_stored_option().
+	 * @param mixed       $value New value.
+	 * @return bool Whether the row was replaced.
+	 */
+	private static function replace_stored_option( $name, $raw, $value ) {
+		global $wpdb;
+		if ( null === $raw ) {
+			return false;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A compare-and-swap, which the options API has no call for; the cache is cleared below.
+		$written = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", maybe_serialize( $value ), $name, $raw ) );
+		self::forget_cached_option( $name );
+		return 1 === $written;
+	}
+
+	/**
+	 * Drops an option from the object cache after a write that bypassed the options API.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @param string $name Option name.
+	 */
+	private static function forget_cached_option( $name ) {
+		wp_cache_delete( $name, 'options' );
+		wp_cache_delete( 'alloptions', 'options' );
+		$notoptions = wp_cache_get( 'notoptions', 'options' );
+		if ( is_array( $notoptions ) && isset( $notoptions[ $name ] ) ) {
+			unset( $notoptions[ $name ] );
+			wp_cache_set( 'notoptions', $notoptions, 'options' );
+		}
+	}
+
+	/**
+	 * Which notice about the application to show, if any.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @return array|null `kind` (sent, failed or ask) and `application_id`.
+	 */
+	private static function resend_notice() {
+		$record = get_option( self::RESEND_OPTION, false );
+		if ( false === $record ) {
+			return 'ask' === self::current_stuck_kind()
+				? array(
+					'kind'           => 'ask',
+					'application_id' => '',
+				)
+				: null;
+		}
+		$status = is_array( $record ) && isset( $record['status'] ) ? $record['status'] : '';
+		if ( 'sent' === $status ) {
+			return array(
+				'kind'           => 'sent',
+				'application_id' => isset( $record['application_id'] ) ? (string) $record['application_id'] : '',
+			);
+		}
+		$stale = 'sending' === $status && isset( $record['time'] ) && time() > (int) $record['time'] + self::RESEND_STALE_AFTER;
+		if ( 'failed' !== $status && ! $stale ) {
+			return null;
+		}
+		// Only while the application still waits to be sent.
+		$onboarding = get_option( self::ONBOARDING_OPTION );
+		$step       = is_array( $onboarding ) && isset( $onboarding['currentStep'] ) ? absint( $onboarding['currentStep'] ) : 0;
+		if ( self::STEP_FORM !== $step && ( self::STEP_APPLIED !== $step || ! empty( get_option( 'paidy_application_id' ) ) ) ) {
+			return null;
+		}
+		return array(
+			'kind'           => 'failed',
+			'application_id' => '',
+		);
+	}
+
+	/**
+	 * Shows the notice about an application that was never sent.
+	 *
+	 * @since 3.4.3
+	 */
+	public static function render_resend_notice() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+		$notice = self::resend_notice();
+		if ( null === $notice ) {
+			return;
+		}
+		$texts = self::with_bundled_translation(
+			static function () use ( $notice ) {
+				$button = __( 'Check and send the application', 'woocommerce-for-japan' );
+				switch ( $notice['kind'] ) {
+					case 'sent':
+						return array(
+							'class'   => 'notice-success',
+							'message' => sprintf(
+								/* translators: %s: Paidy application ID. */
+								__( 'No application ID had been saved for your Paidy application, so the saved application was sent. Application ID: %s', 'woocommerce-for-japan' ),
+								$notice['application_id']
+							),
+							'button'  => '',
+							'close'   => __( 'Close', 'woocommerce-for-japan' ),
+						);
+					case 'failed':
+						return array(
+							'class'   => 'notice-error',
+							'message' => __( 'The saved Paidy application could not be sent. Please check the application in Easy Paidy payment setup and send it again.', 'woocommerce-for-japan' ),
+							'button'  => $button,
+							'close'   => __( 'Close', 'woocommerce-for-japan' ),
+						);
+					default:
+						return array(
+							'class'   => 'notice-warning',
+							'message' => __( 'No application ID is saved for your Paidy application, so it cannot be confirmed that the application reached Paidy. Please check the application in Easy Paidy payment setup and send it again.', 'woocommerce-for-japan' ),
+							'button'  => $button,
+							'close'   => __( 'Close', 'woocommerce-for-japan' ),
+						);
+				}
+			}
+		);
+
+		echo '<div class="notice ' . esc_attr( $texts['class'] ) . ' jp4wc-paidy-application-notice"><p>' . esc_html( $texts['message'] ) . '</p><p>';
+		if ( '' !== $texts['button'] ) {
+			echo '<a class="button button-primary" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=' . self::REOPEN_ACTION ), self::REOPEN_ACTION ) ) . '">' . esc_html( $texts['button'] ) . '</a> ';
+		}
+		echo '<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=' . self::DISMISS_ACTION ), self::DISMISS_ACTION ) ) . '">' . esc_html( $texts['close'] ) . '</a></p></div>';
+	}
+
+	/**
+	 * Brings an application that was never sent back to the filled-in form
+	 * and opens the wizard, where the store manager sends it.
+	 *
+	 * @since 3.4.3
+	 */
+	public static function handle_reopen_application() {
+		self::check_notice_request( self::REOPEN_ACTION );
+		$onboarding = get_option( self::ONBOARDING_OPTION );
+		if ( is_array( $onboarding ) && isset( $onboarding['currentStep'] ) && self::STEP_APPLIED === absint( $onboarding['currentStep'] ) && empty( get_option( 'paidy_application_id' ) ) ) {
+			$onboarding['currentStep'] = self::STEP_FORM;
+			update_option( self::ONBOARDING_OPTION, $onboarding );
+		}
+		self::finish_resend( array( 'status' => 'reopened' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=wc-admin&path=%2Fpaidy-on-boarding' ) );
+		exit;
+	}
+
+	/**
+	 * Closes the notice about the application.
+	 *
+	 * @since 3.4.3
+	 */
+	public static function handle_dismiss_resend_notice() {
+		self::check_notice_request( self::DISMISS_ACTION );
+		$record = get_option( self::RESEND_OPTION, array() );
+		$record = is_array( $record ) ? $record : array();
+		self::finish_resend( array_merge( $record, array( 'status' => 'dismissed' ) ) );
+		$referer = wp_get_referer();
+		wp_safe_redirect( $referer ? $referer : admin_url() );
+		exit;
+	}
+
+	/**
+	 * Stops a notice link that is not the store manager's own.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @param string $action Nonce action of the link.
+	 */
+	private static function check_notice_request( $action ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to update settings.', 'woocommerce-for-japan' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( $action );
+	}
+
+	/**
+	 * Builds texts with the bundled translation as the fallback.
+	 *
+	 * The notice must read in Japanese before translate.wordpress.org has its
+	 * strings. jp4wc_with_bundled_translation() is in the main file, which can
+	 * be an earlier version's during an update.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @param callable $callback Builds the texts.
+	 * @return mixed What the callback returns.
+	 */
+	private static function with_bundled_translation( callable $callback ) {
+		return function_exists( 'jp4wc_with_bundled_translation' ) ? jp4wc_with_bundled_translation( $callback ) : $callback();
 	}
 }

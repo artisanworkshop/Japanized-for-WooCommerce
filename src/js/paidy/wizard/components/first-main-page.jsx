@@ -67,12 +67,14 @@ const ApplyButton = ( { onClick } ) => {
 	);
 };
 
-const SaveButton = ( { onClick } ) => {
+const SaveButton = ( { onClick, isBusy = false } ) => {
 	return (
 		<div className="paidy-save">
 			<Button
 				className="paidy-save paidy-button is-primary"
 				onClick={ onClick }
+				isBusy={ isBusy }
+				disabled={ isBusy }
 			>
 				{ __(
 					'I agree to the above and apply',
@@ -88,6 +90,7 @@ const FirstMainPage = () => {
 		currentStep,
 		setCurrentStep,
 		applicationId,
+		isSubmitting,
 		storeName,
 		setStoreName,
 		siteName,
@@ -343,7 +346,10 @@ const FirstMainPage = () => {
 						/>
 					</div>
 					<AgreementInfo />
-					<SaveButton onClick={ saveSettings } />
+					<SaveButton
+						onClick={ saveSettings }
+						isBusy={ isSubmitting }
+					/>
 				</div>
 			</>
 		);
