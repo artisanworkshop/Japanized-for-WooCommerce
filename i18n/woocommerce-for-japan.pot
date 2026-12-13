@@ -235,7 +235,7 @@ msgid "Sorry, you are not allowed to view settings."
 msgstr ""
 
 #: includes/admin/class-jp4wc-settings-api.php:94
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1400
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1409
 msgid "Sorry, you are not allowed to update settings."
 msgstr ""
 
@@ -1461,21 +1461,21 @@ msgstr ""
 msgid "Paidy On Boarding"
 msgstr ""
 
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1302
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1308
 msgid "Check and send the application"
 msgstr ""
 
 #. translators: %s: Paidy application ID.
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1309
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1315
 #, php-format
 msgid "No application ID had been saved for your Paidy application, so the saved application was sent. Application ID: %s"
 msgstr ""
 
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1318
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1324
 msgid "The saved Paidy application could not be sent. Please check the application in Easy Paidy payment setup and send it again."
 msgstr ""
 
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1325
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1331
 msgid "No application ID is saved for your Paidy application, so it cannot be confirmed that the application reached Paidy. Please check the application in Easy Paidy payment setup and send it again."
 msgstr ""
 
@@ -1806,9 +1806,9 @@ msgstr ""
 msgid "Don't show again"
 msgstr ""
 
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1313
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1320
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1327
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1319
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1326
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1333
 #: woocommerce-for-japan.php:65
 msgid "Close"
 msgstr ""

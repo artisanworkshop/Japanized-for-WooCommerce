@@ -490,6 +490,12 @@ class WC_Paidy_Admin_Wizard {
 		if ( self::STEP_APPLIED === $old_step || self::STEP_APPROVED === $old_step ) {
 			return $value;
 		}
+		// The send logs through WooCommerce, without which this plugin still
+		// loads and registers the setting: keep it on the form then.
+		if ( ! self::woocommerce_loaded() ) {
+			$value['currentStep'] = self::STEP_FORM;
+			return $value;
+		}
 		// Sanitized again so a value saved before the setting is registered
 		// still has every field the send reads.
 		$site_hash = self::get_or_create_site_hash();
@@ -1345,10 +1351,13 @@ class WC_Paidy_Admin_Wizard {
 	 */
 	public static function handle_reopen_application() {
 		self::check_notice_request( self::REOPEN_ACTION );
-		$onboarding = get_option( self::ONBOARDING_OPTION );
-		if ( is_array( $onboarding ) && isset( $onboarding['currentStep'] ) && self::STEP_APPLIED === absint( $onboarding['currentStep'] ) && empty( get_option( 'paidy_application_id' ) ) ) {
-			$onboarding['currentStep'] = self::STEP_FORM;
-			update_option( self::ONBOARDING_OPTION, $onboarding );
+		// Written only while the row still holds what was read: the review
+		// result can arrive meanwhile, and step 1 must not replace it.
+		$onboarding = self::read_stored_option( self::ONBOARDING_OPTION );
+		if ( null !== $onboarding && self::is_applied( $onboarding['value'] ) && empty( get_option( 'paidy_application_id' ) ) ) {
+			$settings                = $onboarding['value'];
+			$settings['currentStep'] = self::STEP_FORM;
+			self::replace_stored_option( self::ONBOARDING_OPTION, $onboarding['raw'], $settings );
 		}
 		self::finish_resend( array( 'status' => 'reopened' ) );
 		// The store manager sends it now; a send WP-Cron has not run yet is not needed.
