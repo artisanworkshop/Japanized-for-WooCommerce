@@ -85,7 +85,8 @@ class WC_Paidy_Admin_Wizard {
 	const RESEND_HOOK = 'jp4wc_paidy_resend_application';
 
 	/**
-	 * A send still marked as sending after this long is shown as failed.
+	 * A send still marked as sending after this long, or still scheduled this
+	 * long after its time (WP-Cron not running), is shown as failed.
 	 *
 	 * @since 3.4.3
 	 */
@@ -1090,12 +1091,23 @@ class WC_Paidy_Admin_Wizard {
 	private static function resend_notice() {
 		$record = get_option( self::RESEND_OPTION, false );
 		if ( false === $record ) {
-			return 'ask' === self::current_stuck_kind()
-				? array(
+			$kind = self::current_stuck_kind();
+			if ( 'ask' === $kind ) {
+				return array(
 					'kind'           => 'ask',
 					'application_id' => '',
-				)
-				: null;
+				);
+			}
+			// The send is scheduled but WP-Cron has not run it (WP-Cron off
+			// with no server cron), which would leave the store stuck unseen.
+			$scheduled = wp_next_scheduled( self::RESEND_HOOK );
+			if ( 'send' === $kind && false !== $scheduled && time() > $scheduled + self::RESEND_STALE_AFTER ) {
+				return array(
+					'kind'           => 'failed',
+					'application_id' => '',
+				);
+			}
+			return null;
 		}
 		$status = is_array( $record ) && isset( $record['status'] ) ? $record['status'] : '';
 		if ( 'sent' === $status ) {
@@ -1126,7 +1138,7 @@ class WC_Paidy_Admin_Wizard {
 	 * @since 3.4.3
 	 */
 	public static function render_resend_notice() {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+		if ( ! self::can_apply() ) {
 			return;
 		}
 		$notice = self::resend_notice();
@@ -1187,6 +1199,8 @@ class WC_Paidy_Admin_Wizard {
 			update_option( self::ONBOARDING_OPTION, $onboarding );
 		}
 		self::finish_resend( array( 'status' => 'reopened' ) );
+		// The store manager sends it now; a send WP-Cron has not run yet is not needed.
+		wp_clear_scheduled_hook( self::RESEND_HOOK );
 		wp_safe_redirect( admin_url( 'admin.php?page=wc-admin&path=%2Fpaidy-on-boarding' ) );
 		exit;
 	}
@@ -1207,6 +1221,22 @@ class WC_Paidy_Admin_Wizard {
 	}
 
 	/**
+	 * Whether the current user can send the application from the wizard.
+	 *
+	 * The wizard opens with manage_woocommerce, but it saves through
+	 * /wp/v2/settings, which needs manage_options. A user without it could
+	 * bring the application back to the form and hide the notice, and then
+	 * not send it.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @return bool
+	 */
+	private static function can_apply() {
+		return current_user_can( 'manage_woocommerce' ) && current_user_can( 'manage_options' );
+	}
+
+	/**
 	 * Stops a notice link that is not the store manager's own.
 	 *
 	 * @since 3.4.3
@@ -1214,7 +1244,7 @@ class WC_Paidy_Admin_Wizard {
 	 * @param string $action Nonce action of the link.
 	 */
 	private static function check_notice_request( $action ) {
-		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+		if ( ! self::can_apply() ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to update settings.', 'woocommerce-for-japan' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( $action );
