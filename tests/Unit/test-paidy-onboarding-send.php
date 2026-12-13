@@ -390,6 +390,7 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 			'unreachable'       => array( 'unreachable' ),
 			'server error'      => array( 'server-error' ),
 			'no application ID' => array( 'no-id' ),
+			'ID not saved'      => array( 'id-not-saved' ),
 		);
 	}
 
@@ -403,6 +404,18 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 	public function test_failed_send_keeps_the_form( $answer ) {
 		$this->log_in_administrator();
 		$this->answer = $answer;
+		if ( 'id-not-saved' === $answer ) {
+			// The intermediary accepts it, but the ID is not written (a failed write leaves the row as it was).
+			$this->answer = 'ok';
+			add_filter(
+				'pre_update_option_paidy_application_id',
+				static function ( $value, $old_value ) {
+					return $old_value;
+				},
+				10,
+				2
+			);
+		}
 
 		$data = $this->submit();
 
