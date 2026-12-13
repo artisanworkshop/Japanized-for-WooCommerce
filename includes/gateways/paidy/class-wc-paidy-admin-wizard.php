@@ -115,6 +115,37 @@ class WC_Paidy_Admin_Wizard {
 	private static $environment_type = null;
 
 	/**
+	 * Whether WooCommerce is loaded, set by the tests; null checks the class.
+	 *
+	 * @var bool|null
+	 */
+	private static $woocommerce_loaded = null;
+
+	/**
+	 * Fields the wizard requires before it sends an application, as its form
+	 * checks them (on-boarding-settings.js).
+	 *
+	 * @since 3.4.3
+	 */
+	const REQUIRED_FIELDS = array(
+		'storeName',
+		'siteName',
+		'storeUrl',
+		'registEmail',
+		'contactPhone',
+		'representativeLastName',
+		'representativeFirstName',
+		'representativeLastNameKana',
+		'representativeFirstNameKana',
+		'representativeDateOfBirth',
+		'annualGrossValue',
+		'averagePurchaseAmount',
+		'securitySurvey01RadioControl',
+		'securitySurvey08RadioControl',
+		'securitySurvey09RadioControl',
+	);
+
+	/**
 	 * Constructor for the WC_Paidy_Admin_Wizard class.
 	 */
 	public function __construct() {
@@ -834,11 +865,16 @@ class WC_Paidy_Admin_Wizard {
 	 *
 	 * Up to 3.4.2 a store without the Paidy gateway settings got step 2 while
 	 * nothing was sent. Such a store has no site hash: every send since 2.7.0
-	 * stores one first and nothing deletes it, so it is sent once. A store
-	 * with a hash may have sent its application (the ID is kept only since
-	 * 2.9.16), and the intermediary takes a send from a copied site or a
-	 * changed address as a new application, so that store is asked to send
-	 * it again itself.
+	 * stores one first and nothing deletes it, so it is sent once, unless the
+	 * application is not complete or names another host than this site (a
+	 * copy whose address was not replaced would send the production address
+	 * with a hash of its own, which the intermediary takes as a new
+	 * application). A store with a hash may have sent its application (the
+	 * ID is kept only since 2.9.16), so that store, like those, is asked to
+	 * check it and send it again itself.
+	 *
+	 * Only a site whose environment type is production is concerned; WordPress
+	 * gives that type to a site that does not set WP_ENVIRONMENT_TYPE.
 	 *
 	 * @since 3.4.3
 	 *
@@ -846,41 +882,127 @@ class WC_Paidy_Admin_Wizard {
 	 * @param mixed $application_id Stored application ID.
 	 * @param mixed $site_hash      Stored site hash.
 	 * @param mixed $gateway        Stored Paidy gateway settings.
-	 * @return string|null 'send' (never sent), 'ask' (may have been sent) or
-	 *                     null (nothing to do).
+	 * @param mixed $paygent_paidy  Stored wc-paygent-paidy setting.
+	 * @return string|null 'send' (send it once), 'ask' (ask the store manager)
+	 *                     or null (nothing to do).
 	 */
-	private static function stuck_application_kind( $onboarding, $application_id, $site_hash, $gateway ) {
-		if ( ! is_array( $onboarding ) || ! isset( $onboarding['currentStep'] ) || self::STEP_APPLIED !== absint( $onboarding['currentStep'] ) ) {
+	private static function stuck_application_kind( $onboarding, $application_id, $site_hash, $gateway, $paygent_paidy ) {
+		if ( ! self::is_applied( $onboarding ) || ! empty( $application_id ) ) {
 			return null;
 		}
-		if ( ! empty( $application_id ) ) {
-			return null;
-		}
-		// A store with API keys already takes Paidy (keys entered by hand).
+		// A store with API keys already takes Paidy (keys entered by hand),
+		// and one with Paidy through Paygent does not need this application.
 		if ( is_array( $gateway ) && ( ! empty( $gateway['api_public_key'] ) || ! empty( $gateway['test_api_public_key'] ) ) ) {
 			return null;
 		}
-		// Never from a development or staging copy of the store.
+		if ( ! empty( $paygent_paidy ) ) {
+			return null;
+		}
 		$environment = null === self::$environment_type ? wp_get_environment_type() : self::$environment_type;
 		if ( 'production' !== $environment ) {
 			return null;
 		}
-		return empty( $site_hash ) ? 'send' : 'ask';
+		if ( empty( $site_hash ) && self::is_complete_application( $onboarding ) && self::names_this_site( $onboarding ) ) {
+			return 'send';
+		}
+		return 'ask';
+	}
+
+	/**
+	 * Whether stored onboarding settings are at step 2 (saved as submitted).
+	 *
+	 * @since 3.4.3
+	 *
+	 * @param mixed $onboarding Stored onboarding settings.
+	 * @return bool
+	 */
+	private static function is_applied( $onboarding ) {
+		return is_array( $onboarding ) && isset( $onboarding['currentStep'] ) && self::STEP_APPLIED === absint( $onboarding['currentStep'] );
+	}
+
+	/**
+	 * Whether an application has what the wizard's form requires.
+	 *
+	 * Rows saved by other versions can miss fields: the standalone plugin's
+	 * 1.4.x stored the survey under other names.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @param array $onboarding Stored onboarding settings.
+	 * @return bool
+	 */
+	private static function is_complete_application( $onboarding ) {
+		$settings = self::paidy_sanitize_on_boarding_settings( $onboarding );
+		foreach ( self::REQUIRED_FIELDS as $field ) {
+			if ( '' === trim( (string) $settings[ $field ] ) ) {
+				return false;
+			}
+		}
+		if ( 'no' === $settings['securitySurvey01RadioControl'] && '' === trim( $settings['securitySurvey01TextControl'] ) ) {
+			return false;
+		}
+		$measures = $settings['securitySurvey11CheckControl'] || $settings['securitySurvey12CheckControl']
+			|| $settings['securitySurvey13CheckControl'] || $settings['securitySurvey14CheckControl'];
+		return $measures || '' !== trim( $settings['securitySurvey10TextAreaControl'] );
+	}
+
+	/**
+	 * Whether an application names this site's host, which is what it sends
+	 * as the site URL.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @param array $onboarding Stored onboarding settings.
+	 * @return bool
+	 */
+	private static function names_this_site( $onboarding ) {
+		$host = isset( $onboarding['storeUrl'] ) ? wp_parse_url( (string) $onboarding['storeUrl'], PHP_URL_HOST ) : null;
+		if ( ! is_string( $host ) || '' === $host ) {
+			return false;
+		}
+		// The form takes it from home_url(), which plugins can filter.
+		foreach ( array( home_url(), get_option( 'home' ) ) as $url ) {
+			$site_host = wp_parse_url( (string) $url, PHP_URL_HOST );
+			if ( is_string( $site_host ) && 0 === strcasecmp( $host, $site_host ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether WooCommerce is loaded. This class is loaded without it, and
+	 * the send and the wizard need it.
+	 *
+	 * @since 3.4.3
+	 *
+	 * @return bool
+	 */
+	private static function woocommerce_loaded() {
+		return null === self::$woocommerce_loaded ? class_exists( 'WooCommerce', false ) : self::$woocommerce_loaded;
 	}
 
 	/**
 	 * The stuck_application_kind() of the stored options.
+	 *
+	 * The onboarding settings come first: most stores never applied, and
+	 * this runs on admin page views.
 	 *
 	 * @since 3.4.3
 	 *
 	 * @return string|null
 	 */
 	private static function current_stuck_kind() {
+		$onboarding = get_option( self::ONBOARDING_OPTION );
+		if ( ! self::is_applied( $onboarding ) ) {
+			return null;
+		}
 		return self::stuck_application_kind(
-			get_option( self::ONBOARDING_OPTION ),
+			$onboarding,
 			get_option( 'paidy_application_id' ),
 			get_option( 'paidy_site_hash' ),
-			get_option( 'woocommerce_paidy_settings' )
+			get_option( 'woocommerce_paidy_settings' ),
+			get_option( 'wc-paygent-paidy' )
 		);
 	}
 
@@ -912,10 +1034,10 @@ class WC_Paidy_Admin_Wizard {
 	 * @since 3.4.3
 	 */
 	public static function maybe_schedule_resend() {
-		if ( ! self::is_admin_page_view() || false !== get_option( self::RESEND_OPTION, false ) ) {
+		if ( ! self::woocommerce_loaded() || ! self::is_admin_page_view() || 'send' !== self::current_stuck_kind() ) {
 			return;
 		}
-		if ( 'send' !== self::current_stuck_kind() || false !== wp_next_scheduled( self::RESEND_HOOK ) ) {
+		if ( false !== get_option( self::RESEND_OPTION, false ) || false !== wp_next_scheduled( self::RESEND_HOOK ) ) {
 			return;
 		}
 		$scheduled = wp_schedule_single_event( time(), self::RESEND_HOOK, array(), true );
@@ -940,7 +1062,8 @@ class WC_Paidy_Admin_Wizard {
 	 * @since 3.4.3
 	 */
 	public static function resend_stuck_application() {
-		if ( ! self::claim_resend() ) {
+		// WooCommerce deactivated since it was scheduled: it is scheduled again once it is back.
+		if ( ! self::woocommerce_loaded() || ! self::claim_resend() ) {
 			return;
 		}
 		$onboarding = self::read_stored_option( self::ONBOARDING_OPTION );
@@ -948,12 +1071,13 @@ class WC_Paidy_Admin_Wizard {
 			self::read_stored_option( 'paidy_application_id' ),
 			self::read_stored_option( 'paidy_site_hash' ),
 			self::read_stored_option( 'woocommerce_paidy_settings' ),
+			self::read_stored_option( 'wc-paygent-paidy' ),
 		);
 		if ( null === $onboarding || in_array( null, $others, true ) ) {
 			self::finish_resend( array( 'status' => 'failed' ) );
 			return;
 		}
-		if ( 'send' !== self::stuck_application_kind( $onboarding['value'], $others[0]['value'], $others[1]['value'], $others[2]['value'] ) ) {
+		if ( 'send' !== self::stuck_application_kind( $onboarding['value'], $others[0]['value'], $others[1]['value'], $others[2]['value'], $others[3]['value'] ) ) {
 			// Applied, approved or given keys since it was scheduled.
 			self::finish_resend( array( 'status' => 'skipped' ) );
 			return;
@@ -1089,6 +1213,13 @@ class WC_Paidy_Admin_Wizard {
 	 * @return array|null `kind` (sent, failed or ask) and `application_id`.
 	 */
 	private static function resend_notice() {
+		// Every notice is about an application on the form or under review;
+		// this runs on admin page views, so most stores stop here.
+		$onboarding = get_option( self::ONBOARDING_OPTION );
+		$step       = is_array( $onboarding ) && isset( $onboarding['currentStep'] ) ? absint( $onboarding['currentStep'] ) : 0;
+		if ( self::STEP_FORM !== $step && self::STEP_APPLIED !== $step ) {
+			return null;
+		}
 		$record = get_option( self::RESEND_OPTION, false );
 		if ( false === $record ) {
 			$kind = self::current_stuck_kind();
@@ -1121,9 +1252,7 @@ class WC_Paidy_Admin_Wizard {
 			return null;
 		}
 		// Only while the application still waits to be sent.
-		$onboarding = get_option( self::ONBOARDING_OPTION );
-		$step       = is_array( $onboarding ) && isset( $onboarding['currentStep'] ) ? absint( $onboarding['currentStep'] ) : 0;
-		if ( self::STEP_FORM !== $step && ( self::STEP_APPLIED !== $step || ! empty( get_option( 'paidy_application_id' ) ) ) ) {
+		if ( self::STEP_APPLIED === $step && ! empty( get_option( 'paidy_application_id' ) ) ) {
 			return null;
 		}
 		return array(
@@ -1138,7 +1267,7 @@ class WC_Paidy_Admin_Wizard {
 	 * @since 3.4.3
 	 */
 	public static function render_resend_notice() {
-		if ( ! self::can_apply() ) {
+		if ( ! self::woocommerce_loaded() || ! self::can_apply() ) {
 			return;
 		}
 		$notice = self::resend_notice();
