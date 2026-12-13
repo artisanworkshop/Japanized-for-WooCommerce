@@ -1460,6 +1460,24 @@ msgstr ""
 msgid "Paidy On Boarding"
 msgstr ""
 
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1138
+msgid "Check and send the application"
+msgstr ""
+
+#. translators: %s: Paidy application ID.
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1145
+#, php-format
+msgid "No application ID had been saved for your Paidy application, so the saved application was sent. Application ID: %s"
+msgstr ""
+
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1154
+msgid "The saved Paidy application could not be sent. Please check the application in Easy Paidy payment setup and send it again."
+msgstr ""
+
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1161
+msgid "No application ID is saved for your Paidy application, so it cannot be confirmed that the application reached Paidy. Please check the application in Easy Paidy payment setup and send it again."
+msgstr ""
+
 #: includes/gateways/paidy/class-wc-paidy-apply-receiver.php:608
 msgid "Paidy onboarding is not configured."
 msgstr ""
@@ -3599,6 +3617,11 @@ msgstr ""
 
 #: assets/js/build/paidy/admin/paidy.js:3
 msgid "Enter the information manually without using the wizard."
+msgstr ""
+
+#: assets/js/build/paidy/admin/paidy.js:3
+#: assets/js/build/paidy/wizard/paidy.js:3
+msgid "The application could not be sent. Please try again later."
 msgstr ""
 
 #: assets/js/build/paidy/wizard/paidy.js:1

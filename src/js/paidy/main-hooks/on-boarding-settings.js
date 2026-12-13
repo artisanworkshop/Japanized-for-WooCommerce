@@ -7,6 +7,7 @@ import { useDispatch } from '@wordpress/data';
 const useOnBoardingSettings = () => {
 	const [ currentStep, setCurrentStep ] = useState( 0 );
 	const [ applicationId, setApplicationId ] = useState( '' );
+	const [ isSubmitting, setIsSubmitting ] = useState( false );
 	const [ storeName, setStoreName ] = useState();
 	const [ siteName, setSiteName ] = useState();
 	const [ storeUrl, setStoreUrl ] = useState();
@@ -273,8 +274,21 @@ const useOnBoardingSettings = () => {
 			return;
 		}
 
+		if ( isSubmitting ) {
+			return;
+		}
+
 		const nextStep = currentStep + 1;
-		setCurrentStep( nextStep );
+		const showSendError = () => {
+			createErrorNotice(
+				__(
+					'The application could not be sent. Please try again later.',
+					'woocommerce-for-japan'
+				),
+				{ type: 'snackbar', isDismissible: true, autoDismiss: false }
+			);
+		};
+		setIsSubmitting( true );
 
 		apiFetch( {
 			path: '/wp/v2/settings',
@@ -305,21 +319,39 @@ const useOnBoardingSettings = () => {
 					securitySurvey09RadioControl,
 				},
 			},
-		} ).then( ( settings ) => {
-			// The application ID is assigned by the intermediary while the
-			// settings POST is processed server-side, so it is already in the
-			// response of the same request.
-			setApplicationId( settings?.paidy_application_id || '' );
-			createSuccessNotice(
-				__( 'Settings saved.', 'woocommerce-for-japan' )
-			);
-		} );
+		} )
+			.then( ( settings ) => {
+				// The server sends the application while it saves it and stores
+				// the next step only when the intermediary accepted it, so the
+				// step in the response is the outcome (issue #404).
+				const savedStep = Number(
+					settings?.woocommerce_paidy_on_boarding_settings
+						?.currentStep || 0
+				);
+				if ( savedStep !== nextStep ) {
+					showSendError();
+					return;
+				}
+				// The application ID is assigned by the intermediary while the
+				// settings POST is processed server-side, so it is already in the
+				// response of the same request.
+				setApplicationId( settings?.paidy_application_id || '' );
+				setCurrentStep( nextStep );
+				createSuccessNotice(
+					__( 'Settings saved.', 'woocommerce-for-japan' )
+				);
+			} )
+			.catch( showSendError )
+			.finally( () => {
+				setIsSubmitting( false );
+			} );
 	};
 
 	return {
 		currentStep,
 		setCurrentStep,
 		applicationId,
+		isSubmitting,
 		storeName,
 		setStoreName,
 		siteName,

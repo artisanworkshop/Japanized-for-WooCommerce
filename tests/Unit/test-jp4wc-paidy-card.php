@@ -507,6 +507,10 @@ class JP4WC_Paidy_Card_Test extends WP_UnitTestCase {
 	 * @param bool  $shown Whether the card shows.
 	 */
 	public function test_card_does_not_show_after_applying( $step, $shown ) {
+		// Only the step is stored here: saving step 2 would send it as an
+		// application (WC_Paidy_Admin_Wizard::send_on_apply()). The test case
+		// restores the hooks afterwards.
+		remove_filter( 'pre_update_option_woocommerce_paidy_on_boarding_settings', array( 'WC_Paidy_Admin_Wizard', 'send_on_apply' ), 10 );
 		update_option( 'woocommerce_paidy_on_boarding_settings', array( 'currentStep' => $step ) );
 		$this->assertSame( $shown, JP4WC_Paidy_Card::should_show() );
 	}

@@ -100,8 +100,10 @@ class WC_Paidy_Onboarding_Site_Hash_Test extends WP_UnitTestCase {
 	/**
 	 * Start the wizard the way a site with Paidy settings does.
 	 *
-	 * The constructor hooks the onboarding handlers only when both API key
-	 * settings exist, and the setting itself is registered on `init`.
+	 * Up to 3.4.2 the constructor hooked the onboarding handlers only when
+	 * both API key settings existed (#404); the sends without them are tested
+	 * in test-paidy-onboarding-send.php. The setting itself is registered on
+	 * `init`.
 	 */
 	private function boot_wizard() {
 		update_option(
