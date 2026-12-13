@@ -85,6 +85,9 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 		delete_option( 'woocommerce_paidy_settings' );
 		delete_option( 'paidy_site_hash' );
 		delete_option( 'paidy_application_id' );
+		delete_option( 'wc-paygent-paidy' );
+		// A host may set WP_ENVIRONMENT_TYPE; these tests are about a live store.
+		$this->set_environment_type( 'production' );
 		delete_option( WC_Paidy_Admin_Wizard::RESEND_OPTION );
 		wp_clear_scheduled_hook( WC_Paidy_Admin_Wizard::RESEND_HOOK );
 
@@ -100,6 +103,7 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 		remove_filter( 'pre_http_request', array( $this, 'mock_intermediary' ), 10 );
 		remove_filter( 'wp_doing_ajax', '__return_true' );
 		$this->set_environment_type( null );
+		$this->set_woocommerce_loaded( null );
 		wp_clear_scheduled_hook( WC_Paidy_Admin_Wizard::RESEND_HOOK );
 		$this->delete_state_tokens();
 		if ( null === $this->request_method ) {
@@ -157,7 +161,7 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 			'currentStep'                     => $step,
 			'storeName'                       => 'Test Store',
 			'siteName'                        => 'Test Site',
-			'storeUrl'                        => 'https://example.com',
+			'storeUrl'                        => home_url(),
 			'registEmail'                     => 'owner@example.com',
 			'contactPhone'                    => '0312345678',
 			'representativeLastName'          => 'Yamada',
@@ -281,6 +285,16 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Deletes rows with a prefix.
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( WC_Paidy_Apply_Receiver::STATE_OPTION_PREFIX ) . '%' ) );
 		wp_cache_flush();
+	}
+
+	/**
+	 * Sets whether the wizard sees WooCommerce as loaded; null checks the class.
+	 *
+	 * @param bool|null $loaded Whether WooCommerce is loaded.
+	 */
+	private function set_woocommerce_loaded( $loaded ) {
+		$property = new ReflectionProperty( 'WC_Paidy_Admin_Wizard', 'woocommerce_loaded' );
+		$property->setValue( null, $loaded );
 	}
 
 	/**
@@ -489,6 +503,10 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 			'form post'             => array( 'post' ),
 			'no capability'         => array( 'no-cap' ),
 			'already handled'       => array( 'record' ),
+			'Paidy through Paygent' => array( 'paygent' ),
+			'incomplete'            => array( 'incomplete' ),
+			'another host'          => array( 'host' ),
+			'no WooCommerce'        => array( 'no-wc' ),
 		);
 	}
 
@@ -529,6 +547,18 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 				break;
 			case 'record':
 				update_option( WC_Paidy_Admin_Wizard::RESEND_OPTION, array( 'status' => 'dismissed' ), false );
+				break;
+			case 'paygent':
+				update_option( 'wc-paygent-paidy', 'yes' );
+				break;
+			case 'incomplete':
+				$this->store_onboarding( array_merge( $this->application( 2 ), array( 'representativeDateOfBirth' => '' ) ) );
+				break;
+			case 'host':
+				$this->store_onboarding( array_merge( $this->application( 2 ), array( 'storeUrl' => 'https://production.example.jp' ) ) );
+				break;
+			case 'no-wc':
+				$this->set_woocommerce_loaded( false );
 				break;
 		}
 
@@ -795,6 +825,134 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 			$this->fail( 'A user who cannot manage WooCommerce must be refused.' );
 		} catch ( WPDieException $e ) {
 			$this->assertSame( 2, $this->stored_onboarding()['currentStep'] );
+		}
+	}
+
+	/**
+	 * Applications that cannot be sent as they are: incomplete or naming another site.
+	 *
+	 * @return array<string, array{0: array}>
+	 */
+	public function ask_provider() {
+		// What the standalone plugin's 1.4.8.1 stored: the survey under other names.
+		$standalone                                 = array_diff_key(
+			$this->application( 2 ),
+			array_flip( array( 'securitySurvey01RadioControl', 'securitySurvey11CheckControl', 'securitySurvey12CheckControl', 'securitySurvey13CheckControl', 'securitySurvey14CheckControl' ) )
+		);
+		$standalone['securitySurvey01CheckControl'] = true;
+		return array(
+			'missing date of birth'       => array( array( 'representativeDateOfBirth' => '' ) ),
+			'survey "no" without details' => array(
+				array(
+					'securitySurvey01RadioControl' => 'no',
+					'securitySurvey01TextControl'  => ' ',
+				),
+			),
+			'no measure and no details'   => array(
+				array(
+					'securitySurvey11CheckControl' => false,
+					'securitySurvey12CheckControl' => false,
+					'securitySurvey13CheckControl' => false,
+					'securitySurvey14CheckControl' => false,
+				),
+			),
+			'another host'                => array( array( 'storeUrl' => 'https://production.example.jp/shop/' ) ),
+			'standalone 1.4.8.1 survey'   => array( $standalone ),
+		);
+	}
+
+	/**
+	 * Such an application is never sent automatically; the store manager is asked to check it.
+	 *
+	 * @dataProvider ask_provider
+	 *
+	 * @param array $change What differs from an application that is sent.
+	 */
+	public function test_application_that_cannot_be_sent_as_it_is_is_asked_for( $change ) {
+		$this->log_in_administrator();
+		$application = array_key_exists( 'securitySurvey01CheckControl', $change ) ? $change : array_merge( $this->application( 2 ), $change );
+		$this->store_onboarding( $application );
+
+		WC_Paidy_Admin_Wizard::maybe_schedule_resend();
+		WC_Paidy_Admin_Wizard::resend_stuck_application();
+
+		$this->assertFalse( wp_next_scheduled( WC_Paidy_Admin_Wizard::RESEND_HOOK ) );
+		$this->assertCount( 0, $this->requests );
+		delete_option( WC_Paidy_Admin_Wizard::RESEND_OPTION );
+		$notice = $this->notice();
+		$this->assertStringContainsString( 'notice-warning', $notice );
+		$this->assertStringContainsString( WC_Paidy_Admin_Wizard::REOPEN_ACTION, $notice );
+	}
+
+	/**
+	 * The same host in another case or with a path is this site.
+	 */
+	public function test_application_naming_this_host_is_sent() {
+		$this->store_onboarding( array_merge( $this->application( 2 ), array( 'storeUrl' => strtoupper( home_url( '/shop/' ) ) ) ) );
+
+		WC_Paidy_Admin_Wizard::resend_stuck_application();
+
+		$this->assertCount( 1, $this->requests );
+	}
+
+	/**
+	 * Without WooCommerce the scheduled run sends and records nothing, and no notice shows.
+	 */
+	public function test_nothing_runs_without_woocommerce() {
+		$this->log_in_administrator();
+		$this->make_stuck_store( true );
+		$this->set_woocommerce_loaded( false );
+
+		WC_Paidy_Admin_Wizard::resend_stuck_application();
+
+		$this->assertCount( 0, $this->requests );
+		$this->assertFalse( get_option( WC_Paidy_Admin_Wizard::RESEND_OPTION ) );
+		$this->assertSame( '', $this->notice() );
+	}
+
+	/**
+	 * The notice reads in Japanese from the bundled translation before the language pack has its strings.
+	 */
+	public function test_notice_uses_the_bundled_translation() {
+		$this->log_in_administrator();
+		$this->make_stuck_store( true );
+		$locale = static function () {
+			return 'ja';
+		};
+		add_filter( 'pre_determine_locale', $locale );
+		try {
+			$notice = $this->notice();
+		} finally {
+			remove_filter( 'pre_determine_locale', $locale );
+		}
+
+		$this->assertStringContainsString( 'ペイディの申し込みIDが保存されていないため', $notice );
+		$this->assertStringContainsString( '申し込み内容を確認して送り直す', $notice );
+		$this->assertStringContainsString( '閉じる', $notice );
+	}
+
+	/**
+	 * Closing the notice needs the nonce and the capability to send the application.
+	 */
+	public function test_dismiss_refuses_a_request_without_nonce_or_capability() {
+		$this->log_in_administrator();
+		$this->make_stuck_store( true );
+
+		try {
+			$this->run_handler( array( 'WC_Paidy_Admin_Wizard', 'handle_dismiss_resend_notice' ) );
+			$this->fail( 'A request without a nonce must be refused.' );
+		} catch ( WPDieException $e ) {
+			$this->assertFalse( get_option( WC_Paidy_Admin_Wizard::RESEND_OPTION ) );
+		}
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		wp_get_current_user()->add_cap( 'manage_woocommerce' );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( WC_Paidy_Admin_Wizard::DISMISS_ACTION );
+		try {
+			$this->run_handler( array( 'WC_Paidy_Admin_Wizard', 'handle_dismiss_resend_notice' ) );
+			$this->fail( 'A user who cannot send the application must be refused.' );
+		} catch ( WPDieException $e ) {
+			$this->assertFalse( get_option( WC_Paidy_Admin_Wizard::RESEND_OPTION ) );
 		}
 	}
 
