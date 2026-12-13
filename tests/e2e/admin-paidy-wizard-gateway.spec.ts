@@ -4,7 +4,8 @@
  * The wizard fetched /wc/v3/payment_gateways/paidy on every render and each
  * answer rendered it again, so the request was sent for as long as the page
  * was open. Step 3 also read the gateway settings before they arrived when
- * /wp/v2/settings answered first, and the screen went blank.
+ * /wp/v2/settings answered first, and WooCommerce's error boundary replaced
+ * the page ("Oops, something went wrong").
  *
  * Both routes are answered here with route.fulfill(). Never let a write
  * through (route.continue() / route.fetch()): saving the onboarding settings
@@ -232,9 +233,7 @@ test.describe( 'Paidy wizard: gateway settings', () => {
 		);
 		await openWizard( page );
 
-		await expect(
-			page.getByText( 'loading...', { exact: true } )
-		).toBeVisible();
+		await expect( page.locator( '.components-spinner' ) ).toBeVisible();
 		await expect( page.locator( '.paidy-approved-message' ) ).toHaveCount(
 			0
 		);
