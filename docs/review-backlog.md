@@ -442,3 +442,4 @@
 | 2026-12-13 | R1-L4 | Low | padiy-app(fix/404-paidy-onboarding-send R1) | 2.9.15 以前にキャンセル後の再申し込みをしたストア(hash あり・ID なし)が通知から送り直したとき、仲介サーバーがキャンセル済みの申し込みの ID を返すかは未確認 | 未起票 |
 | 2026-12-13 | R2-L1 | Low | `WC_Paidy_Admin_Wizard::names_this_site()`(fix/404-paidy-onboarding-send R2) | ホスト名だけを比べるので、同じホストで別のパス・ポートにある複製(`WP_HOME` だけ変えて DB の URL を置き換えていないもの)は自動送信の対象のまま。`WP_ENVIRONMENT_TYPE` が未設定のときに限られる | 未起票 |
 | 2026-12-13 | R2-L2 | Low | 「確認を求める」通知の文言(fix/404-paidy-onboarding-send R2) | 「届いているか確認できません」は、site hash の無いストア(未完成・別ホスト・cron で判定が分かれたもの)では不正確(送られていないことは確か)。案内は合っている。文言を分けるには新しい文字列の翻訳が要る | 未起票 |
+| 2026-12-13 | G1-1 | Low(誤検知) | includes/gateways/paidy/class-wc-paidy-admin-wizard.php コンストラクター(fix/404-paidy-onboarding-send G1、Copilot) | 版が混ざる更新中に `self::register_application_hooks()` が fatal になるので `method_exists()` で守るべき、との指摘。呼び出しはクラス自身のコンストラクター内で、同じファイルから読み込まれるので版は分かれない | 対応不要(PR #406 で返信) |

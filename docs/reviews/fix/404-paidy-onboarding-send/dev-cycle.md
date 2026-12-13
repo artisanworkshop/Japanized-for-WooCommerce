@@ -3,10 +3,10 @@
 - 記録: docs/reviews/fix/404-paidy-onboarding-send/
 - タスク: #404 Paidy らくらく設定の申し込みが送られない不具合の修正と、止まっているストアの救済（3.4.3）
 - 開始: 2026-12-13
-- PR: 未作成
-- 現在のステップ: 4（push と PR 作成）
-- Copilot: 依頼 0 回 / 未収束
-- Codex: 依頼 0 回 / 未収束（upstream ブランチ + --request-codex）
+- PR: #406 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/406
+- 現在のステップ: 6（G2 依頼・待ち。Copilot のみ）
+- Copilot: 依頼 1 回 / 未収束
+- Codex: 依頼 1 回 / 収束（G1 で指摘なし）
 
 ## ログ
 | 日時(JST) | ステップ | 内容 |
@@ -19,3 +19,5 @@
 | 2026-12-13 16:55 | 2 | advisor の指摘に対応（ユーザー承認 2 件）: 通知・ボタン・閉じる操作は manage_woocommerce と manage_options の両方が要る（保存先 /wp/v2/settings が manage_options）。cron が予約から 1 時間動かなければ failed の通知を出す。読み直しと 1 時間を過ぎた sending のテストを追加。PHPUnit 1523 件 green。KB 原稿 09-paidy.md に送信失敗時の表示を追記（サイトへの反映はリリース後） |
 | 2026-12-13 17:18 | 3 | review-loop R1: CHANGES REQUESTED（Medium 7 件: ステージングの複製、Paygent、WooCommerce 無効、未完成の申し込み、管理画面ごとのオプション読み込み、テスト 2 件）。7e116590 で修正、Low 4 件・対象外 3 件を backlog へ |
 | 2026-12-13 17:37 | 3 | review-loop R2: APPROVE（R1 の 7 件はミューテーションで解消を実測。新規 Medium 2 件〔必須項目がフォームより厳しい、cron で判定が分かれたストアが通知なしで止まる〕と Low 2 件を cca75243 で修正、Low 2 件を backlog へ）。PHPUnit 1538 件、lint green |
+| 2026-12-13 17:41 | 4 | upstream へ push（1833117a、T=2026-12-13T08:40:42Z）、PR #406 作成 |
+| 2026-12-13 17:51 | 6-7 | G1: CI green。Codex 指摘なし（収束）、Copilot 2 件（G1-2 修正 4b908d2d、G1-1 誤検知で保留）。PHPUnit 1539 件 green |
