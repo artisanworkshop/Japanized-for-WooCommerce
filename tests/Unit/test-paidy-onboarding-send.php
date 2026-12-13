@@ -430,6 +430,52 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Leaves paidy_site_hash as it was, as a failed write does.
+	 */
+	private function fail_site_hash_writes() {
+		add_filter(
+			'pre_update_option_paidy_site_hash',
+			static function ( $value, $old_value ) {
+				return $old_value;
+			},
+			10,
+			2
+		);
+	}
+
+	/**
+	 * Nothing is sent with a site hash the site could not keep: the review result would be refused.
+	 */
+	public function test_site_hash_that_cannot_be_saved_sends_nothing() {
+		$this->log_in_administrator();
+		$this->fail_site_hash_writes();
+
+		$data = $this->submit();
+
+		$this->assertCount( 0, $this->requests );
+		$this->assertSame( 1, $data[ self::ONBOARDING_OPTION ]['currentStep'] );
+		$this->assertSame( 1, $this->stored_onboarding()['currentStep'] );
+		$this->assertSame( 0, $this->count_state_tokens() );
+		$this->assertSame( array(), $data['warnings'] );
+	}
+
+	/**
+	 * The scheduled run sends nothing either, and asks the store manager to send it.
+	 */
+	public function test_scheduled_run_sends_nothing_without_a_kept_site_hash() {
+		$this->log_in_administrator();
+		$this->make_stuck_store();
+		$this->fail_site_hash_writes();
+
+		WC_Paidy_Admin_Wizard::resend_stuck_application();
+
+		$this->assertCount( 0, $this->requests );
+		$this->assertSame( 'failed', get_option( WC_Paidy_Admin_Wizard::RESEND_OPTION )['status'] );
+		$this->assertSame( 1, $this->stored_onboarding()['currentStep'] );
+		$this->assertStringContainsString( WC_Paidy_Admin_Wizard::REOPEN_ACTION, $this->notice() );
+	}
+
+	/**
 	 * After a failed send, submitting the form again sends it.
 	 */
 	public function test_submitting_again_after_a_failure_sends_it() {
