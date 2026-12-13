@@ -122,8 +122,10 @@ class WC_Paidy_Admin_Wizard {
 	private static $woocommerce_loaded = null;
 
 	/**
-	 * Fields the wizard requires before it sends an application, as its form
-	 * checks them (on-boarding-settings.js).
+	 * Fields the wizard's form requires before it sends an application
+	 * (requiredFields in on-boarding-settings.js, the same since 2.7.0). The
+	 * form requires no other field, so neither does the automatic send: the
+	 * first survey answer, for one, may be left unchosen.
 	 *
 	 * @since 3.4.3
 	 */
@@ -138,11 +140,6 @@ class WC_Paidy_Admin_Wizard {
 		'representativeLastNameKana',
 		'representativeFirstNameKana',
 		'representativeDateOfBirth',
-		'annualGrossValue',
-		'averagePurchaseAmount',
-		'securitySurvey01RadioControl',
-		'securitySurvey08RadioControl',
-		'securitySurvey09RadioControl',
 	);
 
 	/**
@@ -1078,7 +1075,9 @@ class WC_Paidy_Admin_Wizard {
 			return;
 		}
 		if ( 'send' !== self::stuck_application_kind( $onboarding['value'], $others[0]['value'], $others[1]['value'], $others[2]['value'], $others[3]['value'] ) ) {
-			// Applied, approved or given keys since it was scheduled.
+			// Applied, approved or given keys since it was scheduled, or not
+			// to be sent as it is (this request can see another home URL than
+			// the one that scheduled it); resend_notice() asks about the last.
 			self::finish_resend( array( 'status' => 'skipped' ) );
 			return;
 		}
@@ -1241,6 +1240,14 @@ class WC_Paidy_Admin_Wizard {
 			return null;
 		}
 		$status = is_array( $record ) && isset( $record['status'] ) ? $record['status'] : '';
+		// The scheduled run did not send it. If it still waits, it is never
+		// sent automatically now, so the store manager is asked.
+		if ( 'skipped' === $status ) {
+			return null === self::current_stuck_kind() ? null : array(
+				'kind'           => 'ask',
+				'application_id' => '',
+			);
+		}
 		if ( 'sent' === $status ) {
 			return array(
 				'kind'           => 'sent',

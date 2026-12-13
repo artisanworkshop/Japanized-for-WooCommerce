@@ -874,14 +874,38 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 		$this->store_onboarding( $application );
 
 		WC_Paidy_Admin_Wizard::maybe_schedule_resend();
+		// A run scheduled by a request that saw it as sendable records a skip.
 		WC_Paidy_Admin_Wizard::resend_stuck_application();
 
 		$this->assertFalse( wp_next_scheduled( WC_Paidy_Admin_Wizard::RESEND_HOOK ) );
 		$this->assertCount( 0, $this->requests );
-		delete_option( WC_Paidy_Admin_Wizard::RESEND_OPTION );
+		$this->assertSame( 'skipped', get_option( WC_Paidy_Admin_Wizard::RESEND_OPTION )['status'] );
 		$notice = $this->notice();
 		$this->assertStringContainsString( 'notice-warning', $notice );
 		$this->assertStringContainsString( WC_Paidy_Admin_Wizard::REOPEN_ACTION, $notice );
+	}
+
+	/**
+	 * Fields the form does not require may be empty: the first survey answer
+	 * is unchosen until the store chooses it.
+	 */
+	public function test_application_without_fields_the_form_does_not_require_is_sent() {
+		$this->store_onboarding(
+			array_merge(
+				$this->application( 2 ),
+				array(
+					'annualGrossValue'             => '',
+					'averagePurchaseAmount'        => '',
+					'securitySurvey01RadioControl' => '',
+					'securitySurvey08RadioControl' => '',
+					'securitySurvey09RadioControl' => '',
+				)
+			)
+		);
+
+		WC_Paidy_Admin_Wizard::resend_stuck_application();
+
+		$this->assertCount( 1, $this->requests );
 	}
 
 	/**
@@ -900,13 +924,31 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 	 */
 	public function test_nothing_runs_without_woocommerce() {
 		$this->log_in_administrator();
-		$this->make_stuck_store( true );
+		$this->make_stuck_store();
 		$this->set_woocommerce_loaded( false );
 
 		WC_Paidy_Admin_Wizard::resend_stuck_application();
 
 		$this->assertCount( 0, $this->requests );
 		$this->assertFalse( get_option( WC_Paidy_Admin_Wizard::RESEND_OPTION ) );
+
+		// A store that would be asked is not either.
+		update_option( 'paidy_site_hash', 'aB3!cD4@eF5#gH6$' );
+		$this->assertSame( '', $this->notice() );
+	}
+
+	/**
+	 * The scheduled run reads the Paygent setting again and sends nothing once Paidy runs through Paygent.
+	 */
+	public function test_scheduled_run_skips_a_store_with_paidy_through_paygent() {
+		$this->log_in_administrator();
+		$this->make_stuck_store();
+		update_option( 'wc-paygent-paidy', 'yes' );
+
+		WC_Paidy_Admin_Wizard::resend_stuck_application();
+
+		$this->assertCount( 0, $this->requests );
+		$this->assertSame( 'skipped', get_option( WC_Paidy_Admin_Wizard::RESEND_OPTION )['status'] );
 		$this->assertSame( '', $this->notice() );
 	}
 
