@@ -632,7 +632,7 @@ class WC_Paidy_Admin_Wizard {
 
 		if ( $result && ! self::store_application_id( wp_remote_retrieve_body( $response ) ) ) {
 			wc_get_logger()->error(
-				'Paidy On Boarding API Response carried no application ID.',
+				'Paidy On Boarding API Response carried no application ID, or it could not be saved.',
 				array( 'source' => 'paidy-wc' )
 			);
 			WC_Paidy_Apply_Receiver::consume_state_token( $state_token );
@@ -652,7 +652,9 @@ class WC_Paidy_Admin_Wizard {
 	 * @since 2.9.16
 	 *
 	 * @param string $response_body Raw JSON body of the application POST response.
-	 * @return bool Whether a valid ID was stored (since 3.4.3).
+	 * @return bool Whether a valid ID was stored (since 3.4.3). A failed
+	 *              write is no success: the application then stays on the
+	 *              form, and sending it again gets the same ID back.
 	 */
 	private static function store_application_id( $response_body ) {
 		$body = json_decode( (string) $response_body, true );
@@ -665,7 +667,11 @@ class WC_Paidy_Admin_Wizard {
 			return false;
 		}
 
-		update_option( 'paidy_application_id', $application_id, false );
+		// update_option() is false both when the write fails and when the
+		// row already holds the value.
+		if ( ! update_option( 'paidy_application_id', $application_id, false ) && get_option( 'paidy_application_id' ) !== $application_id ) {
+			return false;
+		}
 		wc_get_logger()->info(
 			'Paidy onboarding application accepted by the intermediary. Application ID: ' . $application_id,
 			array( 'source' => 'paidy-wc' )

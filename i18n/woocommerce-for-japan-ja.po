@@ -255,7 +255,7 @@ msgid "Sorry, you are not allowed to view settings."
 msgstr "申し訳ありませんが、設定を表示することは許可されていません。"
 
 #: includes/admin/class-jp4wc-settings-api.php:94
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1384
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1390
 msgid "Sorry, you are not allowed to update settings."
 msgstr "申し訳ありませんが、設定の更新は許可されていません。"
 
@@ -1626,12 +1626,12 @@ msgstr "間違えましたか ?"
 msgid "Paidy On Boarding"
 msgstr "Paidy オンボーディング"
 
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1286
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1292
 msgid "Check and send the application"
 msgstr "申し込み内容を確認して送り直す"
 
 #. translators: %s: Paidy application ID.
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1293
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1299
 #, php-format
 msgid ""
 "No application ID had been saved for your Paidy application, so the saved "
@@ -1640,7 +1640,7 @@ msgstr ""
 "ペイディの申し込みIDが保存されていなかったため、保存されていた申し込み内容を"
 "送信しました。申し込みID: %s"
 
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1302
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1308
 msgid ""
 "The saved Paidy application could not be sent. Please check the application "
 "in Easy Paidy payment setup and send it again."
@@ -1648,7 +1648,7 @@ msgstr ""
 "保存されていたペイディの申し込みを送信できませんでした。ペイディ決済らくらく"
 "設定で申し込み内容を確認し、もう一度送信してください。"
 
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1309
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1315
 msgid ""
 "No application ID is saved for your Paidy application, so it cannot be "
 "confirmed that the application reached Paidy. Please check the application "
@@ -2052,9 +2052,9 @@ msgstr "詳しくはこちら"
 msgid "Don't show again"
 msgstr "今後表示しない"
 
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1297
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1304
-#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1311
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1303
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1310
+#: includes/gateways/paidy/class-wc-paidy-admin-wizard.php:1317
 #: woocommerce-for-japan.php:65
 msgid "Close"
 msgstr "閉じる"
