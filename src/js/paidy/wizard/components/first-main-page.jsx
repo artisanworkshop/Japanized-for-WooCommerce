@@ -362,6 +362,10 @@ const FirstMainPage = () => {
 				</div>
 			</>
 		);
+	} else if ( currentStep === 3 && ! settingPaidy ) {
+		// Step 3 depends on the gateway settings, which are fetched apart
+		// from the onboarding settings and may arrive after them (#405).
+		return <div>loading...</div>;
 	} else if (
 		currentStep === 3 &&
 		settingPaidy.enabled === true &&
