@@ -476,6 +476,21 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Without WooCommerce, which the send logs through, nothing is sent and the application stays on the form.
+	 */
+	public function test_apply_without_woocommerce_sends_nothing() {
+		$this->log_in_administrator();
+		$this->set_woocommerce_loaded( false );
+
+		$data = $this->submit();
+
+		$this->assertCount( 0, $this->requests );
+		$this->assertSame( 1, $data[ self::ONBOARDING_OPTION ]['currentStep'] );
+		$this->assertSame( 1, $this->stored_onboarding()['currentStep'] );
+		$this->assertSame( array(), $data['warnings'] );
+	}
+
+	/**
 	 * After a failed send, submitting the form again sends it.
 	 */
 	public function test_submitting_again_after_a_failure_sends_it() {
@@ -861,6 +876,32 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 		$this->assertSame( 'reopened', get_option( WC_Paidy_Admin_Wizard::RESEND_OPTION )['status'] );
 		$this->assertSame( '', $this->notice() );
 		$this->assertCount( 0, $this->requests );
+	}
+
+	/**
+	 * The review result that arrives while the button is handled is kept.
+	 */
+	public function test_reopen_keeps_an_approval_that_arrives_meanwhile() {
+		global $wpdb;
+		$this->log_in_administrator();
+		$this->make_stuck_store( true );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( WC_Paidy_Admin_Wizard::REOPEN_ACTION );
+		$approved             = maybe_serialize( $this->application( 3 ) );
+		$arrived              = false;
+		$approve              = static function ( $query ) use ( $wpdb, $approved, &$arrived ) {
+			// The approval is written just before the button writes the row.
+			if ( ! $arrived && 0 === strpos( ltrim( $query ), 'UPDATE' ) && false !== strpos( $query, self::ONBOARDING_OPTION ) ) {
+				$arrived = true;
+				$wpdb->update( $wpdb->options, array( 'option_value' => $approved ), array( 'option_name' => self::ONBOARDING_OPTION ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Another process's write.
+			}
+			return $query;
+		};
+		add_filter( 'query', $approve );
+
+		$this->run_handler( array( 'WC_Paidy_Admin_Wizard', 'handle_reopen_application' ) );
+
+		$this->assertTrue( $arrived );
+		$this->assertSame( 3, $this->stored_onboarding()['currentStep'] );
 	}
 
 	/**
