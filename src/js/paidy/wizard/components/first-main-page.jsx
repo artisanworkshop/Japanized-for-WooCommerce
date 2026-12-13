@@ -3,6 +3,7 @@ import {
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
 	__experimentalHeading as Heading,
 	Button,
+	Spinner,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { useOnBoardingSettings } from '../../main-hooks/on-boarding-settings';
@@ -365,7 +366,7 @@ const FirstMainPage = () => {
 	} else if ( currentStep === 3 && ! settingPaidy ) {
 		// Step 3 depends on the gateway settings, which are fetched apart
 		// from the onboarding settings and may arrive after them (#405).
-		return <div>loading...</div>;
+		return <Spinner />;
 	} else if (
 		currentStep === 3 &&
 		settingPaidy.enabled === true &&
