@@ -5,7 +5,7 @@ title: Paidy（あと払い）を申し込む・設定する
 category: jp4wc-payment
 order: 30
 products: [1848]
-source: readme.txt (Payment Methods, Recommendations, External Services, Changelog 3.3.0), src/js/jp4wc/admin/settings/components/PaidyCard.js, includes/gateways/paidy/class-wc-gateway-paidy.php
+source: readme.txt (Payment Methods, Recommendations, External Services, Changelog 3.3.0), src/js/jp4wc/admin/settings/components/PaidyCard.js, includes/gateways/paidy/class-wc-gateway-paidy.php, src/js/paidy/main-hooks/on-boarding-settings.js
 ---
 
 Paidy は、お客様がメールアドレスと携帯電話番号だけで、お買い物の代金を翌月にまとめて支払える決済方法です。このプラグインから Paidy に申し込み、決済方法として設定できます。Paidy の決済は、単体のプラグインとしても提供されています。
@@ -15,6 +15,8 @@ Paidy は、お客様がメールアドレスと携帯電話番号だけで、�
 ストアが Paidy をまだ使っていなければ、「WooCommerce > JP4WC 設定」の「支払方法設定」タブの上に「Paidy のあと払いを導入できます」のカードが出ます。「Paidy を申し込む」をクリックすると、申し込みの画面（Paidy オンボーディング）が開きます。最初にインストールしたときにも、一度だけ自動で開きます。
 
 申し込みの内容は、職人工房が運営する paidy.artws.info を通して Paidy に届きます。送るのは、サイトの名前と URL、連絡先（メールアドレス・電話番号）、代表者の氏名と生年月日、審査のアンケートの回答と、サイトを確かめるためのハッシュです。審査が終わると、発行された API キーがサイトに届きます。
+
+申し込みを送信できなかったときは、入力した内容のまま申し込みの画面に残り、エラーが表示されます。時間をおいて、もう一度送信してください。送信できたときは、審査中の画面に申し込みIDが表示されます。
 
 ## カードを出さないようにする
 

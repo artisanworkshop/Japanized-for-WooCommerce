@@ -16,3 +16,4 @@
 | 2026-12-13 18:20 | 2 | 実装完了。計画外の変更 1 件（ユーザー承認）: 申込設定の REST スキーマで representativeDateOfBirth の型 'date' を 'string' に（WordPress に無い型で、保存のたびに _doing_it_wrong が出ていた） |
 | 2026-12-13 18:20 | 2 | 品質チェック green: composer lint、PHPUnit 1520 件、wp-scripts build。送信フックの条件を戻すと新テスト 9 件、失敗時の step 1 を外すと 4 件が失敗することを確認 |
 | 2026-12-13 18:20 | 2 | E2E admin-paidy-wizard-apply.spec.ts 3 件 green（HEAD のビルドでは 3 件とも失敗）。tests サイトで仲介サーバーのモック（mu-plugin、コミットしない）を置き、自動送信・失敗・hash ありの通知とボタン・らくらく設定からの送信を確認し、元の状態に戻した |
+| 2026-12-13 19:05 | 2 | advisor の指摘に対応（ユーザー承認 2 件）: 通知・ボタン・閉じる操作は manage_woocommerce と manage_options の両方が要る（保存先 /wp/v2/settings が manage_options）。cron が予約から 1 時間動かなければ failed の通知を出す。読み直しと 1 時間を過ぎた sending のテストを追加。PHPUnit 1523 件 green。KB 原稿 09-paidy.md に送信失敗時の表示を追記（サイトへの反映はリリース後） |
