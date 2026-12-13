@@ -492,7 +492,8 @@ class WC_Paidy_Admin_Wizard {
 		}
 		// Sanitized again so a value saved before the setting is registered
 		// still has every field the send reads.
-		if ( ! self::send_apply_data_to_wcartws( self::paidy_sanitize_on_boarding_settings( $value ), self::get_or_create_site_hash() ) ) {
+		$site_hash = self::get_or_create_site_hash();
+		if ( '' === $site_hash || ! self::send_apply_data_to_wcartws( self::paidy_sanitize_on_boarding_settings( $value ), $site_hash ) ) {
 			$value['currentStep'] = self::STEP_FORM;
 		}
 		return $value;
@@ -510,13 +511,21 @@ class WC_Paidy_Admin_Wizard {
 	 *
 	 * @since 2.9.17
 	 *
-	 * @return string
+	 * @return string The hash, or '' when a new one could not be stored
+	 *                (since 3.4.3): the site would refuse the review result
+	 *                signed with a hash it does not keep, so nothing is sent.
 	 */
 	private static function get_or_create_site_hash() {
 		$site_hash = get_option( 'paidy_site_hash' );
 		if ( ! $site_hash ) {
 			$site_hash = self::generate_random_string( 16 );
-			update_option( 'paidy_site_hash', $site_hash );
+			if ( ! update_option( 'paidy_site_hash', $site_hash ) && get_option( 'paidy_site_hash' ) !== $site_hash ) {
+				wc_get_logger()->error(
+					'Paidy onboarding site hash could not be saved, so the application was not sent.',
+					array( 'source' => 'paidy-wc' )
+				);
+				return '';
+			}
 		}
 		return $site_hash;
 	}
@@ -1088,8 +1097,9 @@ class WC_Paidy_Admin_Wizard {
 			return;
 		}
 
-		$settings = self::paidy_sanitize_on_boarding_settings( $onboarding['value'] );
-		if ( self::send_apply_data_to_wcartws( $settings, self::get_or_create_site_hash() ) ) {
+		$settings  = self::paidy_sanitize_on_boarding_settings( $onboarding['value'] );
+		$site_hash = self::get_or_create_site_hash();
+		if ( '' !== $site_hash && self::send_apply_data_to_wcartws( $settings, $site_hash ) ) {
 			self::finish_resend(
 				array(
 					'status'         => 'sent',
