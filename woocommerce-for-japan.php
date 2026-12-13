@@ -5,11 +5,11 @@
  * Description: Woocommerce toolkit for Japanese use.
  * Author: Artisan Workshop
  * Author URI: https://wc.artws.info/
- * Version: 3.4.2
+ * Version: 3.4.3
  * Requires PHP: 8.3
  * Requires Plugins: woocommerce
  * Requires at least: 6.7
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * WC requires at least: 8.0
  * WC tested up to: 11.3.0
  *
@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-define( 'JP4WC_VERSION', '3.4.2' );
+define( 'JP4WC_VERSION', '3.4.3' );
 
 require_once __DIR__ . '/class-jp4wc.php';
 

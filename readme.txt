@@ -3,9 +3,9 @@ Contributors: artisan-workshop-1, ssec4dev, shohei.tanaka
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=info@artws.info&item_name=Donation+for+Artisan&currency_code=JPY
 Tags: woocommerce, ecommerce, e-commerce, Japanese
 Requires at least: 6.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.4.2
+Stable tag: 3.4.3
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -199,6 +199,13 @@ For support, please visit the [plugin support forum](https://wordpress.org/suppo
 Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license, and none of its features is locked behind a license key or a paid upgrade. Japanized for WooCommerce PRO is a separate paid add-on by the same author for stores that want more (see "Japanized for WooCommerce PRO (paid add-on)" in the Description).
 
 == Changelog ==
+
+= 3.4.3 - 2026-12-13 =
+* **Fixed** - Applying for Paidy from the "Easy setup for Paidy payment" screen now sends the application on a store that has never saved the Paidy payment settings. Since 2.8.3 such a store was shown "Status: Under review" while nothing reached Paidy. The screen now shows "Under review" with the application ID only after the application was accepted, and keeps the filled-in form with an error message when it could not be sent (#404)
+* **Added** - A store whose Paidy application shows "Under review" without an application ID is helped after this update. An application that was never sent, is complete and names this site is sent once in the background after a store manager opens the admin, and an admin notice shows the result. Any other such application gets an admin notice with a button to check the application and send it again. This happens only on a production site that has no Paidy API keys and does not use Paidy through Paygent (#404)
+* **Fixed** - Saving the Paidy application no longer logs a "doing it wrong" notice about the representative's date of birth when debugging is on; the saved value does not change (#404)
+* **Fixed** - The "Easy setup for Paidy payment" screen no longer requests the Paidy payment settings from the server over and over while it is open (two to three times a second, since 2.7.0); it reads them once. After the review was approved, the screen no longer shows "Oops, something went wrong" when the application status loads before the payment settings (#405)
+* **Changed** - Tested up to WordPress 7.2
 
 = 3.4.2 - 2026-12-11 =
 * **Fixed** - Saving a Checkout block order on the admin order screen no longer changes its delivery date or time when they were left alone. A date that is no longer among the dates offered at checkout, or a time zone that was removed or renamed in the settings, was replaced by the first one in the list (#368)
