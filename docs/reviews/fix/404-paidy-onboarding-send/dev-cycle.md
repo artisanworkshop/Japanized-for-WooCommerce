@@ -4,8 +4,8 @@
 - タスク: #404 Paidy らくらく設定の申し込みが送られない不具合の修正と、止まっているストアの救済（3.4.3）
 - 開始: 2026-12-13
 - PR: #406 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/406
-- 現在のステップ: 6（G2 依頼・待ち。Copilot のみ）
-- Copilot: 依頼 1 回 / 未収束
+- 現在のステップ: 6（G3 依頼・待ち。Copilot のみ、最後）
+- Copilot: 依頼 2 回 / 未収束
 - Codex: 依頼 1 回 / 収束（G1 で指摘なし）
 
 ## ログ
@@ -21,3 +21,4 @@
 | 2026-12-13 17:37 | 3 | review-loop R2: APPROVE（R1 の 7 件はミューテーションで解消を実測。新規 Medium 2 件〔必須項目がフォームより厳しい、cron で判定が分かれたストアが通知なしで止まる〕と Low 2 件を cca75243 で修正、Low 2 件を backlog へ）。PHPUnit 1538 件、lint green |
 | 2026-12-13 17:41 | 4 | upstream へ push（1833117a、T=2026-12-13T08:40:42Z）、PR #406 作成 |
 | 2026-12-13 17:51 | 6-7 | G1: CI green。Codex 指摘なし（収束）、Copilot 2 件（G1-2 修正 4b908d2d、G1-1 誤検知で保留）。PHPUnit 1539 件 green |
+| 2026-12-13 18:35 | 6-7 | G2: CI green。Copilot 1 件（G2-1 site hash の保存失敗、45cddd31 で修正）。PHPUnit 1541 件 green |
