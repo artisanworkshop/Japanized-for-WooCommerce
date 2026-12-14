@@ -358,6 +358,26 @@ class JP4WC_Law_Shortcode_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A line break in a value that is not valid UTF-8 still breaks the line (#374, R1-1).
+	 *
+	 * With the u modifier preg_replace_callback() returns null for such a value,
+	 * and the line breaks would be left out.
+	 */
+	public function test_a_line_break_in_a_value_that_is_not_valid_utf8_breaks_the_line() {
+		$value = static function () {
+			return "\xff\n\xfe";
+		};
+		add_filter( 'pre_option_wc4jp-law-special', $value );
+		try {
+			$html = $this->render();
+		} finally {
+			remove_filter( 'pre_option_wc4jp-law-special', $value );
+		}
+
+		$this->assertSame( "\xff<br />\n\xfe", $this->cell( $html, 'Special conditions' ) );
+	}
+
+	/**
 	 * Line breaks entered in a field break the line in the table too (#374).
 	 *
 	 * Up to 3.4.x they were shown as spaces. The Japanese text checks that the
