@@ -21,6 +21,8 @@ const SETTINGS = `${ BASE_URL }/wp-admin/admin.php?page=jp4wc-settings&tab=law`;
 
 // Every item entered except Location and Payment method, which are required.
 // Location holds ideographic spaces only, which both the tab and the page count as empty.
+// Returns is one long line: without a width of its own, the label column would
+// shrink to its longest word next to it (#373).
 const VALUES: Record< string, string > = {
 	'law-shop-name': 'Sample Shop',
 	'law-company-name': 'Sample Company',
@@ -34,7 +36,8 @@ const VALUES: Record< string, string > = {
 	'law-purchase': 'From the cart page',
 	'law-delivery': 'Within 3 days',
 	'law-cost': 'Shipping 600 yen',
-	'law-return': 'Within 8 days of delivery',
+	'law-return':
+		'Contact us by e-mail within 8 days of delivery. Unused and unopened items can be returned; defective or wrong items are exchanged or refunded at our expense, and the shipping cost of other returns and the transfer fee of the refund are borne by the customer.',
 	'law-special': 'None',
 };
 
@@ -108,7 +111,7 @@ function tableStyle( page: Page ) {
 			color: style( el ).borderTopColor,
 		} );
 		return {
-			fontSize: parseFloat( style( table ).fontSize ),
+			thFontSize: parseFloat( style( th ).fontSize ),
 			tableWidth: table.getBoundingClientRect().width,
 			thWidth: th.getBoundingClientRect().width,
 			thDisplay: style( th ).display,
@@ -216,8 +219,9 @@ test( 'the table has stripes, borders and a label column (#373)', async ( {
 	}
 	expect( style.rowBackgrounds[ 0 ] ).not.toMatch( TRANSPARENT );
 	expect( style.rowBackgrounds[ 1 ] ).toMatch( TRANSPARENT );
-	// 9em for the label, whatever the theme's font size.
-	expect( style.thWidth ).toBeGreaterThanOrEqual( style.fontSize * 9 );
+	// 9em for the label plus its padding, whatever the theme's font size.
+	expect( style.thWidth ).toBeGreaterThanOrEqual( style.thFontSize * 9 );
+	expect( style.thWidth ).toBeLessThanOrEqual( style.thFontSize * 11 );
 	expect( style.overflow ).toBeLessThanOrEqual( 0 );
 } );
 
