@@ -132,6 +132,11 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 					<TextareaControl
 						__nextHasNoMarginBottom={ true }
 						label={ __( 'Location', 'woocommerce-for-japan' ) }
+						// eslint-disable-next-line @wordpress/i18n-hyphenated-range -- street numbers and a postal code, not ranges
+						help={ __(
+							'The address where the business actually operates, with the street number in full. Example: 1-1-1 Chiyoda, Chiyoda-ku, Tokyo 100-0001, Sample Building 3F',
+							'woocommerce-for-japan'
+						) }
 						value={ settings?.[ 'law-location' ] || '' }
 						onChange={ ( value ) =>
 							updateSetting( 'law-location', value )
@@ -172,6 +177,10 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 					<TextareaControl
 						__nextHasNoMarginBottom={ true }
 						label={ __( 'Selling price', 'woocommerce-for-japan' ) }
+						help={ __(
+							'Example: Shown on each product page (tax included).',
+							'woocommerce-for-japan'
+						) }
 						value={ settings?.[ 'law-price' ] || '' }
 						onChange={ ( value ) =>
 							updateSetting( 'law-price', value )
@@ -185,6 +194,10 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 						__nextHasNoMarginBottom={ true }
 						label={ __(
 							'Payment method',
+							'woocommerce-for-japan'
+						) }
+						help={ __(
+							'Every way to pay that you accept, and when payment is due. Example: Credit card (when ordering), bank transfer (in advance, within 7 days of the order)',
 							'woocommerce-for-japan'
 						) }
 						value={ settings?.[ 'law-payment' ] || '' }
@@ -202,6 +215,10 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 							'Product purchase method',
 							'woocommerce-for-japan'
 						) }
+						help={ __(
+							'Example: Add items to the cart, choose a payment method on the checkout page and place the order.',
+							'woocommerce-for-japan'
+						) }
 						value={ settings?.[ 'law-purchase' ] || '' }
 						onChange={ ( value ) =>
 							updateSetting( 'law-purchase', value )
@@ -215,6 +232,10 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 						__nextHasNoMarginBottom={ true }
 						label={ __(
 							'Product delivery time',
+							'woocommerce-for-japan'
+						) }
+						help={ __(
+							'The number of days until shipping, or the date by which you ship. Example: Shipped within 3 business days of the order (for bank transfer, after the payment is confirmed).',
 							'woocommerce-for-japan'
 						) }
 						value={ settings?.[ 'law-delivery' ] || '' }
@@ -232,6 +253,10 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 							'Costs other than product charges',
 							'woocommerce-for-japan'
 						) }
+						help={ __(
+							'Shipping, fees and any other costs besides the price, as amounts. Example: Shipping (600 yen anywhere in Japan), cash on delivery fee (330 yen)',
+							'woocommerce-for-japan'
+						) }
 						value={ settings?.[ 'law-cost' ] || '' }
 						onChange={ ( value ) =>
 							updateSetting( 'law-cost', value )
@@ -247,6 +272,10 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 							'Returns / Cancellations',
 							'woocommerce-for-japan'
 						) }
+						help={ __(
+							"Whether you accept returns and, if you do, the conditions such as the deadline, and who pays the shipping. Example: Contact us within 8 days of delivery. The shipping cost of a return for the customer's own reasons is paid by the customer.",
+							'woocommerce-for-japan'
+						) }
 						value={ settings?.[ 'law-return' ] || '' }
 						onChange={ ( value ) =>
 							updateSetting( 'law-return', value )
@@ -260,6 +289,10 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 						__nextHasNoMarginBottom={ true }
 						label={ __(
 							'Special conditions',
+							'woocommerce-for-japan'
+						) }
+						help={ __(
+							'Any other conditions of sale, such as a limit on quantities. Example: Up to 3 per customer',
 							'woocommerce-for-japan'
 						) }
 						value={ settings?.[ 'law-special' ] || '' }

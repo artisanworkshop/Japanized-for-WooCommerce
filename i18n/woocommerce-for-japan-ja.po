@@ -3908,6 +3908,69 @@ msgstr ""
 "通信販売の広告に表示が求められる事項です。表示を省略できる条件は、消費者庁の"
 "特定商取引法ガイドをご確認ください。"
 
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"The address where the business actually operates, with the street number in "
+"full. Example: 1-1-1 Chiyoda, Chiyoda-ku, Tokyo 100-0001, Sample Building 3F"
+msgstr ""
+"実際に事業をしている住所を、番地まで省略せずに書きます。例：〒100-0001 東京都"
+"千代田区千代田1-1-1 サンプルビル3階"
+
+#: assets/js/build/admin/settings.js:1
+msgid "Example: Shown on each product page (tax included)."
+msgstr "例：各商品のページに表示しています（税込）。"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"Every way to pay that you accept, and when payment is due. Example: Credit "
+"card (when ordering), bank transfer (in advance, within 7 days of the order)"
+msgstr ""
+"使えるお支払い方法をすべてと、支払いの時期を書きます。例：クレジットカード"
+"（ご注文時）、銀行振込（ご注文から7日以内の前払い）"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"Example: Add items to the cart, choose a payment method on the checkout page "
+"and place the order."
+msgstr ""
+"例：商品をカートに入れ、購入手続きのページでお支払い方法を選んでご注文くださ"
+"い。"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"The number of days until shipping, or the date by which you ship. Example: "
+"Shipped within 3 business days of the order (for bank transfer, after the "
+"payment is confirmed)."
+msgstr ""
+"発送までの日数か期限を書きます。例：ご注文から3営業日以内に発送します（銀行振"
+"込はご入金の確認後）。"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"Shipping, fees and any other costs besides the price, as amounts. Example: "
+"Shipping (600 yen anywhere in Japan), cash on delivery fee (330 yen)"
+msgstr ""
+"送料や手数料など、商品代金のほかにかかる費用を金額で書きます。例：送料（全国"
+"一律600円）、代金引換手数料（330円）"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"Whether you accept returns and, if you do, the conditions such as the "
+"deadline, and who pays the shipping. Example: Contact us within 8 days of "
+"delivery. The shipping cost of a return for the customer's own reasons is "
+"paid by the customer."
+msgstr ""
+"返品を受けるかどうかと、受ける場合の期限などの条件、送料の負担を書きます。"
+"例：商品の到着から8日以内にご連絡ください。お客様のご都合による返品の送料は、"
+"お客様のご負担となります。"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"Any other conditions of sale, such as a limit on quantities. Example: Up to "
+"3 per customer"
+msgstr ""
+"販売数量の制限など、ほかに販売の条件があれば書きます。例：お一人様3点まで"
+
 #: assets/js/build/admin/settings.js:23
 msgid "Paid service by Shinobiashi Inc."
 msgstr "株式会社シノビアシの有料サービス"
