@@ -508,6 +508,33 @@ class JP4WC_Law_Shortcode_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The HTML the Commercial Law tab names is kept in the table, and other tags are not.
+	 *
+	 * The tab says links (a), line breaks (br) and bold text (strong, b) can be
+	 * written in the fields (LawSettings.js, #377). Other tags lose their tags
+	 * and keep their text.
+	 */
+	public function test_the_html_the_settings_tab_names_is_kept() {
+		update_option(
+			'wc4jp-law-special',
+			'<a href="https://example.com/" target="_blank">Link</a> <br> <strong>Strong</strong> <b>Bold</b> <em>Em</em> <ul><li>Item</li></ul> <span>Span</span>'
+		);
+
+		$cell = $this->cell( $this->render(), 'Special conditions' );
+
+		$this->assertStringContainsString( '<a href="https://example.com/" target="_blank">Link</a>', $cell );
+		$this->assertMatchesRegularExpression( '#<br\s*/?>#i', $cell );
+		$this->assertStringContainsString( '<strong>Strong</strong>', $cell );
+		$this->assertStringContainsString( '<b>Bold</b>', $cell );
+		foreach ( array( '<em', '<ul', '<li', '<span' ) as $tag ) {
+			$this->assertStringNotContainsString( $tag, $cell );
+		}
+		foreach ( array( 'Em', 'Item', 'Span' ) as $text ) {
+			$this->assertStringContainsString( $text, $cell );
+		}
+	}
+
+	/**
 	 * A value that is not a string counts as empty.
 	 */
 	public function test_a_value_that_is_not_a_string_is_empty() {
