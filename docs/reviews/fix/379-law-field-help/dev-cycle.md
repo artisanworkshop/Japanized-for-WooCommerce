@@ -1,0 +1,20 @@
+# dev-cycle 状態: fix/379-law-field-help
+- CI: あり
+- 記録: docs/reviews/fix/379-law-field-help/
+- タスク: issue #379 特定商取引法タブの複数行の 8 欄に「書く内容＋記入例」の説明文（help）を付け、タブの幅を E2E で固定する（幅そのものは #392 で解決済み）
+- 開始: 2026-12-14
+- PR: 未作成
+- 現在のステップ: 2（実装）
+- Copilot: 依頼 0 回 / 未収束
+- Codex: 依頼 0 回 / 未収束
+- 確認ゲート: auto-commit（Step 7 の確認ゲートを飛ばす）
+
+## ログ
+| 日時(JST) | ステップ | 内容 |
+|---|---|---|
+| 2026-12-14 | 0 | 幅は #392（3.4.2）で解決済みと確認（screenshot-4 で 1 行の欄 400px、複数行の欄は行いっぱい）。wp-env 稼働中 |
+| 2026-12-14 | 1 | ユーザー決定: 記入例は help のみ（プレースホルダーなし）、対象は複数行の 8 欄。文言は消費者庁ガイド（mailorder/、advertising.html）の表示事項に沿わせる。計画承認 |
+| 2026-12-14 | 2 | ブランチ作成（upstream/main 7cef435c から）。main のままの `npx wp-scripts build` はコミット済みの成果物と一致 |
+| 2026-12-14 | 2 | 実装: 8 欄に help（英語 msgid、訳は .po）、ビルド、po-add-entry.py で .pot/.po/.mo に 8 件（.mo は新しい 8 件だけの差）、make-json は settings の JSON だけ（8 キー追加、ほかは同一）。住所の例の `1-1-1` が `@wordpress/i18n-hyphenated-range` に当たるので、理由付きで help の行だけ除外（ほかの lint-js エラー 3 件は main と同じ） |
+| 2026-12-14 | 2 | E2E: help 8 件（accessible description）、幅 2 本（1 行の欄 6 つ = 行いっぱいの control と 400px の input、複数行の欄 8 つ = 行いっぱい）。2 spec 17 件 green。ミューテーション: help を 1 つ外す → help のテストだけ落ちる（Special conditions が ""）/ built CSS の `width:100%` を外す → 幅 2 本とも落ちる（1 行の欄は #379 と同じ 172px）/ `max-width:400px` を外す → 1 行の欄のテストが 1006px で落ちる。いずれも戻してビルドが一致。1 回目のミューテーションはログインの待ちで落ちた（環境の揺れ）ので取り直した |
+| 2026-12-14 | 2 | screenshot-4 撮り直し（tests サイト、管理者の言語 ja → 撮影後に削除、Chromium ja-JP、2 倍、1440 幅、`.jp4wc-settings-container`、設定の GET を差し替え・POST は中止、おすすめの枠なし、storeCurrency JPY）。値は記入例と重ならないよう変え、商品以外の費用は金額のあるものだけ。2476×4184（旧 2476×3768）。KB 10・docs/law.md に 1 文ずつ |
