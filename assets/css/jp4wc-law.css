@@ -1,0 +1,63 @@
+/**
+ * Table of the [jp4wc_law] shortcode (#373).
+ *
+ * Loaded only on pages that show the table. The lines and stripes are tinted
+ * from the text color, so the table stays readable on dark themes too. Each
+ * selector starts at .jp4wc-law with one class, so a store's own rule with one
+ * more class or element wins.
+ */
+.jp4wc-law {
+	overflow-x: auto;
+}
+
+.jp4wc-law table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.jp4wc-law th,
+.jp4wc-law td {
+	padding: 0.6em 0.8em;
+	border: 1px solid rgba(128, 128, 128, 0.4);
+	border-color: color-mix(in srgb, currentcolor 25%, transparent);
+	text-align: start;
+	vertical-align: top;
+	overflow-wrap: anywhere;
+}
+
+/* Wide enough for the labels of up to 8 Japanese characters on one line. */
+.jp4wc-law th {
+	box-sizing: content-box;
+	width: 9em;
+}
+
+.jp4wc-law tr:nth-child(odd) {
+	background-color: rgba(128, 128, 128, 0.1);
+	background-color: color-mix(in srgb, currentcolor 6%, transparent);
+}
+
+/* On narrow screens each label sits above its value. */
+@media (max-width: 600px) {
+
+	.jp4wc-law table,
+	.jp4wc-law tbody,
+	.jp4wc-law tr,
+	.jp4wc-law th,
+	.jp4wc-law td {
+		display: block;
+	}
+
+	.jp4wc-law th {
+		width: auto;
+		padding-bottom: 0.2em;
+		border-bottom: 0;
+	}
+
+	.jp4wc-law td {
+		border-top: 0;
+	}
+
+	.jp4wc-law tr + tr th {
+		border-top: 0;
+	}
+}

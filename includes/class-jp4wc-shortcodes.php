@@ -18,6 +18,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 class JP4WC_Shortcodes {
 
 	/**
+	 * Handle of the stylesheet of the [jp4wc_law] table.
+	 *
+	 * @since 3.5.0
+	 */
+	const STYLE_HANDLE = 'jp4wc-law';
+
+	/**
 	 * __construct function.
 	 *
 	 * @access public
@@ -181,7 +188,8 @@ class JP4WC_Shortcodes {
 	 *
 	 * Visitors see the items entered. Users who can manage WooCommerce also see
 	 * the required items that are empty, above the table (#375). A line break
-	 * entered in a field breaks the line in the table too (#374).
+	 * entered in a field breaks the line in the table too (#374). The table
+	 * brings its own stylesheet, loaded only when it is shown (#373).
 	 *
 	 * @return string
 	 */
@@ -211,12 +219,36 @@ class JP4WC_Shortcodes {
 			$content = self::missing_items_notice( $missing );
 		}
 		if ( '' !== $rows ) {
-			$content .= '<div class="jp4wc-law"><table class="wp-block-table is-style-stripes">
+			self::enqueue_style();
+			$content .= '<div class="jp4wc-law"><table class="jp4wc-law-table">
     <tbody>
 ' . $rows . '    </tbody>
 </table></div>';
 		}
 		return $content;
+	}
+
+	/**
+	 * Loads the stylesheet of the table.
+	 *
+	 * Up to 3.4.x the table only had the classes of the core Table block, whose
+	 * stylesheet block themes, and classic themes from WordPress 6.9, load only
+	 * on pages with a Table block (#373). The table now has its own stylesheet
+	 * and no core classes, so the core one cannot change it either. It is
+	 * enqueued while the content is rendered: block themes print it in the head,
+	 * classic themes in the footer, which WordPress 6.9 and later move to the
+	 * head. With its path, WordPress can print it inline as it does the core
+	 * block styles; the path is left out while the file is missing (during an
+	 * update), which WordPress would report.
+	 *
+	 * @since 3.5.0
+	 */
+	private static function enqueue_style() {
+		wp_enqueue_style( self::STYLE_HANDLE, JP4WC_URL_PATH . 'assets/css/jp4wc-law.css', array(), JP4WC_VERSION );
+		$path = JP4WC_ABSPATH . 'assets/css/jp4wc-law.css';
+		if ( is_readable( $path ) ) {
+			wp_style_add_data( self::STYLE_HANDLE, 'path', $path );
+		}
 	}
 
 	/**
