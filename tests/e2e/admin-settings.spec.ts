@@ -158,6 +158,59 @@ test( 'fields of the same kind have the same width, whatever their help text', a
 	);
 } );
 
+// The fields of the Commercial Law tab shrank to about 170px before #392 (#379).
+const LAW_SETTINGS = `${ BASE_URL }/wp-admin/admin.php?page=jp4wc-settings&tab=law`;
+
+test( 'one-line fields of the Commercial Law tab are 400px wide (#379)', async ( {
+	page,
+} ) => {
+	await login( page, BASE_URL );
+	await page.goto( LAW_SETTINGS );
+	await page
+		.getByLabel( 'Shop Name', { exact: true } )
+		.waitFor( { state: 'visible', timeout: 15_000 } );
+
+	for ( const label of [
+		'Shop Name',
+		'Sales company name (company name)',
+		'Owner Name',
+		'Manager Name',
+		'Contact',
+		'Telephone',
+	] ) {
+		const field = page.getByLabel( label, { exact: true } );
+		const { control, row } = await controlAndRow( field );
+		expect( control, label ).toBe( row );
+		expect( await widthOf( field ), label ).toBe( 400 );
+	}
+} );
+
+test( 'multi-line fields of the Commercial Law tab take the row (#379)', async ( {
+	page,
+} ) => {
+	await login( page, BASE_URL );
+	await page.goto( LAW_SETTINGS );
+	await page
+		.getByLabel( 'Location', { exact: true } )
+		.waitFor( { state: 'visible', timeout: 15_000 } );
+
+	for ( const label of [
+		'Location',
+		'Selling price',
+		'Payment method',
+		'Product purchase method',
+		'Product delivery time',
+		'Costs other than product charges',
+		'Returns / Cancellations',
+		'Special conditions',
+	] ) {
+		const field = page.getByLabel( label, { exact: true } );
+		const { control, row } = await controlAndRow( field );
+		expect( control, label ).toBe( row );
+		expect( await widthOf( field ), label ).toBe( control );
+	}
+} );
+
 // ---------------------------------------------------------------------------
 // Yomigana setting
 // ---------------------------------------------------------------------------

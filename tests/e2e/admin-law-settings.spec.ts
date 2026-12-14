@@ -170,6 +170,41 @@ test( 'the Telephone field explains that the law asks for it', async ( {
 	).toBeVisible( { timeout: 15_000 } );
 } );
 
+// Each multi-line field says what to write and gives an example (#379).
+const HELP: Record< string, string > = {
+	Location:
+		'The address where the business actually operates, with the street number in full. Example: 1-1-1 Chiyoda, Chiyoda-ku, Tokyo 100-0001, Sample Building 3F',
+	'Selling price': 'Example: Shown on each product page (tax included).',
+	'Payment method':
+		'Every way to pay that you accept, and when payment is due. Example: Credit card (when ordering), bank transfer (in advance, within 7 days of the order)',
+	'Product purchase method':
+		'Example: Add items to the cart, choose a payment method on the checkout page and place the order.',
+	'Product delivery time':
+		'The number of days until shipping, or the date by which you ship. Example: Shipped within 3 business days of the order (for bank transfer, after the payment is confirmed).',
+	'Costs other than product charges':
+		'Shipping, fees and any other costs besides the price, as amounts. Example: Shipping (600 yen anywhere in Japan), cash on delivery fee (330 yen)',
+	'Returns / Cancellations':
+		"Whether you accept returns and, if you do, the conditions such as the deadline, and who pays the shipping. Example: Contact us within 8 days of delivery. The shipping cost of a return for the customer's own reasons is paid by the customer.",
+	'Special conditions':
+		'Any other conditions of sale, such as a limit on quantities. Example: Up to 3 per customer',
+};
+
+test( 'each multi-line field explains what to write, with an example (#379)', async ( {
+	page,
+} ) => {
+	await login( page, BASE_URL );
+	await page.goto( SETTINGS );
+	await page
+		.getByLabel( 'Location', { exact: true } )
+		.waitFor( { state: 'visible', timeout: 15_000 } );
+
+	for ( const [ label, help ] of Object.entries( HELP ) ) {
+		await expect(
+			page.getByLabel( label, { exact: true } )
+		).toHaveAccessibleDescription( help );
+	}
+} );
+
 test( 'visitors see the items entered and no notice', async ( { page } ) => {
 	await page.goto( pageLink );
 
