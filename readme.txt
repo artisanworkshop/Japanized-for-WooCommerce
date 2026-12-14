@@ -5,7 +5,7 @@ Tags: woocommerce, ecommerce, e-commerce, Japanese
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.4.3
+Stable tag: 3.5.0
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -199,6 +199,11 @@ For support, please visit the [plugin support forum](https://wordpress.org/suppo
 Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license, and none of its features is locked behind a license key or a paid upgrade. Japanized for WooCommerce PRO is a separate paid add-on by the same author for stores that want more (see "Japanized for WooCommerce PRO (paid add-on)" in the Description).
 
 == Changelog ==
+
+= 3.5.0 - 2027-01-15 =
+* **Fixed** - The `[jp4wc_law]` shortcode no longer replaces the whole table with a notice when a required item is empty; visitors saw that notice, which was meant for the store. Visitors now see the items entered, and nothing when no item is entered. Users who can manage WooCommerce also see the required items left empty above the table, with a link to the Commercial Law tab. An item of spaces alone, ideographic spaces included, counts as empty (#375)
+* **Added** - The Commercial Law tab of the settings screen lists the required items left empty while they are edited, and the "Telephone" field explains that mail-order sellers are asked by law to show a telephone number (#375, #376)
+* **Fixed** - Line breaks entered in the multi-line fields of the Commercial Law tab ("Location", and "Selling price" through "Special conditions") now break the line in the `[jp4wc_law]` table too; they were shown as spaces. A line that already ends with `<br>` still breaks once (#374)
 
 = 3.4.3 - 2026-12-14 =
 * **Fixed** - Applying for Paidy from the "Easy setup for Paidy payment" screen now sends the application on a store that has never saved the Paidy payment settings. Since 2.8.3 such a store was shown "Status: Under review" while nothing reached Paidy. The screen now shows "Under review" with the application ID only after the application was accepted, and keeps the filled-in form with an error message when it could not be sent (#404)
