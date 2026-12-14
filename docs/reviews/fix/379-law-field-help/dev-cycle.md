@@ -4,7 +4,7 @@
 - タスク: issue #379 特定商取引法タブの複数行の 8 欄に「書く内容＋記入例」の説明文（help）を付け、タブの幅を E2E で固定する（幅そのものは #392 で解決済み）
 - 開始: 2026-12-14
 - PR: #414 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/414
-- 現在のステップ: 8（最終報告）
+- 現在のステップ: 8（完了。最終報告済み）
 - Copilot: 依頼 1 回 / 収束（G1 で新規指摘なし）
 - Codex: 依頼 1 回 / 収束（G1 で新規指摘なし）
 - 確認ゲート: auto-commit（Step 7 の確認ゲートを飛ばす）
@@ -22,3 +22,4 @@
 | 2026-12-14 | 4 | push（upstream、HEAD 07fea033、T=2026-12-14T12:35:38Z）、PR #414 作成（milestone Version 3.5.0） |
 | 2026-12-14 | 5 | CI green（Testing run 49287647562、5 ジョブ） |
 | 2026-12-14 | 7 | G1: Copilot 0 件（2 本とも Approval recommended、本文の指摘なし）・Codex 0 件（Didn't find any major issues）→ 両 bot 収束 |
+| 2026-12-14 | 8 | 最終報告（final-report.md）。G1 の記録 ca8ad661、サマリコメント投稿済み |
