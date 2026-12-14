@@ -8,6 +8,7 @@ import {
 	TextControl,
 	TextareaControl,
 	Button,
+	Notice,
 } from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
 
@@ -40,6 +41,13 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 		saveSettings( settings );
 	};
 
+	// Required items left empty in the form; the list comes from PHP (#375).
+	const requiredItems = window.jp4wcSettings?.lawRequired || [];
+	const missingItems = requiredItems.filter( ( item ) => {
+		const value = settings?.[ item.key ];
+		return typeof value !== 'string' || value.trim() === '';
+	} );
+
 	return (
 		<div className="jp4wc-law-settings">
 			<PanelBody
@@ -50,6 +58,25 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 				opened={ panelStates.commercialLaw }
 				onToggle={ () => togglePanel( 'commercialLaw' ) }
 			>
+				{ missingItems.length > 0 && (
+					<Notice
+						status="warning"
+						isDismissible={ false }
+						className="jp4wc-law-missing-notice"
+					>
+						<p>
+							{ __(
+								'The following required items are empty. Items left empty are not shown in the table of the [jp4wc_law] shortcode.',
+								'woocommerce-for-japan'
+							) }
+						</p>
+						<ul>
+							{ missingItems.map( ( item ) => (
+								<li key={ item.key }>{ item.label }</li>
+							) ) }
+						</ul>
+					</Notice>
+				) }
 				<PanelRow>
 					<TextControl
 						__next40pxDefaultSize
@@ -130,6 +157,10 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom={ true }
 						label={ __( 'Telephone', 'woocommerce-for-japan' ) }
+						help={ __(
+							'Mail-order sellers are asked by law to show a telephone number. See the Consumer Affairs Agency guide for when it may be left out.',
+							'woocommerce-for-japan'
+						) }
 						value={ settings?.[ 'law-tel' ] || '' }
 						onChange={ ( value ) =>
 							updateSetting( 'law-tel', value )

@@ -118,6 +118,9 @@ class JP4WC_Admin_Settings {
 				'adminUrl'      => admin_url(),
 				// Read only: the settings response is saved back by the screen.
 				'storeCurrency' => get_woocommerce_currency(),
+				// The Commercial Law tab lists the empty ones. During an update,
+				// the previous version's shortcode class can lack the method.
+				'lawRequired'   => method_exists( 'JP4WC_Shortcodes', 'required_law_items' ) ? JP4WC_Shortcodes::required_law_items() : array(),
 			)
 		);
 	}

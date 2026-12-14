@@ -40,46 +40,116 @@ class JP4WC_Shortcodes {
 	}
 
 	/**
-	 * Cart page shortcode.
+	 * Returns the items of the notation, in the order of the table.
+	 *
+	 * Keyed by the setting name without the wc4jp- prefix. The items that are
+	 * not required are left out of the notice of empty items.
+	 *
+	 * @since 3.5.0
+	 * @return array<string, array{label: string, required: bool}>
+	 */
+	public static function law_items() {
+		return array(
+			'law-shop-name'    => array(
+				'label'    => __( 'Shop Name', 'woocommerce-for-japan' ),
+				'required' => true,
+			),
+			'law-company-name' => array(
+				'label'    => __( 'Sales company name (company name)', 'woocommerce-for-japan' ),
+				'required' => true,
+			),
+			'law-owner-name'   => array(
+				'label'    => __( 'Owner Name', 'woocommerce-for-japan' ),
+				'required' => true,
+			),
+			'law-manager-name' => array(
+				'label'    => __( 'Manager Name', 'woocommerce-for-japan' ),
+				'required' => false,
+			),
+			'law-location'     => array(
+				'label'    => __( 'Location', 'woocommerce-for-japan' ),
+				'required' => true,
+			),
+			'law-contact'      => array(
+				'label'    => __( 'Contact', 'woocommerce-for-japan' ),
+				'required' => true,
+			),
+			'law-tel'          => array(
+				'label'    => __( 'Telephone', 'woocommerce-for-japan' ),
+				'required' => false,
+			),
+			'law-price'        => array(
+				'label'    => __( 'Selling price', 'woocommerce-for-japan' ),
+				'required' => true,
+			),
+			'law-payment'      => array(
+				'label'    => __( 'Payment method', 'woocommerce-for-japan' ),
+				'required' => true,
+			),
+			'law-purchase'     => array(
+				'label'    => __( 'Product purchase method', 'woocommerce-for-japan' ),
+				'required' => true,
+			),
+			'law-delivery'     => array(
+				'label'    => __( 'Product delivery time', 'woocommerce-for-japan' ),
+				'required' => true,
+			),
+			'law-cost'         => array(
+				'label'    => __( 'Costs other than product charges', 'woocommerce-for-japan' ),
+				'required' => true,
+			),
+			'law-return'       => array(
+				'label'    => __( 'Returns / Cancellations', 'woocommerce-for-japan' ),
+				'required' => true,
+			),
+			'law-special'      => array(
+				'label'    => __( 'Special conditions', 'woocommerce-for-japan' ),
+				'required' => false,
+			),
+		);
+	}
+
+	/**
+	 * Returns the required items for the Commercial Law tab of the settings screen.
+	 *
+	 * @since 3.5.0
+	 * @return array<int, array{key: string, label: string}>
+	 */
+	public static function required_law_items() {
+		$items = array();
+		foreach ( self::law_items() as $key => $item ) {
+			if ( $item['required'] ) {
+				$items[] = array(
+					'key'   => $key,
+					'label' => $item['label'],
+				);
+			}
+		}
+		return $items;
+	}
+
+	/**
+	 * Returns the saved value of an item, or '' when it is empty.
+	 *
+	 * @since 3.5.0
+	 * @param string $key Setting name without the wc4jp- prefix.
+	 * @return string
+	 */
+	private static function law_value( $key ) {
+		$value = get_option( 'wc4jp-' . $key );
+		// Spaces alone show an empty row; "0" is a value.
+		return is_scalar( $value ) ? trim( (string) $value ) : '';
+	}
+
+	/**
+	 * Shortcode [jp4wc_law]: the notation based on the Specified Commercial Transactions Law.
+	 *
+	 * Visitors see the items entered. Users who can manage WooCommerce also see
+	 * the required items that are empty, above the table (#375).
 	 *
 	 * @return string
 	 */
 	public static function jp4wc_law() {
-		$prefix       = 'wc4jp-';
-		$law_options  = array(
-			'law-shop-name',
-			'law-company-name',
-			'law-owner-name',
-			'law-manager-name',
-			'law-location',
-			'law-contact',
-			'law-tel',
-			'law-price',
-			'law-payment',
-			'law-purchase',
-			'law-delivery',
-			'law-cost',
-			'law-return',
-			'law-special',
-		);
-		$laws_array   = array(
-			__( 'Shop Name', 'woocommerce-for-japan' )     => get_option( $prefix . $law_options[0] ),
-			__( 'Sales company name (company name)', 'woocommerce-for-japan' ) => get_option( $prefix . $law_options[1] ),
-			__( 'Owner Name', 'woocommerce-for-japan' )    => get_option( $prefix . $law_options[2] ),
-			__( 'Manager Name', 'woocommerce-for-japan' )  => get_option( $prefix . $law_options[3] ),
-			__( 'Location', 'woocommerce-for-japan' )      => get_option( $prefix . $law_options[4] ),
-			__( 'Contact', 'woocommerce-for-japan' )       => get_option( $prefix . $law_options[5] ),
-			__( 'Telephone', 'woocommerce-for-japan' )     => get_option( $prefix . $law_options[6] ),
-			__( 'Selling price', 'woocommerce-for-japan' ) => get_option( $prefix . $law_options[7] ),
-			__( 'Payment method', 'woocommerce-for-japan' ) => get_option( $prefix . $law_options[8] ),
-			__( 'Product purchase method', 'woocommerce-for-japan' ) => get_option( $prefix . $law_options[9] ),
-			__( 'Product delivery time', 'woocommerce-for-japan' ) => get_option( $prefix . $law_options[10] ),
-			__( 'Costs other than product charges', 'woocommerce-for-japan' ) => get_option( $prefix . $law_options[11] ),
-			__( 'Returns / Cancellations', 'woocommerce-for-japan' ) => get_option( $prefix . $law_options[12] ),
-			__( 'Special conditions', 'woocommerce-for-japan' ) => get_option( $prefix . $law_options[13] ),
-		);
-		$content      = '<div class="jp4wc-law"><table class="wp-block-table is-style-stripes">
-    <tbody>';
 		$allowed_html = array(
 			'a'      => array(
 				'href'   => array(),
@@ -89,31 +159,52 @@ class JP4WC_Shortcodes {
 			'strong' => array(),
 			'b'      => array(),
 		);
-		foreach ( $laws_array as $key => $value ) {
-			if ( $value ) {
-				$content .= '        <tr><th>' . esc_attr( $key ) . '</th><td>' . wp_kses( $value, $allowed_html ) . '</td></tr>' . "\n";
-			} elseif ( __( 'Special conditions', 'woocommerce-for-japan' ) !== $key && __( 'Telephone', 'woocommerce-for-japan' ) !== $key && __( 'Manager Name', 'woocommerce-for-japan' ) !== $key ) {
-				$no_content[] = $key;
+		$rows         = '';
+		$missing      = array();
+		foreach ( self::law_items() as $key => $item ) {
+			$value = self::law_value( $key );
+			if ( '' !== $value ) {
+				$rows .= '        <tr><th>' . esc_html( $item['label'] ) . '</th><td>' . wp_kses( $value, $allowed_html ) . '</td></tr>' . "\n";
+			} elseif ( $item['required'] ) {
+				$missing[] = $item['label'];
 			}
 		}
-		$content .= '    </tbody>
+
+		$content = '';
+		if ( $missing && current_user_can( 'manage_woocommerce' ) ) {
+			$content = self::missing_items_notice( $missing );
+		}
+		if ( '' !== $rows ) {
+			$content .= '<div class="jp4wc-law"><table class="wp-block-table is-style-stripes">
+    <tbody>
+' . $rows . '    </tbody>
 </table></div>';
-		if ( isset( $no_content ) ) {
-			$count            = count( $no_content );
-			$i                = 0;
-			$no_content_names = '';
-			foreach ( $no_content as $key => $value ) {
-				++$i;
-				if ( $count === $i ) {
-					$no_content_names .= $value;
-				} else {
-					$no_content_names .= $value . __( ' and ', 'woocommerce-for-japan' );
-				}
-			}
-			$content  = '<p>' . __( 'The following items of "Notation based on the Specified Commercial Transactions Law" have not been entered. Please enter the item of "Notation based on Specified Commercial Transactions Law" from the management screen.', 'woocommerce-for-japan' );
-			$content .= '<br />' . esc_attr( $no_content_names ) . '</p>';
 		}
 		return $content;
+	}
+
+	/**
+	 * Returns the notice of the required items that are empty, for store managers.
+	 *
+	 * @since 3.5.0
+	 * @param string[] $missing Labels of the empty items.
+	 * @return string
+	 */
+	private static function missing_items_notice( $missing ) {
+		$build = static function () use ( $missing ) {
+			$notice  = '<div class="jp4wc-law-notice" role="note"><p>';
+			$notice .= esc_html__( 'The following required items of "Notation based on the Specified Commercial Transactions Law" are empty, so the table leaves them out. Only users who can manage WooCommerce see this message.', 'woocommerce-for-japan' );
+			$notice .= '</p><ul>';
+			foreach ( $missing as $label ) {
+				$notice .= '<li>' . esc_html( $label ) . '</li>';
+			}
+			$notice .= '</ul><p><a href="' . esc_url( admin_url( 'admin.php?page=jp4wc-settings&tab=law' ) ) . '">';
+			$notice .= esc_html__( 'Enter them on the Commercial Law tab of the JP4WC settings', 'woocommerce-for-japan' );
+			$notice .= '</a></p></div>';
+			return $notice;
+		};
+		// During an update, the previous version's main file can lack the helper.
+		return function_exists( 'jp4wc_with_bundled_translation' ) ? jp4wc_with_bundled_translation( $build ) : $build();
 	}
 }
 new JP4WC_Shortcodes();

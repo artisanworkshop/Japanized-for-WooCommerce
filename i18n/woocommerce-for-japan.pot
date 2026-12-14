@@ -824,12 +824,12 @@ msgstr ""
 msgid "Special conditions"
 msgstr ""
 
-#: includes/class-jp4wc-shortcodes.php:110
-msgid " and "
+#: includes/class-jp4wc-shortcodes.php:196
+msgid "The following required items of \"Notation based on the Specified Commercial Transactions Law\" are empty, so the table leaves them out. Only users who can manage WooCommerce see this message."
 msgstr ""
 
-#: includes/class-jp4wc-shortcodes.php:113
-msgid "The following items of \"Notation based on the Specified Commercial Transactions Law\" have not been entered. Please enter the item of \"Notation based on Specified Commercial Transactions Law\" from the management screen."
+#: includes/class-jp4wc-shortcodes.php:202
+msgid "Enter them on the Commercial Law tab of the JP4WC settings"
 msgstr ""
 
 #: includes/class-jp4wc-xmlrpc-guard.php:272
@@ -3249,6 +3249,14 @@ msgstr ""
 #: assets/js/build/admin/settings.js:10
 #: assets/js/build/admin/settings.js:23
 msgid "View the PRO version"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "The following required items are empty. Items left empty are not shown in the table of the [jp4wc_law] shortcode."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Mail-order sellers are asked by law to show a telephone number. See the Consumer Affairs Agency guide for when it may be left out."
 msgstr ""
 
 #: assets/js/build/admin/settings.js:23

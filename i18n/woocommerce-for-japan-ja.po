@@ -888,19 +888,18 @@ msgstr "返品・キャンセルについての特約事項"
 msgid "Special conditions"
 msgstr "特別条件"
 
-#: includes/class-jp4wc-shortcodes.php:110
-msgid " and "
-msgstr "と"
-
-#: includes/class-jp4wc-shortcodes.php:113
+#: includes/class-jp4wc-shortcodes.php:196
 msgid ""
-"The following items of \"Notation based on the Specified Commercial "
-"Transactions Law\" have not been entered. Please enter the item of "
-"\"Notation based on Specified Commercial Transactions Law\" from the "
-"management screen."
+"The following required items of \"Notation based on the Specified Commercial "
+"Transactions Law\" are empty, so the table leaves them out. Only users who "
+"can manage WooCommerce see this message."
 msgstr ""
-"「特定商取引法に基づく表記」の以下の項目が入力がされていません。管理画面から"
-"「特定商取引法に基づく表記」の項目を入力してください。"
+"「特定商取引法に基づく表記」の次の必須項目が入力されていないため、表に出てい"
+"ません。このお知らせは、WooCommerce を管理できるユーザーにだけ表示されます。"
+
+#: includes/class-jp4wc-shortcodes.php:202
+msgid "Enter them on the Commercial Law tab of the JP4WC settings"
+msgstr "JP4WC 設定の「特定商取引法」タブで入力する"
 
 #: includes/class-jp4wc-xmlrpc-guard.php:272
 msgid "XML-RPC services are disabled on this site."
@@ -3892,6 +3891,22 @@ msgstr ""
 #: assets/js/build/admin/settings.js:23
 msgid "View the PRO version"
 msgstr "PRO 版を見る"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"The following required items are empty. Items left empty are not shown in "
+"the table of the [jp4wc_law] shortcode."
+msgstr ""
+"次の必須項目が入力されていません。空の項目は、ショートコード [jp4wc_law] の表"
+"に表示されません。"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"Mail-order sellers are asked by law to show a telephone number. See the "
+"Consumer Affairs Agency guide for when it may be left out."
+msgstr ""
+"通信販売の広告に表示が求められる事項です。表示を省略できる条件は、消費者庁の"
+"特定商取引法ガイドをご確認ください。"
 
 #: assets/js/build/admin/settings.js:23
 msgid "Paid service by Shinobiashi Inc."
