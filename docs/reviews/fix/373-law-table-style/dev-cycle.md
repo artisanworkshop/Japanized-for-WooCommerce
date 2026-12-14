@@ -4,9 +4,9 @@
 - タスク: #373 特商法の表（[jp4wc_law]）に縞模様・罫線・項目名の列幅を付ける（プラグイン独自の CSS を表を出すページでだけ読み込む）
 - 開始: 2026-12-14
 - PR: #413 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/413(head は upstream のブランチ)
-- 現在のステップ: 6(G2: Copilot のみに再依頼)
+- 現在のステップ: 完了(最終報告 final-report.md)
 - オプション: auto-commit
-- Copilot: 依頼 1 回 / 未収束(G1-1 見出しのみ、保留)
+- Copilot: 依頼 2 回 / 収束(G2 の見出しは既出の G1-1 / R1-L1)
 - Codex: 依頼 1 回 / 収束(G1 で新規指摘なし)
 
 ## 決定事項(計画承認時、AskUserQuestion)
@@ -14,7 +14,7 @@
 2. 画面幅 600px 以下は縦積み(項目名の下に値)
 3. 店舗管理者向けのお知らせ `.jp4wc-law-notice` には見た目を付けない
 
-## 開発サイト(http://localhost:8890)に作ったもの(最後に片付ける)
+## 開発サイト(http://localhost:8890)に作ったもの(2026-12-14 18:47 に片付け済み)
 - `wc4jp-law-*` 14 個に値を入れた(もとはすべて空)
 - 固定ページ `/law/`(「特定商取引法に基づく表記」、[jp4wc_law])
 - 固定ページ `/law-with-table/`(「特商法と表ブロック」、表ブロック(縞)+ [jp4wc_law])
@@ -31,3 +31,7 @@
 | 2026-12-14 18:23 | 3 | review-loop R1: Critical/High なし、Medium 2 件(R1-1 上書きの重み、R1-2 列幅の E2E)を修正(245f3bd3・4b2ea970)、Low 3・対象外 2 を backlog。R2: 解消をミューテーションで確認、新規 Low 2 を backlog → APPROVE(ca75d80b) |
 | 2026-12-14 18:23 | 4 | upstream へ push(T=2026-12-14T09:23:36Z、HEAD ca75d80b)、PR #413 作成(milestone Version 3.5.0、Fixes #373) |
 | 2026-12-14 18:35 | 7 | G1(ca75d80b): CI green、Codex 指摘なし → 収束。Copilot は自動レビューの見出しのみ(G1-1、backlog R1-L1 と同じ、保留)、依頼後のレビューは Approval recommended。修正なし |
+| 2026-12-14 18:37 | 7 | G1 の記録(7ff625c8)を upstream へ push(T=2026-12-14T09:35:58Z)、PR にラウンドのサマリを投稿。G2: CI 待ちの後 Copilot のみに依頼(2 回目) |
+| 2026-12-14 18:47 | 7 | G2(7ff625c8): CI green、Copilot はスレッドなし・見出しは G1-1 / R1-L1 と同じ(既出)→ 収束。両 bot 収束 |
+| 2026-12-14 18:47 | 8 | 開発サイトの片付け: `wc4jp-law-*` 14 個を空に戻した(空でないもの 0 件を確認)、固定ページ 82(/law/)・83(/law-with-table/)を完全に削除 |
+| 2026-12-14 18:49 | 8 | 最終報告 final-report.md |
