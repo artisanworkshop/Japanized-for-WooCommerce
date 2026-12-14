@@ -468,3 +468,5 @@
 | 2026-12-14 | R1-L3 | Low | assets/css/jp4wc-law.css / docs/knowledge/kb/10-commercial-law.md(fix/373-law-table-style R1) | 縞は `tr` に付けるので、`td`・`th` に背景を塗るテーマ(Storefront など)では隠れるか重なる。KB の「1行おきの色が付き」はテーマによって成り立たない | 未起票 |
 | 2026-12-14 | R1-X1 | Low | readme.txt(bump PR #411、fix/373-law-table-style R1、差分範囲外) | `release-bump add` で #373 の行を足すとき、外したクラス `wp-block-table is-style-stripes` と新しいクラス `jp4wc-law-table` を書く(それらのクラスに当てていたテーマ・店舗の CSS は効かなくなる) | 未起票 |
 | 2026-12-14 | R1-X2 | Low | includes/class-jp4wc-shortcodes.php `jp4wc_law()`(fix/373-law-table-style R1、差分範囲外) | 表の `<th>` に `scope="row"` がない(既存のマークアップ)。Chromium は rowheader と推測する | 未起票 |
+| 2026-12-14 | R2-1 | Low | docs/law.md 表示例の後の段落(fix/373-law-table-style R2) | 「`.jp4wc-law` にクラスか要素を1つ足したセレクター」は字面どおりなら `.jp4wc-law th` と読め、プラグインの規則と同じ重みになる(勝ち負けは出力の順で、WP 6.7/6.8 のクラシックテーマでは店舗の規則が負ける)。直すなら「プラグインのセレクター(`.jp4wc-law th` など)にクラスか要素を1つ足した」と書く | 未起票 |
+| 2026-12-14 | R2-2 | Low | docs/law.md 表示例の後の段落(fix/373-law-table-style R2) | 店舗が @media の外に書いた規則(`.jp4wc-law table th` など)は、600px 以下の縦積みの規則にも勝ち、狭い画面で項目名が全幅にならない・線が二重になることがある。直すなら「広い画面だけを変えるときは `@media (min-width: 601px)` の中に」と一言足す | 未起票 |
