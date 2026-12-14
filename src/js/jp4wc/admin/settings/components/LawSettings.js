@@ -9,8 +9,70 @@ import {
 	TextareaControl,
 	Button,
 	Notice,
+	ExternalLink,
 } from '@wordpress/components';
-import { useState, useEffect } from '@wordpress/element';
+import { useState, useEffect, useRef } from '@wordpress/element';
+import { useCopyToClipboard } from '@wordpress/compose';
+import { speak } from '@wordpress/a11y';
+
+const LAW_SHORTCODE = '[jp4wc_law]';
+
+// The Consumer Affairs Agency's guide to the mail-order rules. It suggests
+// nothing, so it carries no campaign parameters.
+const LAW_GUIDE_URL = 'https://www.no-trouble.caa.go.jp/what/mailorder/';
+
+/**
+ * How to show the items on a page: the shortcode with a button that copies it,
+ * the HTML the fields take and the guide to the law (#377).
+ *
+ * The HTML the sentence names is the one JP4WC_Shortcodes::jp4wc_law() keeps.
+ */
+const LawIntro = () => {
+	const [ copied, setCopied ] = useState( false );
+	const timer = useRef();
+
+	useEffect( () => () => clearTimeout( timer.current ), [] );
+
+	const copyRef = useCopyToClipboard( LAW_SHORTCODE, () => {
+		setCopied( true );
+		speak( __( 'Shortcode copied', 'woocommerce-for-japan' ) );
+		clearTimeout( timer.current );
+		timer.current = setTimeout( () => setCopied( false ), 3000 );
+	} );
+
+	return (
+		<div className="jp4wc-law-intro">
+			<p>
+				{ __(
+					'To show these items on your site, put the shortcode below in a page (in the block editor, in a Shortcode block). The items entered are shown as a table, and items left empty are not shown.',
+					'woocommerce-for-japan'
+				) }
+			</p>
+			<p className="jp4wc-law-shortcode">
+				<code>{ LAW_SHORTCODE }</code>
+				<Button variant="secondary" size="small" ref={ copyRef }>
+					{ copied
+						? __( 'Shortcode copied', 'woocommerce-for-japan' )
+						: __( 'Copy the shortcode', 'woocommerce-for-japan' ) }
+				</Button>
+			</p>
+			<p>
+				{ __(
+					'A line break entered in a field breaks the line in the table too. You can also write links (a), line breaks (br) and bold text (strong, b) in HTML.',
+					'woocommerce-for-japan'
+				) }
+			</p>
+			<p>
+				<ExternalLink href={ LAW_GUIDE_URL }>
+					{ __(
+						'Specified Commercial Transactions Act guide: mail order (Consumer Affairs Agency, in Japanese)',
+						'woocommerce-for-japan'
+					) }
+				</ExternalLink>
+			</p>
+		</div>
+	);
+};
 
 const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 	// Panel open state management
@@ -58,6 +120,7 @@ const LawSettings = ( { settings, updateSetting, saveSettings, saving } ) => {
 				opened={ panelStates.commercialLaw }
 				onToggle={ () => togglePanel( 'commercialLaw' ) }
 			>
+				<LawIntro />
 				{ missingItems.length > 0 && (
 					<Notice
 						status="warning"

@@ -3291,6 +3291,26 @@ msgstr ""
 msgid "Any other conditions of sale, such as a limit on quantities. Example: Up to 3 per customer"
 msgstr ""
 
+#: assets/js/build/admin/settings.js:1
+msgid "To show these items on your site, put the shortcode below in a page (in the block editor, in a Shortcode block). The items entered are shown as a table, and items left empty are not shown."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Copy the shortcode"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Shortcode copied"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "A line break entered in a field breaks the line in the table too. You can also write links (a), line breaks (br) and bold text (strong, b) in HTML."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Specified Commercial Transactions Act guide: mail order (Consumer Affairs Agency, in Japanese)"
+msgstr ""
+
 #: assets/js/build/admin/settings.js:23
 msgid "Paid service by Shinobiashi Inc."
 msgstr ""

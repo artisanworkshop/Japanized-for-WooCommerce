@@ -286,6 +286,27 @@
 
 // Law Settings Specific Styles
 .jp4wc-law-settings {
+	// How to show the items on a page (#377).
+	.jp4wc-law-intro {
+		margin-bottom: 16px;
+
+		p {
+			margin: 0 0 8px;
+		}
+	}
+
+	.jp4wc-law-shortcode {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+
+		code {
+			font-size: 14px;
+			user-select: all;
+		}
+	}
+
 	.components-textarea-control {
 		textarea {
 			min-height: 100px;
