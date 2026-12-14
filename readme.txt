@@ -200,7 +200,7 @@ Yes, Japanized for WooCommerce is completely free and open source under the GPLv
 
 == Changelog ==
 
-= 3.4.3 - 2026-12-13 =
+= 3.4.3 - 2026-12-14 =
 * **Fixed** - Applying for Paidy from the "Easy setup for Paidy payment" screen now sends the application on a store that has never saved the Paidy payment settings. Since 2.8.3 such a store was shown "Status: Under review" while nothing reached Paidy. The screen now shows "Under review" with the application ID only after the application was accepted, and keeps the filled-in form with an error message when it could not be sent (#404)
 * **Added** - A store whose Paidy application shows "Under review" without an application ID is helped after this update. An application that was never sent, is complete and names this site is sent once in the background after a store manager opens the admin, and an admin notice shows the result. Any other such application gets an admin notice with a button to check the application and send it again. This happens only on a production site that has no Paidy API keys and does not use Paidy through Paygent (#404)
 * **Fixed** - Saving the Paidy application no longer logs a "doing it wrong" notice about the representative's date of birth when debugging is on; the saved value does not change (#404)
