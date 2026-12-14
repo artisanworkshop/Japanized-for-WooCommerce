@@ -3925,8 +3925,8 @@ msgid ""
 "Every way to pay that you accept, and when payment is due. Example: Credit "
 "card (when ordering), bank transfer (in advance, within 7 days of the order)"
 msgstr ""
-"使えるお支払い方法をすべてと、支払いの時期を書きます。例：クレジットカード"
-"（ご注文時）、銀行振込（ご注文から7日以内の前払い）"
+"使えるお支払い方法のすべてと、それぞれの支払いの時期を書きます。例：クレジッ"
+"トカード（ご注文時）、銀行振込（ご注文から7日以内の前払い）"
 
 #: assets/js/build/admin/settings.js:1
 msgid ""
