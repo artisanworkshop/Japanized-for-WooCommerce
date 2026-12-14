@@ -170,7 +170,8 @@ test( 'the Telephone field explains that the law asks for it', async ( {
 	).toBeVisible( { timeout: 15_000 } );
 } );
 
-// Each multi-line field says what to write and gives an example (#379).
+// Each multi-line field gives an example, and all but Selling price and
+// Product purchase method also say what to write (#379).
 const HELP: Record< string, string > = {
 	Location:
 		'The address where the business actually operates, with the street number in full. Example: 1-1-1 Chiyoda, Chiyoda-ku, Tokyo 100-0001, Sample Building 3F',
@@ -189,7 +190,7 @@ const HELP: Record< string, string > = {
 		'Any other conditions of sale, such as a limit on quantities. Example: Up to 3 per customer',
 };
 
-test( 'each multi-line field explains what to write, with an example (#379)', async ( {
+test( 'each multi-line field gives an example, most also say what to write (#379)', async ( {
 	page,
 } ) => {
 	await login( page, BASE_URL );
