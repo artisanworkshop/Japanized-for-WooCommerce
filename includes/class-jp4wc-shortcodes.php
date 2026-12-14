@@ -137,8 +137,14 @@ class JP4WC_Shortcodes {
 	 */
 	private static function law_value( $key ) {
 		$value = get_option( 'wc4jp-' . $key );
-		// Spaces alone show an empty row; "0" is a value.
-		return is_scalar( $value ) ? trim( (string) $value ) : '';
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+		// Spaces around the value are dropped, ideographic and no-break spaces
+		// too, as the settings screen does with String.prototype.trim(); "0" is
+		// a value. Invalid UTF-8 makes preg_replace() return null.
+		$trimmed = preg_replace( '/^[\s\x{FEFF}]+|[\s\x{FEFF}]+$/u', '', (string) $value );
+		return null === $trimmed ? trim( (string) $value ) : $trimmed;
 	}
 
 	/**

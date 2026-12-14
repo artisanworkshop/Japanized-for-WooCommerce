@@ -17,12 +17,13 @@ const BASE_URL = process.env.WP_BASE_URL ?? 'http://localhost:8891';
 const SETTINGS = `${ BASE_URL }/wp-admin/admin.php?page=jp4wc-settings&tab=law`;
 
 // Every item entered except Location and Payment method, which are required.
+// Location holds ideographic spaces only, which both the tab and the page count as empty.
 const VALUES: Record< string, string > = {
 	'law-shop-name': 'Sample Shop',
 	'law-company-name': 'Sample Company',
 	'law-owner-name': 'Taro Yamada',
 	'law-manager-name': 'Hanako Yamada',
-	'law-location': '',
+	'law-location': '\u3000\u3000',
 	'law-contact': 'info@example.com',
 	'law-tel': '03-0000-0000',
 	'law-price': 'Shown on each product page',
@@ -80,7 +81,9 @@ test( 'the Commercial Law tab lists the required items left empty', async ( {
 	// The list follows the form, before it is saved.
 	await page.getByLabel( 'Location', { exact: true } ).fill( 'Tokyo' );
 	await expect( items ).toHaveText( [ 'Payment method' ] );
-	await page.getByLabel( 'Payment method', { exact: true } ).fill( ' ' );
+	await page
+		.getByLabel( 'Payment method', { exact: true } )
+		.fill( ' \u3000' );
 	await expect( items ).toHaveText( [ 'Payment method' ] );
 	await page
 		.getByLabel( 'Payment method', { exact: true } )
