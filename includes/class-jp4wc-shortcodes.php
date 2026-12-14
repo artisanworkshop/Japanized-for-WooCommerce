@@ -148,10 +148,40 @@ class JP4WC_Shortcodes {
 	}
 
 	/**
+	 * Returns the HTML of a value for its table cell.
+	 *
+	 * The value passes through wp_kses(), then each line break entered in the
+	 * field gets a <br /> in front of it, so the table breaks the line where the
+	 * field does (#374). It is done after wp_kses(), which rebuilds the tags, so
+	 * a tag written over several lines stays one tag. Line breaks inside a tag
+	 * are left as they are, and so is a line that already ends with <br>: up to
+	 * 3.4.x such a line was the only way to break one, and it keeps one break.
+	 * The line breaks are matched byte by byte, without \R or the u modifier, so
+	 * neither the bytes of other characters nor invalid UTF-8 can change them.
+	 *
+	 * @since 3.5.0
+	 * @param string                              $value        The value, trimmed.
+	 * @param array<string, array<string, mixed>> $allowed_html Tags allowed in the value.
+	 * @return string
+	 */
+	private static function law_cell( $value, $allowed_html ) {
+		$html = wp_kses( $value, $allowed_html );
+		$cell = preg_replace_callback(
+			'/<br\s*\/?>[ \t]*(?:\r\n|\r|\n)|<[^>]*>|(\r\n|\r|\n)/i',
+			static function ( $matches ) {
+				return isset( $matches[1] ) ? '<br />' . $matches[1] : $matches[0];
+			},
+			$html
+		);
+		return null === $cell ? $html : $cell;
+	}
+
+	/**
 	 * Shortcode [jp4wc_law]: the notation based on the Specified Commercial Transactions Law.
 	 *
 	 * Visitors see the items entered. Users who can manage WooCommerce also see
-	 * the required items that are empty, above the table (#375).
+	 * the required items that are empty, above the table (#375). A line break
+	 * entered in a field breaks the line in the table too (#374).
 	 *
 	 * @return string
 	 */
@@ -170,7 +200,7 @@ class JP4WC_Shortcodes {
 		foreach ( self::law_items() as $key => $item ) {
 			$value = self::law_value( $key );
 			if ( '' !== $value ) {
-				$rows .= '        <tr><th>' . esc_html( $item['label'] ) . '</th><td>' . wp_kses( $value, $allowed_html ) . '</td></tr>' . "\n";
+				$rows .= '        <tr><th>' . esc_html( $item['label'] ) . '</th><td>' . self::law_cell( $value, $allowed_html ) . '</td></tr>' . "\n";
 			} elseif ( $item['required'] ) {
 				$missing[] = $item['label'];
 			}
