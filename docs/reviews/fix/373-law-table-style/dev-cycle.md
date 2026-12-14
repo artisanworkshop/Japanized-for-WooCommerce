@@ -3,11 +3,11 @@
 - 記録: docs/reviews/fix/373-law-table-style/
 - タスク: #373 特商法の表（[jp4wc_law]）に縞模様・罫線・項目名の列幅を付ける（プラグイン独自の CSS を表を出すページでだけ読み込む）
 - 開始: 2026-12-14
-- PR: 未作成
-- 現在のステップ: 3(review-loop)
+- PR: #413 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/413(head は upstream のブランチ)
+- 現在のステップ: 6(G2: Copilot のみに再依頼)
 - オプション: auto-commit
-- Copilot: 依頼 0 回 / 未収束
-- Codex: 依頼 0 回 / 未収束
+- Copilot: 依頼 1 回 / 未収束(G1-1 見出しのみ、保留)
+- Codex: 依頼 1 回 / 収束(G1 で新規指摘なし)
 
 ## 決定事項(計画承認時、AskUserQuestion)
 1. 表のクラス `wp-block-table is-style-stripes` は外し、`jp4wc-law-table` にする
@@ -23,8 +23,11 @@
 ## ログ
 | 日時(JST) | ステップ | 内容 |
 |---|---|---|
-| 2026-12-14 17:25 | 1 | 計画承認(上の決定事項 3 件) |
+| 2026-12-14 17:50 | 1 | 計画承認(上の決定事項 3 件) |
 | 2026-12-14 17:51 | 2 | ブランチ作成(upstream/main 2bb43deb) |
-| 2026-12-14 18:20 | 2 | 実装コミット 3 件(a76ede6c fix / bc45c01a test / 66b9db5c docs)。composer lint・composer test-local(1576 件)・npm run build green、E2E admin-law-settings 8/8 green |
-| 2026-12-14 18:40 | 2 | 新しいテストを旧コードで: PHPUnit 2 件(表のスタイル・コアの表のクラス)が落ち、E2E は #373 の 4 件が落ちて既存 4 件は通る(swap-run --ref upstream/main --path includes --path assets/css) |
-| 2026-12-14 18:45 | 2 | 見た目: wp-visual-diff(開発サイト、ja、TT5 1.6、WP 7.2)top / law / law-with-table × 1280 / 390。compare.py exit 1、差は law と law-with-table の高さだけ(意図した差)、top は差なし。変更前は項目名の列 91px(表ブロックありのページは4字幅)・罫線なし、変更後は 9em の列(8字まで1行、17字は2行)・罫線・縞、390 で縦積み、横スクロールなし、CSS は head に inline。暗い配色(body を #1b1b1b / #f0f0f0)でも読める。Storefront(クラシック、WP 7.2)でも CSS は head に移って当たる(テーマのセルの背景が縞に重なるが読める) |
+| 2026-12-14 17:56 | 2 | 実装コミット 3 件(a76ede6c fix / bc45c01a test / 66b9db5c docs)。composer lint・composer test-local(1576 件)・npm run build green、E2E admin-law-settings 8/8 green |
+| 2026-12-14 17:58 | 2 | 新しいテストを旧コードで: PHPUnit 2 件(表のスタイル・コアの表のクラス)が落ち、E2E は #373 の 4 件が落ちて既存 4 件は通る(swap-run --ref upstream/main --path includes --path assets/css) |
+| 2026-12-14 17:59 | 2 | 見た目: wp-visual-diff(開発サイト、ja、TT5 1.6、WP 7.2)top / law / law-with-table × 1280 / 390。compare.py exit 1、差は law と law-with-table の高さだけ(意図した差)、top は差なし。変更前は項目名の列 91px(表ブロックありのページは4字幅)・罫線なし、変更後は 9em の列(8字まで1行、17字は2行)・罫線・縞、390 で縦積み、横スクロールなし、CSS は head に inline。暗い配色(body を #1b1b1b / #f0f0f0)でも読める。Storefront(クラシック、WP 7.2)でも CSS は head に移って当たる(テーマのセルの背景が縞に重なるが読める) |
+| 2026-12-14 18:23 | 3 | review-loop R1: Critical/High なし、Medium 2 件(R1-1 上書きの重み、R1-2 列幅の E2E)を修正(245f3bd3・4b2ea970)、Low 3・対象外 2 を backlog。R2: 解消をミューテーションで確認、新規 Low 2 を backlog → APPROVE(ca75d80b) |
+| 2026-12-14 18:23 | 4 | upstream へ push(T=2026-12-14T09:23:36Z、HEAD ca75d80b)、PR #413 作成(milestone Version 3.5.0、Fixes #373) |
+| 2026-12-14 18:35 | 7 | G1(ca75d80b): CI green、Codex 指摘なし → 収束。Copilot は自動レビューの見出しのみ(G1-1、backlog R1-L1 と同じ、保留)、依頼後のレビューは Approval recommended。修正なし |
