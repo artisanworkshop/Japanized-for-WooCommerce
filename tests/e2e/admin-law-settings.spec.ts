@@ -1,8 +1,9 @@
 /**
- * E2E tests: empty required items of the Specified Commercial Transaction Law (#375, #376)
- * and the look of its table (#373)
+ * E2E tests: empty required items of the Specified Commercial Transaction Law (#375, #376),
+ * the look of its table (#373) and how the tab says to show it (#377)
  *
- * The Commercial Law tab lists the required items left empty in the form, and
+ * The Commercial Law tab says how to show its items on a page, with a button
+ * that copies the shortcode. It lists the required items left empty in the form, and
  * the [jp4wc_law] page shows visitors the items entered, while only users who
  * can manage WooCommerce see the empty ones above the table. The table brings
  * its own stylesheet, so it has stripes, borders and a label column on any
@@ -168,6 +169,62 @@ test( 'the Telephone field explains that the law asks for it', async ( {
 			{ exact: false }
 		)
 	).toBeVisible( { timeout: 15_000 } );
+} );
+
+// The tab says how to show its items on a page (#377).
+const LAW_GUIDE_URL = 'https://www.no-trouble.caa.go.jp/what/mailorder/';
+
+test( 'the tab shows the shortcode and copies it (#377)', async ( {
+	page,
+	context,
+} ) => {
+	await context.grantPermissions( [ 'clipboard-read', 'clipboard-write' ], {
+		origin: BASE_URL,
+	} );
+	await login( page, BASE_URL );
+	await page.goto( SETTINGS );
+
+	const intro = page.locator( '.jp4wc-law-intro' );
+	await expect( intro.locator( 'code' ) ).toHaveText( '[jp4wc_law]', {
+		timeout: 15_000,
+	} );
+	await expect(
+		intro.getByText( 'put the shortcode below in a page', { exact: false } )
+	).toBeVisible();
+
+	// Start from something else on the clipboard, so a button that copies
+	// nothing fails.
+	await page.evaluate( () => navigator.clipboard.writeText( 'before' ) );
+	await intro.getByRole( 'button', { name: 'Copy the shortcode' } ).click();
+
+	await expect(
+		intro.getByRole( 'button', { name: 'Shortcode copied' } )
+	).toBeVisible();
+	expect( await page.evaluate( () => navigator.clipboard.readText() ) ).toBe(
+		'[jp4wc_law]'
+	);
+} );
+
+test( 'the tab names the HTML the fields take and links to the guide (#377)', async ( {
+	page,
+} ) => {
+	await login( page, BASE_URL );
+	await page.goto( SETTINGS );
+
+	const intro = page.locator( '.jp4wc-law-intro' );
+	await expect(
+		intro.getByText(
+			'You can also write links (a), line breaks (br) and bold text (strong, b) in HTML.',
+			{ exact: false }
+		)
+	).toBeVisible( { timeout: 15_000 } );
+
+	// ExternalLink adds "(opens in a new tab)" to the name.
+	const guide = intro.getByRole( 'link', {
+		name: 'Specified Commercial Transactions Act guide: mail order (Consumer Affairs Agency, in Japanese)',
+	} );
+	await expect( guide ).toHaveAttribute( 'href', LAW_GUIDE_URL );
+	await expect( guide ).toHaveAttribute( 'target', '_blank' );
 } );
 
 // Each multi-line field gives an example, and all but Selling price and

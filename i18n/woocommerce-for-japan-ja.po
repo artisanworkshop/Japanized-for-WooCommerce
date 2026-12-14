@@ -3971,6 +3971,38 @@ msgid ""
 msgstr ""
 "販売数量の制限など、ほかに販売の条件があれば書きます。例：お一人様3点まで"
 
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"To show these items on your site, put the shortcode below in a page (in the "
+"block editor, in a Shortcode block). The items entered are shown as a table, "
+"and items left empty are not shown."
+msgstr ""
+"ここに入力した内容をサイトに表示するには、固定ページに下のショートコードを入"
+"れます（ブロックエディターでは「ショートコード」ブロックに入れます）。入力し"
+"た項目が表で表示され、空の項目は表示されません。"
+
+#: assets/js/build/admin/settings.js:1
+msgid "Copy the shortcode"
+msgstr "ショートコードをコピー"
+
+#: assets/js/build/admin/settings.js:1
+msgid "Shortcode copied"
+msgstr "ショートコードをコピーしました"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"A line break entered in a field breaks the line in the table too. You can "
+"also write links (a), line breaks (br) and bold text (strong, b) in HTML."
+msgstr ""
+"欄で改行すると、表でもその位置で改行されます。リンク（a）、改行（br）、太字"
+"（strong・b）は HTML でも書けます。"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"Specified Commercial Transactions Act guide: mail order (Consumer Affairs "
+"Agency, in Japanese)"
+msgstr "特定商取引法ガイド：通信販売（消費者庁）"
+
 #: assets/js/build/admin/settings.js:23
 msgid "Paid service by Shinobiashi Inc."
 msgstr "株式会社シノビアシの有料サービス"

@@ -146,7 +146,7 @@ The manual installation method involves downloading and uploading our plugin to 
 1. General Settings - Configure name reading (Yomigana) fields, honorific titles, Classic Checkout options, showing yen amounts as "1,000円", the address fields to hide for virtual products, and hiding recommendations.
 2. Shipment Settings - Set up delivery date designation, delivery time zones, holidays, and shipping notification options.
 3. Payment Settings - Enable and configure Japanese payment methods including bank transfer, postal transfer, pay at store, and extra charge settings.
-4. Law Settings - Configure Specified Commercial Transaction Law (特定商取引法) information including shop name, company details, owner information, and legal notices.
+4. Law Settings - Configure Specified Commercial Transaction Law (特定商取引法) information including shop name, company details, owner information, and legal notices, and copy the `[jp4wc_law]` shortcode that shows it on a page.
 5. Affiliate Settings - Set up affiliate tracking for the Japanese affiliate networks A8.net and felmat.
 6. Checkout Block - WooCommerce Blocks checkout page displaying Japanese address format, name reading fields, and delivery date/time selection.
 7. Classic Checkout - Traditional WooCommerce checkout page with Japanese localization features including address fields and delivery options.
@@ -185,6 +185,10 @@ Turn on **Show yen amounts as "1,000円"** in WooCommerce → JP4WC Settings →
 = How do I set up delivery date and time selection? =
 
 Go to WooCommerce → JP4WC Settings → Shipment Settings. In Delivery date designation and Delivery Time designation you can turn on each field, set the delivery time zones, set holidays, exclude the days of the week you don't ship, and choose the date format saved on orders from the classic checkout.
+
+= How do I show the Specified Commercial Transaction Act (特定商取引法) information on a page? =
+
+Enter the items in WooCommerce → JP4WC Settings → Commercial Law, then put the shortcode `[jp4wc_law]` in a page; in the block editor, add it in a Shortcode block. The top of the tab shows the shortcode with a button that copies it. The page shows the items entered as a table and leaves out the items left empty; when no item is entered, visitors see nothing. Users who can manage WooCommerce also see the required items left empty above the table. A line break entered in a field breaks the line in the table, and links (`a`), line breaks (`br`) and bold text (`strong`, `b`) can be written in HTML.
 
 = Does this plugin modify WooCommerce core files? =
 
