@@ -1,11 +1,13 @@
 <?php
 /**
- * Tests for the [jp4wc_law] shortcode and its empty required items (#375).
+ * Tests for the [jp4wc_law] shortcode: its empty required items (#375) and
+ * the line breaks entered in its fields (#374).
  *
  * Up to 3.4.3 one empty required item replaced the whole table with a notice
  * for the store manager, which visitors saw too. Visitors now see the items
  * entered, and only users who can manage WooCommerce see the empty items,
- * above the table.
+ * above the table. The line breaks entered in a field were shown as spaces;
+ * they now break the line in the table too.
  *
  * @package Japanized_For_WooCommerce
  */
@@ -155,6 +157,18 @@ class JP4WC_Law_Shortcode_Test extends WP_UnitTestCase {
 	 */
 	private function row_labels( $html ) {
 		preg_match_all( '#<tr><th>(.*?)</th><td>#', $html, $matches );
+		return $matches[1];
+	}
+
+	/**
+	 * Returns the content of the table cell of an item.
+	 *
+	 * @param string $html  Output of the shortcode.
+	 * @param string $label Label of the item.
+	 * @return string
+	 */
+	private function cell( $html, $label ) {
+		$this->assertSame( 1, preg_match( '#<tr><th>' . preg_quote( $label, '#' ) . '</th><td>(.*?)</td></tr>#s', $html, $matches ) );
 		return $matches[1];
 	}
 
@@ -341,6 +355,132 @@ class JP4WC_Law_Shortcode_Test extends WP_UnitTestCase {
 		}
 
 		$this->assertStringContainsString( "<tr><th>Special conditions</th><td>\xff\xfe</td></tr>", $html );
+	}
+
+	/**
+	 * Line breaks entered in a field break the line in the table too (#374).
+	 *
+	 * Up to 3.4.x they were shown as spaces. The Japanese text checks that the
+	 * bytes of a character are left whole: 全 is E5 85 A8, and 0x85 is NEL.
+	 */
+	public function test_line_breaks_in_a_field_break_the_line_in_the_table() {
+		update_option( 'wc4jp-law-cost', "送料 全国一律600円。\n代引き手数料330円。\n振込手数料はお客様のご負担です。" );
+
+		$html = $this->render();
+
+		$this->assertSame(
+			"送料 全国一律600円。<br />\n代引き手数料330円。<br />\n振込手数料はお客様のご負担です。",
+			$this->cell( $html, 'Costs other than product charges' )
+		);
+	}
+
+	/**
+	 * Provides each form of line break.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public function line_break_provider() {
+		return array(
+			'LF'   => array( "\n" ),
+			'CRLF' => array( "\r\n" ),
+			'CR'   => array( "\r" ),
+		);
+	}
+
+	/**
+	 * Each form of line break gives one break (wp_kses() of newer WordPress turns CR into LF).
+	 *
+	 * @dataProvider line_break_provider
+	 * @param string $line_break The line break.
+	 */
+	public function test_each_form_of_line_break_gives_one_break( $line_break ) {
+		update_option( 'wc4jp-law-location', '1-2-3 Chiyoda' . $line_break . 'Tokyo' );
+
+		$cell = $this->cell( $this->render(), 'Location' );
+
+		$this->assertSame( 1, preg_match( '#^1-2-3 Chiyoda<br />(?:\r\n|\r|\n)Tokyo$#', $cell ), $cell );
+	}
+
+	/**
+	 * A blank line shows as a blank line, as in the field.
+	 */
+	public function test_a_blank_line_shows_as_a_blank_line() {
+		update_option( 'wc4jp-law-return', "Within 8 days of delivery.\n\nContact us first." );
+
+		$this->assertSame(
+			"Within 8 days of delivery.<br />\n<br />\nContact us first.",
+			$this->cell( $this->render(), 'Returns / Cancellations' )
+		);
+	}
+
+	/**
+	 * Provides a line that ends with <br>, written in each way.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public function line_ending_with_br_provider() {
+		return array(
+			'br'                => array( "<br>\n" ),
+			'br/'               => array( "<br/>\n" ),
+			'br /'              => array( "<br />\n" ),
+			'upper case'        => array( "<BR>\n" ),
+			'spaces after'      => array( "<br>  \n" ),
+			'tab after'         => array( "<br>\t\n" ),
+			'CRLF'              => array( "<br>\r\n" ),
+			'with an attribute' => array( "<br class=\"x\">\n" ),
+		);
+	}
+
+	/**
+	 * A line that already ends with <br> keeps one break, as up to 3.4.x.
+	 *
+	 * @dataProvider line_ending_with_br_provider
+	 * @param string $end The end of the first line.
+	 */
+	public function test_a_line_that_ends_with_br_keeps_one_break( $end ) {
+		update_option( 'wc4jp-law-payment', 'Credit card' . $end . 'Bank transfer' );
+
+		$cell = $this->cell( $this->render(), 'Payment method' );
+
+		$this->assertSame( 1, preg_match_all( '#<br#i', $cell ), $cell );
+		$this->assertSame( 1, preg_match( '#^Credit card<br\s*/?>[ \t]*(?:\r\n|\r|\n)Bank transfer$#i', $cell ), $cell );
+	}
+
+	/**
+	 * A blank line after a line that ends with <br> still shows as a blank line.
+	 */
+	public function test_a_blank_line_after_br_shows_as_a_blank_line() {
+		update_option( 'wc4jp-law-payment', "Credit card<br>\n\nBank transfer" );
+
+		$cell = $this->cell( $this->render(), 'Payment method' );
+
+		$this->assertSame( 2, preg_match_all( '#<br#i', $cell ), $cell );
+	}
+
+	/**
+	 * A tag written over several lines stays one tag, and its text breaks where the field does.
+	 *
+	 * The line breaks are changed after wp_kses(), which rebuilds the tag.
+	 */
+	public function test_a_tag_written_over_several_lines_stays_a_tag() {
+		update_option( 'wc4jp-law-purchase', "<a\nhref=\"https://example.com/cart/\"\ntarget=\"_blank\">Cart\npage</a>" );
+
+		$this->assertSame(
+			"<a href=\"https://example.com/cart/\" target=\"_blank\">Cart<br />\npage</a>",
+			$this->cell( $this->render(), 'Product purchase method' )
+		);
+	}
+
+	/**
+	 * A line break inside an attribute value is left as it is.
+	 */
+	public function test_a_line_break_inside_an_attribute_is_left_alone() {
+		update_option( 'wc4jp-law-purchase', "<a href=\"https://example.com/\n\">Shop</a>" );
+
+		$cell = $this->cell( $this->render(), 'Product purchase method' );
+
+		$this->assertStringNotContainsString( '<br', $cell );
+		$this->assertStringEndsWith( '>Shop</a>', $cell );
 	}
 
 	/**
