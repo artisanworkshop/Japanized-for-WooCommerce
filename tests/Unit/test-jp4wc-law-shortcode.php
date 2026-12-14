@@ -1,13 +1,15 @@
 <?php
 /**
- * Tests for the [jp4wc_law] shortcode: its empty required items (#375) and
- * the line breaks entered in its fields (#374).
+ * Tests for the [jp4wc_law] shortcode: its empty required items (#375), the
+ * line breaks entered in its fields (#374) and the stylesheet of its table (#373).
  *
  * Up to 3.4.3 one empty required item replaced the whole table with a notice
  * for the store manager, which visitors saw too. Visitors now see the items
  * entered, and only users who can manage WooCommerce see the empty items,
  * above the table. The line breaks entered in a field were shown as spaces;
- * they now break the line in the table too.
+ * they now break the line in the table too. The table had only the classes of
+ * the core Table block, whose stylesheet most themes load only on pages with a
+ * Table block; it now loads a stylesheet of its own.
  *
  * @package Japanized_For_WooCommerce
  */
@@ -102,6 +104,8 @@ class JP4WC_Law_Shortcode_Test extends WP_UnitTestCase {
 		wp_deregister_script( 'jp4wc-admin-settings' );
 		wp_dequeue_style( 'jp4wc-admin-settings' );
 		wp_deregister_style( 'jp4wc-admin-settings' );
+		wp_dequeue_style( JP4WC_Shortcodes::STYLE_HANDLE );
+		wp_deregister_style( JP4WC_Shortcodes::STYLE_HANDLE );
 		wp_set_current_user( 0 );
 		parent::tearDown();
 	}
@@ -550,6 +554,71 @@ class JP4WC_Law_Shortcode_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( self::NOTICE_JA, $html );
 		$this->assertStringContainsString( '>JP4WC 設定の「特定商取引法」タブで入力する</a>', $html );
 		$this->assertSame( array( '所在地 (language pack)' ), $this->notice_items( $html ) );
+	}
+
+	/**
+	 * The table loads its own stylesheet, with the path WordPress needs to print it inline (#373).
+	 */
+	public function test_the_table_loads_its_stylesheet() {
+		$this->assertFalse( wp_style_is( JP4WC_Shortcodes::STYLE_HANDLE, 'enqueued' ) );
+
+		$html = $this->render();
+
+		$this->assertStringContainsString( '<div class="jp4wc-law"><table class="jp4wc-law-table">', $html );
+		$this->assertTrue( wp_style_is( JP4WC_Shortcodes::STYLE_HANDLE, 'enqueued' ) );
+		$style = wp_styles()->registered[ JP4WC_Shortcodes::STYLE_HANDLE ];
+		$this->assertSame( JP4WC_URL_PATH . 'assets/css/jp4wc-law.css', $style->src );
+		$this->assertSame( JP4WC_VERSION, $style->ver );
+		$path = wp_styles()->get_data( JP4WC_Shortcodes::STYLE_HANDLE, 'path' );
+		$this->assertSame( JP4WC_ABSPATH . 'assets/css/jp4wc-law.css', $path );
+		$this->assertFileIsReadable( $path );
+	}
+
+	/**
+	 * No table, no stylesheet: neither when nothing is shown nor with the notice alone.
+	 */
+	public function test_no_stylesheet_without_the_table() {
+		$this->empty_items( array_keys( self::VALUES ) );
+
+		$this->assertSame( '', $this->render() );
+		$this->assertFalse( wp_style_is( JP4WC_Shortcodes::STYLE_HANDLE, 'enqueued' ) );
+
+		$this->log_in( true );
+		$this->assertNotSame( array(), $this->notice_items( $this->render() ) );
+		$this->assertFalse( wp_style_is( JP4WC_Shortcodes::STYLE_HANDLE, 'enqueued' ) );
+	}
+
+	/**
+	 * The table and its stylesheet leave the core Table block out (#373).
+	 *
+	 * Its classes brought the core stylesheet's rules wherever that stylesheet
+	 * was loaded, such as on a page that also has a Table block; the stripes
+	 * made the cell borders transparent. Each rule of the stylesheet starts at
+	 * .jp4wc-law, so it styles nothing else on the page.
+	 */
+	public function test_the_table_does_not_use_the_core_table_block() {
+		$this->assertStringNotContainsString( 'wp-block-table', $this->render() );
+
+		$css = file_get_contents( JP4WC_ABSPATH . 'assets/css/jp4wc-law.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file of the plugin.
+		$this->assertIsString( $css );
+		$css = preg_replace( '#/\*.*?\*/#s', '', $css );
+		$this->assertStringNotContainsString( 'wp-block-table', $css );
+		$this->assertStringNotContainsString( 'is-style-stripes', $css );
+
+		$this->assertGreaterThan( 0, preg_match_all( '/([^{};]+)\{/', $css, $matches ) );
+		$selectors = array();
+		foreach ( $matches[1] as $prelude ) {
+			if ( 0 === strpos( trim( $prelude ), '@' ) ) {
+				continue;
+			}
+			foreach ( explode( ',', $prelude ) as $selector ) {
+				$selectors[] = trim( $selector );
+			}
+		}
+		$this->assertNotSame( array(), $selectors );
+		foreach ( $selectors as $selector ) {
+			$this->assertMatchesRegularExpression( '/^\.jp4wc-law(?:\s|$)/', $selector );
+		}
 	}
 
 	/**
