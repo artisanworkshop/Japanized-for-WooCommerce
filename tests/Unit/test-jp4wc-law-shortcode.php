@@ -308,6 +308,42 @@ class JP4WC_Law_Shortcode_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Ideographic and no-break spaces alone count as empty, as on the settings screen (R1-1).
+	 *
+	 * PHP's trim() keeps them, while String.prototype.trim() of the Commercial Law tab drops them.
+	 */
+	public function test_ideographic_and_no_break_spaces_alone_are_empty() {
+		update_option( 'wc4jp-law-location', "\u{3000}\u{3000}" );
+		update_option( 'wc4jp-law-payment', "\u{00A0}\n" );
+		update_option( 'wc4jp-law-contact', "\u{3000}info@example.com\u{3000}" );
+		$this->log_in( true );
+
+		$html = $this->render();
+
+		$this->assertSame( array( 'Location', 'Payment method' ), $this->notice_items( $html ) );
+		$this->assertStringContainsString( '<tr><th>Contact</th><td>info@example.com</td></tr>', $html );
+	}
+
+	/**
+	 * A value that is not valid UTF-8 is still shown, trimmed as before.
+	 *
+	 * The options table refuses such a value, so it is fed through pre_option_.
+	 */
+	public function test_a_value_that_is_not_valid_utf8_is_kept() {
+		$value = static function () {
+			return " \xff\xfe ";
+		};
+		add_filter( 'pre_option_wc4jp-law-special', $value );
+		try {
+			$html = $this->render();
+		} finally {
+			remove_filter( 'pre_option_wc4jp-law-special', $value );
+		}
+
+		$this->assertStringContainsString( "<tr><th>Special conditions</th><td>\xff\xfe</td></tr>", $html );
+	}
+
+	/**
 	 * A value that is not a string counts as empty.
 	 */
 	public function test_a_value_that_is_not_a_string_is_empty() {
