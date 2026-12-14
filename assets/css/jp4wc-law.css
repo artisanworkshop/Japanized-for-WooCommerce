@@ -3,8 +3,9 @@
  *
  * Loaded only on pages that show the table. The lines and stripes are tinted
  * from the text color, so the table stays readable on dark themes too. Each
- * selector starts at .jp4wc-law with one class, so a store's own rule with one
- * more class or element wins.
+ * selector starts at .jp4wc-law and weighs at most one class and one element
+ * (what is inside :where() weighs nothing), so a store's own rule that adds a
+ * class or an element, such as .jp4wc-law table th, wins.
  */
 .jp4wc-law {
 	overflow-x: auto;
@@ -31,7 +32,7 @@
 	width: 9em;
 }
 
-.jp4wc-law tr:nth-child(odd) {
+.jp4wc-law tr:where(:nth-child(odd)) {
 	background-color: rgba(128, 128, 128, 0.1);
 	background-color: color-mix(in srgb, currentcolor 6%, transparent);
 }
@@ -57,7 +58,7 @@
 		border-top: 0;
 	}
 
-	.jp4wc-law tr + tr th {
+	.jp4wc-law :where(tr + tr) th {
 		border-top: 0;
 	}
 }

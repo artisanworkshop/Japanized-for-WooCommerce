@@ -594,7 +594,9 @@ class JP4WC_Law_Shortcode_Test extends WP_UnitTestCase {
 	 * Its classes brought the core stylesheet's rules wherever that stylesheet
 	 * was loaded, such as on a page that also has a Table block; the stripes
 	 * made the cell borders transparent. Each rule of the stylesheet starts at
-	 * .jp4wc-law, so it styles nothing else on the page.
+	 * .jp4wc-law, so it styles nothing else on the page, and weighs at most one
+	 * class and one element once the parts in :where() are left out, so a
+	 * store's rule that adds a class or an element wins (docs/law.md).
 	 */
 	public function test_the_table_does_not_use_the_core_table_block() {
 		$this->assertStringNotContainsString( 'wp-block-table', $this->render() );
@@ -618,6 +620,8 @@ class JP4WC_Law_Shortcode_Test extends WP_UnitTestCase {
 		$this->assertNotSame( array(), $selectors );
 		foreach ( $selectors as $selector ) {
 			$this->assertMatchesRegularExpression( '/^\.jp4wc-law(?:\s|$)/', $selector );
+			$weighed = preg_replace( '/:where\((?:[^()]|\([^()]*\))*\)/', '', $selector );
+			$this->assertMatchesRegularExpression( '/^\.jp4wc-law(?:\s+[a-z]+)?$/', $weighed, $selector );
 		}
 	}
 
