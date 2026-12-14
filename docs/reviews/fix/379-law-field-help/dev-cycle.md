@@ -23,3 +23,4 @@
 | 2026-12-14 | 5 | CI green（Testing run 49287647562、5 ジョブ） |
 | 2026-12-14 | 7 | G1: Copilot 0 件（2 本とも Approval recommended、本文の指摘なし）・Codex 0 件（Didn't find any major issues）→ 両 bot 収束 |
 | 2026-12-14 | 8 | 最終報告（final-report.md）。G1 の記録 ca8ad661、サマリコメント投稿済み |
+| 2026-12-14 | fix | ユーザーの指示で R1-L3（支払い方法の訳、3d83abe0。.mo / JSON は 1 件だけの差、screenshot-4 撮り直しで差はその 1 行だけ）と R1-L1（文書とテスト名、ae409d16）を修正。composer lint・PHPUnit 1,576 件・E2E admin-law-settings 9 件 green。撮影の 1 回目はログイン後のダッシュボードの load 待ちで時間切れ（サイトは wp-env で正常）、待ちを commit に変えて撮り直した。bot への再依頼なし |

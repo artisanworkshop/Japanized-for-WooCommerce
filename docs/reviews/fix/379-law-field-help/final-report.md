@@ -16,6 +16,9 @@
   - 07fea033 docs: record review-loop round 1 for the law field help
   - ca8ad661 docs: record dev-cycle gate round 1
   - (この報告のコミット)
+  - 3d83abe0 fix: smooth the Japanese help of the payment method field(R1-L3)
+  - ae409d16 docs: say which law fields give only an example(R1-L1)
+  - (この追記のコミット)
 - 設計ドキュメントからの逸脱: issue の主題(幅)は #392 で直っているので、説明文と幅のテストで `Closes #379` とした(PR 本文に明記)
 
 ## review-loop(PR 前)
@@ -32,13 +35,16 @@ R1 で APPROVE。自分のレビューと独立サブエージェントの敵対
 | G1 | Copilot | 0 | 0 | 0 | 収束(レビュー 2 本とも Approval recommended) |
 
 ### 修正した指摘
-なし
+最終報告の後、ユーザーの指示で review-loop の Low 2 件を直した(bot への再依頼はしない)。
+
+| ID | 由来 | 重大度 | 内容 | コミット | スレッド |
+|---|---|---|---|---|---|
+| R1-L3 | review-loop | Low | 支払い方法の訳を「使えるお支払い方法のすべてと、それぞれの支払いの時期を書きます。」に(msgstr だけ。.mo と JSON はこの 1 件だけの差)。screenshot-4 を撮り直し(差はその 1 行だけ) | 3d83abe0 | なし |
+| R1-L1 | review-loop | Low | docs/law.md・KB 10・E2E のテスト名を「書く内容や記入例(販売価格と購入方法は記入例だけ)」に | ae409d16 | なし |
 
 ### 修正しなかった指摘(PR 上で未解決のまま残してある)
-なし(bot の指摘は 0 件)。review-loop の Low 4 件は backlog にある:
-- R1-L1: docs/law.md・KB 10・E2E のテスト名の「書く内容と記入例」。販売価格・購入方法の help は記入例だけ
+なし(bot の指摘は 0 件)。review-loop の Low のうち 2 件は backlog に残る:
 - R1-L2: 返品の例が、返品を受け付けるかどうかを明示しない(キャンセルにも触れない。省略できる事項)
-- R1-L3: 支払い方法の訳「使えるお支払い方法をすべてと、」の言い回し(msgstr だけで直せる)
 - R1-L4: E2E の 400px の比較は、1280px のビューポートが前提
 
 ## 品質ゲート
@@ -48,7 +54,7 @@ R1 で APPROVE。自分のレビューと独立サブエージェントの敵対
 - 見た目: screenshot-4 を撮り直した(日本語、2 倍、2476×4184)。8 欄の help が訳されて出ること、おすすめの枠と未入力のお知らせが無いことを目で確かめた。`wp-visual-diff` はフロントのページ向けなので使っていない(管理画面だけの変更)
 
 ## 次にできること(人間の判断)
-- R1-L1〜L4 を直すなら、マージ前にこのブランチで(L3 は msgstr だけ、L1 は文書とテスト名だけ。L2 は msgid が変わるので i18n 一式)
+- R1-L2・L4 を直すなら、マージ前にこのブランチで(L2 は msgid が変わるので i18n 一式)
 - マージ(GitHub 上で人間が行う)→ マージ後は `/post-merge`
 - マージ後: bump PR #411 に `release-bump add 414`(Added の 1 行。changelog は 4,778 / 5,000 語)
 - 3.5.0 のタグの後: translate.wordpress.org に新しい 8 件だけの PO を取り込む。KB `kb/10-commercial-law.md` を saai-knowledge-sync で再送する
