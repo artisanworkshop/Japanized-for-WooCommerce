@@ -204,7 +204,7 @@ Yes, Japanized for WooCommerce is completely free and open source under the GPLv
 
 == Changelog ==
 
-= 3.5.0 - 2026-12-16 =
+= 3.5.0 - 2026-12-15 =
 * **Fixed** - The `[jp4wc_law]` shortcode no longer replaces the whole table with a notice when a required item is empty; visitors saw that notice, which was meant for the store. Visitors now see the items entered, and nothing when no item is entered. Users who can manage WooCommerce also see the required items left empty above the table, with a link to the Commercial Law tab. An item of spaces alone, ideographic spaces included, counts as empty (#375)
 * **Added** - The Commercial Law tab of the settings screen lists the required items left empty while they are edited, and the "Telephone" field explains that mail-order sellers are asked by law to show a telephone number (#375, #376)
 * **Fixed** - Line breaks entered in the multi-line fields of the Commercial Law tab ("Location", and "Selling price" through "Special conditions") now break the line in the `[jp4wc_law]` table too; they were shown as spaces. A line that already ends with `<br>` still breaks once (#374)
