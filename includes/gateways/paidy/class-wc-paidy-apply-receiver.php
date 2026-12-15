@@ -593,6 +593,27 @@ class WC_Paidy_Apply_Receiver {
 	}
 
 	/**
+	 * Whether the receiver accepts onboarding results.
+	 *
+	 * Off by default: the keys are entered on the Paidy settings screen until
+	 * receiving results is resumed.
+	 *
+	 * @since 3.5.0
+	 *
+	 * @return bool
+	 */
+	private static function is_receiving_enabled() {
+		/**
+		 * Filters whether the Paidy onboarding receiver accepts results.
+		 *
+		 * @since 3.5.0
+		 *
+		 * @param bool $enabled Whether results are accepted. Default false.
+		 */
+		return true === apply_filters( 'wc4jp_paidy_receiver_enabled', false );
+	}
+
+	/**
 	 * Check permissions for the Paidy receiver endpoint.
 	 * Verifies site hash is configured and application_id format is valid.
 	 *
@@ -600,6 +621,16 @@ class WC_Paidy_Apply_Receiver {
 	 * @return bool|WP_Error
 	 */
 	public function check_permissions( $request ) {
+		// Refuse everything while paused, before any token, signature or
+		// claim is read or written.
+		if ( ! self::is_receiving_enabled() ) {
+			return new WP_Error(
+				'paidy_receiver_paused',
+				__( 'Paidy onboarding results are not accepted at the moment.', 'woocommerce-for-japan' ),
+				array( 'status' => 503 )
+			);
+		}
+
 		// Require paidy_site_hash to be configured before accepting any data.
 		$site_hash = get_option( 'paidy_site_hash' );
 		if ( empty( $site_hash ) ) {

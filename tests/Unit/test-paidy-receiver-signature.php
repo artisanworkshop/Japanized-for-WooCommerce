@@ -48,6 +48,9 @@ class WC_Paidy_Receiver_Signature_Test extends WP_UnitTestCase {
 		$this->assertTrue( class_exists( 'WC_Paidy_Apply_Receiver' ) );
 
 		update_option( 'paidy_site_hash', self::SITE_HASH );
+
+		// The receiver is paused by default; these tests cover it when resumed.
+		add_filter( 'wc4jp_paidy_receiver_enabled', '__return_true' );
 	}
 
 	/**
