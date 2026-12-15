@@ -40,11 +40,11 @@
 ## 品質ゲート
 - CI: green（ea5bdcdc、d4b67778。この記録のコミットの CI は push の後に確認）
 - 品質チェック: `composer lint` green、`composer test-local` green（1,577 件、翻訳ファイルのテストを含む）、`wp-scripts lint-js` は新しい行でエラーなし（既存の 4 件は main と同じ）
-- E2E（CI では走らない）: 新規 `admin-shipment-time-zones.spec.ts` 10/10、既存の設定画面 23 件 green。変異は実装時 7 件・R2 2 件すべて捕捉
-- 見た目: 日本語の dev サイトで、行 0 件 + 必須と空の行の 2 状態を撮って確認（トグルの直下、訳語は UI のラベルと一致）。`.wordpress-org/screenshot-2.png` は注意の出ない状態なので撮り直し不要
+- E2E（CI では走らない）: 新規 `admin-shipment-time-zones.spec.ts` 10/10、既存の設定画面（`admin-settings`・`admin-tab-suggestions`・`admin-settings-save-notice`）23 件、計 33 件 green。R1 の修正の後（最終ビルド）にも 33 件を流し直した。変異は実装時 7 件・R2 2 件すべて捕捉
+- 見た目: 日本語の dev サイトで、行 0 件 + 必須と空の行の 2 状態を撮って確認（トグルの直下、訳語は UI のラベルと一致）。R1 で差し替えた 2 つの文言も、最終ビルドで撮り直して同梱の JSON の日本語で出ることを確認した。`.wordpress-org/screenshot-2.png` は注意の出ない状態なので撮り直し不要
 
 ## 次にできること（人間の判断）
 - 保留分の修正: `/dev-cycle fix G1-2`（保存時に時刻を文字列へ正規化。PHP の変更になる）または `/fix-copilot-review 418`
 - マージ（GitHub 上で人間が行う）→ マージ後は `/post-merge`
-- マージ後: `release-bump add 418` で #411 に changelog を足す（文面は PR 本文）。タグの後: 翻訳 3 件を translate.wordpress.org に入れる、KB 06 をサイトへ再送する
+- マージ後: `release-bump add 418` で #411 に changelog を足す（文面は PR 本文。changelog は #415 の後で 4,865/5,000 語、#416 の 2 行もまだなので、短い 1 行にした。足りなければ古い版の塊を wc.artws.info へ移す）。タグの後: 翻訳 3 件を translate.wordpress.org に入れる、KB 06 をサイトへ再送する
 - backlog の P-2（クラシックの選択肢 0 件で配送の要る注文を拒む、注文支払いページで failed になる）を issue にするかの判断
