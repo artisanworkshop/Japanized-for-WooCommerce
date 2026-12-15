@@ -130,8 +130,11 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 		// the screen showed 14 for it without saving that (#372).
 		$settings['reception-period'] = (string) jp4wc_get_delivery_reception_period( $settings['reception-period'] );
 
-		// Get time zones separately.
-		$settings['timeZones'] = get_option( 'wc4jp_time_zone_details', array() );
+		// The time zone rows as the next save writes them, so the time fields
+		// show a saved 9:00 as 09:00 (#382). The checkouts keep using the saved
+		// rows until then.
+		$time_zones            = get_option( 'wc4jp_time_zone_details', array() );
+		$settings['timeZones'] = is_array( $time_zones ) ? jp4wc_normalize_delivery_time_zones( $time_zones ) : array();
 
 		return rest_ensure_response( $settings );
 	}
@@ -196,8 +199,19 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 				continue;
 			}
 			if ( 'timeZones' === $key ) {
-				// Handle time zones separately.
-				update_option( 'wc4jp_time_zone_details', $value );
+				// A malformed value leaves the saved rows as they are: one that
+				// is not an array, or one that holds no row (a single row object
+				// instead of a list). Every tab posts the rows, so the rows are
+				// sanitized and their times normalized, and none is dropped
+				// (#382).
+				if ( ! is_array( $value ) ) {
+					continue;
+				}
+				$time_zones = jp4wc_normalize_delivery_time_zones( $value );
+				if ( array() === $time_zones && array() !== $value ) {
+					continue;
+				}
+				update_option( 'wc4jp_time_zone_details', $time_zones );
 			} else {
 				$option_name = isset( $option_map[ $key ] ) ? $option_map[ $key ] : $this->prefix . $key;
 				if ( 'delivery-time-morning-label' === $key ) {

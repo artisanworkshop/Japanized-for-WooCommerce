@@ -2336,6 +2336,38 @@ msgid "Check it if you want to use delivery time zone."
 msgstr "配達時間帯を利用したい場合はチェックしてください。"
 
 #: assets/js/build/admin/settings.js:1
+msgid ""
+"There is no delivery time zone, and \"Morning\" is off. With these settings, "
+"the Checkout block does not show the delivery time zone field, and the "
+"classic checkout shows it with no time zone to choose. Add a time zone under "
+"\"Delivery time zone management\" below, or turn on the option that shows "
+"\"Morning\" as the first time zone."
+msgstr ""
+"配達時間帯が1つも無く、「午前中」もオフです。この設定では、チェックアウトブ"
+"ロックに配達時間帯の欄が出ず、クラシックチェックアウトには選べる時間帯の無い"
+"欄が出ます。下の「配達時間帯管理」で時間帯を追加するか、『「午前中」を最初の"
+"時間帯として表示』をオンにしてください。"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"As \"Delivery time zone required\" is also on, no order that needs shipping "
+"can be placed at the classic checkout."
+msgstr ""
+"「配達時間指定必須」もオンのため、クラシックチェックアウトでは配送の要る注文"
+"を確定できません。"
+
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"The time zone rows have neither a start time nor an end time. With these "
+"settings, every time zone customers can choose has no times. Enter the start "
+"and end times, or remove the empty rows and turn on the option that shows "
+"\"Morning\" as the first time zone."
+msgstr ""
+"配達時間帯の行に開始時間も終了時間もありません。この設定では、お客様が選べる"
+"時間帯は時刻の無いものだけになります。開始時間と終了時間を入力するか、空の行"
+"を削除して『「午前中」を最初の時間帯として表示』をオンにしてください。"
+
+#: assets/js/build/admin/settings.js:1
 msgid "Delivery time zone required"
 msgstr "配達時間指定必須"
 
@@ -2945,6 +2977,15 @@ msgstr "言語"
 msgid "Plugins and themes"
 msgstr "プラグインとテーマ"
 
+#. translators: %s: The start time as saved, such as 14時.
+#: assets/js/build/admin/settings.js:2
+msgid ""
+"The start time \"%s\" does not read as a time in 24-hour form. Customers see "
+"it as it is. Enter the time again."
+msgstr ""
+"開始時間「%s」は 24 時間制の時刻として読めません。お客様にはこのまま表示され"
+"ます。時刻を入れ直してください。"
+
 #. translators: %d: number of plugins and themes
 #: assets/js/build/admin/settings.js:3
 msgid ""
@@ -2988,6 +3029,29 @@ msgstr "いいえ"
 #: assets/js/build/admin/settings.js:3
 msgid "Results of the checks"
 msgstr "チェックの結果"
+
+#. translators: %s: The end time as saved, such as 16時.
+#: assets/js/build/admin/settings.js:3
+msgid ""
+"The end time \"%s\" does not read as a time in 24-hour form. Customers see "
+"it as it is. Enter the time again."
+msgstr ""
+"終了時間「%s」は 24 時間制の時刻として読めません。お客様にはこのまま表示され"
+"ます。時刻を入れ直してください。"
+
+#: assets/js/build/admin/settings.js:3
+msgid ""
+"There is no start time, so customers see a time zone with the end time only."
+msgstr "開始時間が無いため、お客様には終了時間だけの時間帯が表示されます。"
+
+#: assets/js/build/admin/settings.js:3
+msgid ""
+"There is no end time, so customers see a time zone with the start time only."
+msgstr "終了時間が無いため、お客様には開始時間だけの時間帯が表示されます。"
+
+#: assets/js/build/admin/settings.js:3
+msgid "The start time is not earlier than the end time. Check the times."
+msgstr "開始時間が終了時間より前になっていません。時刻を確かめてください。"
 
 #. translators: %d: number of checks
 #: assets/js/build/admin/settings.js:4
@@ -4003,6 +4067,20 @@ msgid ""
 "Agency, in Japanese)"
 msgstr "特定商取引法ガイド：通信販売（消費者庁）"
 
+#: assets/js/build/admin/settings.js:1
+msgid ""
+"The format of the preferred delivery date saved to orders placed at the "
+"classic checkout. The dates customers choose from, and the dates of orders "
+"placed with the Checkout block (saved as Y-m-d), do not use it."
+msgstr ""
+"クラシックチェックアウトで入った注文に保存する、配達希望日の書き方です。お客"
+"様が選ぶ日付の表示と、チェックアウトブロックで入った注文の日付（Y-m-d で保"
+"存）には使いません。"
+
+#: assets/js/build/admin/settings.js:1
+msgid "Customers see the times in 24-hour form."
+msgstr "お客様には 24 時間制で表示されます。"
+
 #: assets/js/build/admin/settings.js:23
 msgid "Paid service by Shinobiashi Inc."
 msgstr "株式会社シノビアシの有料サービス"
@@ -4131,7 +4209,7 @@ msgstr "設定を読み込めませんでした"
 
 #: assets/js/build/admin/settings.js:18
 msgid "Settings saved successfully."
-msgstr "設定が正常に保存されました."
+msgstr "設定を保存しました。"
 
 #: assets/js/build/admin/settings.js:18
 msgid "Failed to save settings"
