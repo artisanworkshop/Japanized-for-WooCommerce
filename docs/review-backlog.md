@@ -496,3 +496,4 @@
 | 2026-12-15 | R1-L1 | Low | tests/e2e/admin-shipment-time-zones.spec.ts(feat/380-time-zone-missing-notice R1) | 「トグルのすぐ下」を `box.y > toggle.y` だけで確かめ、『配達時間指定必須』のトグルより上にあることは確かめていない | 未起票 |
 | 2026-12-15 | R1-4 | Low | src/js/jp4wc/admin/settings/components/ShipmentSettings.js(`hasTime()` の docblock)(feat/380-time-zone-missing-notice R1) | 「空の行は選べるものが無い」と書き、注意文の「時刻の無いものを選べる」と食い違っていた | R1-1 の修正(4275af5e)で同じ docblock を直した |
 | 2026-12-15 | R2-1 | Low | tests/e2e/admin-shipment-time-zones.spec.ts:139(feat/380-time-zone-missing-notice R2) | テスト名「…the classic checkout takes no order」が、R1-2 で「配送の要る注文」に絞った注意文と食い違う | 未起票 |
+| 2026-12-15 | G1-2 | Low | src/js/jp4wc/admin/settings/components/ShipmentSettings.js(`hasTime()`)(feat/380-time-zone-missing-notice G1、Copilot) | 数値の時刻(REST API に直接書いた行。画面は常に文字列を保存する)を「時刻なし」と数えるので、`{ start_time: 9, end_time: 12 }` のような行だけでも「空の行」の注意が出る。購入手続きは数値を印字する(ブロックは null の時刻の行を飛ばす)。保存時に時刻を文字列へ正規化すると両方がそろう | 未起票 |
