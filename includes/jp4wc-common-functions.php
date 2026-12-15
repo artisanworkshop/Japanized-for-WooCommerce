@@ -205,3 +205,87 @@ if ( ! function_exists( 'jp4wc_get_delivery_reception_period' ) ) {
 		return (int) $days;
 	}
 }
+
+if ( ! function_exists( 'jp4wc_normalize_delivery_time' ) ) {
+	/**
+	 * Normalize a start or end time of a delivery time zone.
+	 *
+	 * The value is sanitized and the spaces around it, ideographic ones too,
+	 * are dropped. A value that reads as a time of day, with half-width or
+	 * full-width digits and colon (9:00, １８：００), is written as HH:MM, the
+	 * form the time fields of the settings screen use and the one JP4WC PRO's
+	 * Yamato B2 export reads. Any other value is kept as it is: both checkouts
+	 * show it as entered, and rewriting a store's 14時 would change what
+	 * customers see without the store doing anything (#382).
+	 *
+	 * Up to 3.4.x the settings screen saved the times as they were posted.
+	 *
+	 * @since 3.5.0
+	 *
+	 * @param mixed $time The saved or posted time.
+	 * @return string The time as HH:MM when it reads as one, else the value as entered.
+	 */
+	function jp4wc_normalize_delivery_time( $time ) {
+		if ( ! is_string( $time ) && ! is_int( $time ) && ! is_float( $time ) ) {
+			return '';
+		}
+
+		$time    = sanitize_text_field( (string) $time );
+		$trimmed = preg_replace( '/^[\s\x{FEFF}]+|[\s\x{FEFF}]+$/u', '', $time );
+		$time    = null === $trimmed ? trim( $time ) : $trimmed;
+
+		$half_width = strtr(
+			$time,
+			array(
+				'０' => '0',
+				'１' => '1',
+				'２' => '2',
+				'３' => '3',
+				'４' => '4',
+				'５' => '5',
+				'６' => '6',
+				'７' => '7',
+				'８' => '8',
+				'９' => '9',
+				'：' => ':',
+			)
+		);
+		if ( preg_match( '/^([0-9]{1,2}):([0-5][0-9])$/D', $half_width, $matches ) && (int) $matches[1] <= 23 ) {
+			return sprintf( '%02d:%s', (int) $matches[1], $matches[2] );
+		}
+
+		return $time;
+	}
+}
+
+if ( ! function_exists( 'jp4wc_normalize_delivery_time_zones' ) ) {
+	/**
+	 * Normalize the rows of "Delivery time zone management".
+	 *
+	 * Each row keeps its start and end time, normalized by
+	 * jp4wc_normalize_delivery_time(), and the rows are numbered from 0, as the
+	 * classic checkout reads them. Only an entry that is not a row is dropped:
+	 * neither checkout can offer it. A row with a time that does not read as
+	 * one, with one time or with none is kept, since every tab of the settings
+	 * screen posts the rows, and dropping them would lose a store's rows on
+	 * the first save of any tab (the settings screen warns about such rows).
+	 *
+	 * @since 3.5.0
+	 *
+	 * @param array $rows The saved or posted rows.
+	 * @return array<int, array{start_time: string, end_time: string}>
+	 */
+	function jp4wc_normalize_delivery_time_zones( array $rows ) {
+		$normalized = array();
+		foreach ( $rows as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$normalized[] = array(
+				'start_time' => jp4wc_normalize_delivery_time( isset( $row['start_time'] ) ? $row['start_time'] : '' ),
+				'end_time'   => jp4wc_normalize_delivery_time( isset( $row['end_time'] ) ? $row['end_time'] : '' ),
+			);
+		}
+		return $normalized;
+	}
+}
