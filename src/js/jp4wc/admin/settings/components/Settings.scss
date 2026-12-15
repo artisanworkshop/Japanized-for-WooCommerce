@@ -169,9 +169,9 @@
 // admin menu, whose width follows WordPress's breakpoints: none up to 782px,
 // folded (36px) up to 960px unless the user keeps it open, else 160px. The
 // list lets clicks through; only the snackbar itself (about 600px at most)
-// takes them, so on a wide screen the Save Settings button, on the other
-// side, stays clear. Logical properties put it beside the menu on
-// right-to-left screens too, whichever of the two stylesheets is loaded.
+// takes them, so on a wide left-to-right screen the Save Settings button, on
+// the right, stays clear. Logical properties keep it beside the admin menu
+// on right-to-left screens too, whichever of the two stylesheets is loaded.
 .components-snackbar-list.jp4wc-settings-snackbars {
 	position: fixed;
 	bottom: 24px;
