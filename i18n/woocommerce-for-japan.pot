@@ -2556,6 +2556,12 @@ msgstr ""
 msgid "Plugins and themes"
 msgstr ""
 
+#. translators: %s: The start time as saved, such as 14時.
+#: assets/js/build/admin/settings.js:2
+#, js-format
+msgid "The start time \"%s\" does not read as a time in 24-hour form. Customers see it as it is. Enter the time again."
+msgstr ""
+
 #. translators: %d: number of plugins and themes
 #: assets/js/build/admin/settings.js:3
 #, js-format
@@ -2598,6 +2604,24 @@ msgstr ""
 
 #: assets/js/build/admin/settings.js:3
 msgid "Results of the checks"
+msgstr ""
+
+#. translators: %s: The end time as saved, such as 16時.
+#: assets/js/build/admin/settings.js:3
+#, js-format
+msgid "The end time \"%s\" does not read as a time in 24-hour form. Customers see it as it is. Enter the time again."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:3
+msgid "There is no start time, so customers see a time zone with the end time only."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:3
+msgid "There is no end time, so customers see a time zone with the start time only."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:3
+msgid "The start time is not earlier than the end time. Check the times."
 msgstr ""
 
 #. translators: %d: number of checks
@@ -3321,6 +3345,14 @@ msgstr ""
 
 #: assets/js/build/admin/settings.js:1
 msgid "Specified Commercial Transactions Act guide: mail order (Consumer Affairs Agency, in Japanese)"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "The format of the preferred delivery date saved to orders placed at the classic checkout. The dates customers choose from, and the dates of orders placed with the Checkout block (saved as Y-m-d), do not use it."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "Customers see the times in 24-hour form."
 msgstr ""
 
 #: assets/js/build/admin/settings.js:23

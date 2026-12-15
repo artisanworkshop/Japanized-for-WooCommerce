@@ -1,7 +1,7 @@
 /**
  * Shipment Settings Component
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import {
 	PanelBody,
 	PanelRow,
@@ -16,6 +16,26 @@ import { useState, useEffect } from '@wordpress/element';
 import TabSuggestion from './TabSuggestion';
 
 /**
+ * A time as the time fields of "Delivery time zone management" give it.
+ *
+ * The settings API writes a saved time that reads as one as HH:MM (#382).
+ */
+const TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+/**
+ * Formats a saved time for the settings screen.
+ *
+ * Rows written through the REST API may hold a number or nothing.
+ *
+ * @param {*} time A start or end time.
+ * @return {string} The time as text, '' when there is none.
+ */
+const timeText = ( time ) =>
+	typeof time === 'string' || typeof time === 'number'
+		? String( time ).trim()
+		: '';
+
+/**
  * Tells whether a time zone row has a start or an end time.
  *
  * Both checkouts offer every saved row, an empty one as an option with no
@@ -26,7 +46,7 @@ import TabSuggestion from './TabSuggestion';
  */
 const hasTime = ( zone ) =>
 	[ zone?.start_time, zone?.end_time ].some(
-		( time ) => typeof time === 'string' && time.trim() !== ''
+		( time ) => timeText( time ) !== ''
 	);
 
 /**
@@ -55,6 +75,106 @@ const missingTimeZones = ( settings, timeZones ) => {
 	return rows.some( hasTime ) ? '' : 'empty';
 };
 
+/**
+ * Tells what customers see wrong in a time zone row (#382).
+ *
+ * Both checkouts offer each row as its start and end time as they are saved,
+ * so a time that is not HH:MM, a row with one time and a row that ends before
+ * it starts are offered as they are. A row with neither time is left to the
+ * notice under "Delivery time zone" (#380).
+ *
+ * @param {Object} zone A row of "Delivery time zone management".
+ * @return {string[]} The warnings for the row, none when it is fine.
+ */
+const timeZoneWarnings = ( zone ) => {
+	const start = timeText( zone?.start_time );
+	const end = timeText( zone?.end_time );
+	const warnings = [];
+	if ( start === '' && end === '' ) {
+		return warnings;
+	}
+	if ( start !== '' && ! TIME_PATTERN.test( start ) ) {
+		warnings.push(
+			sprintf(
+				/* translators: %s: The start time as saved, such as 14時. */
+				__(
+					'The start time "%s" does not read as a time in 24-hour form. Customers see it as it is. Enter the time again.',
+					'woocommerce-for-japan'
+				),
+				start
+			)
+		);
+	}
+	if ( end !== '' && ! TIME_PATTERN.test( end ) ) {
+		warnings.push(
+			sprintf(
+				/* translators: %s: The end time as saved, such as 16時. */
+				__(
+					'The end time "%s" does not read as a time in 24-hour form. Customers see it as it is. Enter the time again.',
+					'woocommerce-for-japan'
+				),
+				end
+			)
+		);
+	}
+	if ( start === '' ) {
+		warnings.push(
+			__(
+				'There is no start time, so customers see a time zone with the end time only.',
+				'woocommerce-for-japan'
+			)
+		);
+	}
+	if ( end === '' ) {
+		warnings.push(
+			__(
+				'There is no end time, so customers see a time zone with the start time only.',
+				'woocommerce-for-japan'
+			)
+		);
+	}
+	if (
+		TIME_PATTERN.test( start ) &&
+		TIME_PATTERN.test( end ) &&
+		start >= end
+	) {
+		warnings.push(
+			__(
+				'The start time is not earlier than the end time. Check the times.',
+				'woocommerce-for-japan'
+			)
+		);
+	}
+	return warnings;
+};
+
+/**
+ * The choices of "Date format".
+ *
+ * A store may have saved another format on the settings screen of earlier
+ * versions (Y/m/d was filled in there), which the classic checkout still
+ * uses: it is offered too, so the field shows it (#382).
+ *
+ * @param {string} saved The saved format.
+ * @return {Array} The options.
+ */
+const dateFormatOptions = ( saved ) => {
+	const options = [
+		{ label: 'Y-m-d', value: 'Y-m-d' },
+		{ label: 'Y年m月d日', value: 'Y年m月d日' },
+		{ label: 'm/d/Y', value: 'm/d/Y' },
+		{ label: 'd/m/Y', value: 'd/m/Y' },
+	];
+	if (
+		typeof saved === 'string' &&
+		saved !== '' &&
+		! options.some( ( option ) => option.value === saved )
+	) {
+		options.push( { label: saved, value: saved } );
+	}
+	return options;
+};
+
 const ShipmentSettings = ( {
 	settings,
 	updateSetting,
@@ -62,7 +182,11 @@ const ShipmentSettings = ( {
 	saving,
 	suggestion,
 } ) => {
-	const [ timeZones, setTimeZones ] = useState( settings?.timeZones || [] );
+	// The rows are part of the settings, so a save from any tab posts them as
+	// edited, and the rows the save answers with are shown (#382).
+	const timeZones = Array.isArray( settings?.timeZones )
+		? settings.timeZones
+		: [];
 
 	// Panel open state management
 	const [ panelStates, setPanelStates ] = useState( () => {
@@ -91,27 +215,31 @@ const ShipmentSettings = ( {
 	};
 
 	const handleSave = () => {
-		// Ensure timeZones are included in the save
-		const updatedSettings = {
-			...settings,
-			timeZones,
-		};
-		saveSettings( updatedSettings );
+		saveSettings( settings );
 	};
 
 	const addTimeZone = () => {
-		setTimeZones( [ ...timeZones, { start_time: '', end_time: '' } ] );
+		updateSetting( 'timeZones', [
+			...timeZones,
+			{ start_time: '', end_time: '' },
+		] );
 	};
 
 	const removeTimeZone = ( index ) => {
-		const newTimeZones = timeZones.filter( ( _, i ) => i !== index );
-		setTimeZones( newTimeZones );
+		updateSetting(
+			'timeZones',
+			timeZones.filter( ( _, i ) => i !== index )
+		);
 	};
 
+	// A new row object, so the rows as loaded are never changed in place.
 	const updateTimeZone = ( index, field, value ) => {
-		const newTimeZones = [ ...timeZones ];
-		newTimeZones[ index ][ field ] = value;
-		setTimeZones( newTimeZones );
+		updateSetting(
+			'timeZones',
+			timeZones.map( ( zone, i ) =>
+				i === index ? { ...zone, [ field ]: value } : zone
+			)
+		);
 	};
 
 	// Follows the values being edited, as the Commercial Law tab does.
@@ -226,13 +354,14 @@ const ShipmentSettings = ( {
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom={ true }
 						label={ __( 'Date format', 'woocommerce-for-japan' ) }
+						help={ __(
+							'The format of the preferred delivery date saved to orders placed at the classic checkout. The dates customers choose from, and the dates of orders placed with the Checkout block (saved as Y-m-d), do not use it.',
+							'woocommerce-for-japan'
+						) }
 						value={ settings?.[ 'date-format' ] || 'Y-m-d' }
-						options={ [
-							{ label: 'Y-m-d', value: 'Y-m-d' },
-							{ label: 'Y年m月d日', value: 'Y年m月d日' },
-							{ label: 'm/d/Y', value: 'm/d/Y' },
-							{ label: 'd/m/Y', value: 'd/m/Y' },
-						] }
+						options={ dateFormatOptions(
+							settings?.[ 'date-format' ]
+						) }
 						onChange={ ( value ) =>
 							updateSetting( 'date-format', value )
 						}
@@ -585,72 +714,104 @@ const ShipmentSettings = ( {
 								'woocommerce-for-japan'
 							) }
 						</h4>
-						{ timeZones.map( ( zone, index ) => (
-							<div
-								key={ index }
-								style={ {
-									marginBottom: '10px',
-									padding: '10px',
-									border: '1px solid #ddd',
-									display: 'flex',
-									alignItems: 'flex-end',
-									gap: '10px',
-								} }
-							>
-								<div style={ { flex: 1 } }>
-									<TextControl
-										__next40pxDefaultSize
-										__nextHasNoMarginBottom={ true }
-										label={ __(
-											'Start Time',
-											'woocommerce-for-japan'
-										) }
-										value={ zone.start_time }
-										onChange={ ( value ) =>
-											updateTimeZone(
-												index,
-												'start_time',
-												value
-											)
-										}
-										placeholder="09:00"
-									/>
-								</div>
-								<div style={ { flex: 1 } }>
-									<TextControl
-										__next40pxDefaultSize
-										__nextHasNoMarginBottom={ true }
-										label={ __(
-											'End Time',
-											'woocommerce-for-japan'
-										) }
-										value={ zone.end_time }
-										onChange={ ( value ) =>
-											updateTimeZone(
-												index,
-												'end_time',
-												value
-											)
-										}
-										placeholder="12:00"
-									/>
-								</div>
-								<div style={ { paddingBottom: '8px' } }>
-									<Button
-										variant="secondary"
-										isDestructive
-										onClick={ () =>
-											removeTimeZone( index )
-										}
+						<p className="jp4wc-time-zone-help">
+							{ __(
+								'Customers see the times in 24-hour form.',
+								'woocommerce-for-japan'
+							) }
+						</p>
+						{ timeZones.map( ( zone, index ) => {
+							const warnings = timeZoneWarnings( zone );
+							return (
+								<div
+									key={ index }
+									className="jp4wc-time-zone-row"
+									style={ {
+										marginBottom: '10px',
+										padding: '10px',
+										border: '1px solid #ddd',
+									} }
+								>
+									<div
+										style={ {
+											display: 'flex',
+											alignItems: 'flex-end',
+											gap: '10px',
+										} }
 									>
-										{ __(
-											'Remove',
-											'woocommerce-for-japan'
-										) }
-									</Button>
+										<div style={ { flex: 1 } }>
+											<TextControl
+												__next40pxDefaultSize
+												__nextHasNoMarginBottom={ true }
+												type="time"
+												label={ __(
+													'Start Time',
+													'woocommerce-for-japan'
+												) }
+												value={ timeText(
+													zone?.start_time
+												) }
+												onChange={ ( value ) =>
+													updateTimeZone(
+														index,
+														'start_time',
+														value
+													)
+												}
+											/>
+										</div>
+										<div style={ { flex: 1 } }>
+											<TextControl
+												__next40pxDefaultSize
+												__nextHasNoMarginBottom={ true }
+												type="time"
+												label={ __(
+													'End Time',
+													'woocommerce-for-japan'
+												) }
+												value={ timeText(
+													zone?.end_time
+												) }
+												onChange={ ( value ) =>
+													updateTimeZone(
+														index,
+														'end_time',
+														value
+													)
+												}
+											/>
+										</div>
+										<div style={ { paddingBottom: '8px' } }>
+											<Button
+												variant="secondary"
+												isDestructive
+												onClick={ () =>
+													removeTimeZone( index )
+												}
+											>
+												{ __(
+													'Remove',
+													'woocommerce-for-japan'
+												) }
+											</Button>
+										</div>
+									</div>
+									{ warnings.length > 0 && (
+										<Notice
+											status="warning"
+											isDismissible={ false }
+											className="jp4wc-time-zone-row-notice"
+										>
+											{ warnings.map( ( warning ) => (
+												<p key={ warning }>
+													{ warning }
+												</p>
+											) ) }
+										</Notice>
+									) }
 								</div>
-							</div>
-						) ) }
+							);
+						} ) }
 						<Button variant="secondary" onClick={ addTimeZone }>
 							{ __( 'Add Time Zone', 'woocommerce-for-japan' ) }
 						</Button>
