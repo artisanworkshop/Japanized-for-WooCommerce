@@ -53,6 +53,34 @@ class WC_Paidy_Receiver_Paused_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The rows the receiver keeps to authorize requests, read from the
+	 * database: state tokens (options and legacy transients), signature
+	 * claims with the warning throttle, and event claims.
+	 *
+	 * @return array Option name => value.
+	 */
+	private function authorization_rows() {
+		global $wpdb;
+		$prefixes = array(
+			WC_Paidy_Apply_Receiver::STATE_OPTION_PREFIX,
+			'_transient_' . WC_Paidy_Apply_Receiver::STATE_OPTION_PREFIX,
+			'_transient_timeout_' . WC_Paidy_Apply_Receiver::STATE_OPTION_PREFIX,
+			WC_Paidy_Apply_Receiver::SIGNATURE_USED_PREFIX,
+			WC_Paidy_Apply_Receiver::EVENT_CLAIM_PREFIX,
+		);
+		$rows     = array();
+		foreach ( $prefixes as $prefix ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The rows as stored, not as cached.
+			$found = $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $prefix ) . '%' ) );
+			foreach ( $found as $row ) {
+				$rows[ $row->option_name ] = $row->option_value;
+			}
+		}
+		ksort( $rows );
+		return $rows;
+	}
+
+	/**
 	 * Every result, over every way a request can be authenticated.
 	 *
 	 * @return array
@@ -101,9 +129,13 @@ class WC_Paidy_Receiver_Paused_Test extends WP_UnitTestCase {
 			$request->set_header( WC_Paidy_Apply_Receiver::SIGNATURE_HEADER, hash_hmac( 'sha256', $timestamp . '.' . $request->get_body(), self::SITE_HASH ) );
 		}
 
-		$onboarding = get_option( 'woocommerce_paidy_on_boarding_settings' );
+		$onboarding    = get_option( 'woocommerce_paidy_on_boarding_settings' );
+		$authorization = $this->authorization_rows();
+		$this->assertArrayHasKey( WC_Paidy_Apply_Receiver::STATE_OPTION_PREFIX . self::TOKEN, $authorization );
 
 		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( $authorization, $this->authorization_rows(), 'A state token, signature claim or event claim changed.' );
 
 		$this->assertSame( $this->settings, get_option( 'woocommerce_paidy_settings' ), 'The keys changed.' );
 		$this->assertSame( 3, $onboarding['currentStep'] );
