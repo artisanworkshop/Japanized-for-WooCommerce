@@ -272,7 +272,8 @@ class JP4WC_Delivery_Time_Zone_Settings_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A malformed timeZones leaves the saved rows as they are.
+	 * A malformed timeZones leaves the saved rows as they are, including an
+	 * array that holds no row, such as a single row object instead of a list.
 	 */
 	public function test_a_malformed_value_leaves_the_saved_rows() {
 		$saved = array(
@@ -283,9 +284,20 @@ class JP4WC_Delivery_Time_Zone_Settings_Test extends WP_UnitTestCase {
 		);
 		update_option( 'wc4jp_time_zone_details', $saved );
 
-		foreach ( array( 'rows', 9, null, true ) as $value ) {
+		$values = array(
+			'rows',
+			9,
+			null,
+			true,
+			array(
+				'start_time' => '9:00',
+				'end_time'   => '12:00',
+			),
+			array( 'a' ),
+		);
+		foreach ( $values as $value ) {
 			$this->save_time_zones( $value );
-			$this->assertSame( $saved, get_option( 'wc4jp_time_zone_details' ) );
+			$this->assertSame( $saved, get_option( 'wc4jp_time_zone_details' ), wp_json_encode( $value ) );
 		}
 	}
 
