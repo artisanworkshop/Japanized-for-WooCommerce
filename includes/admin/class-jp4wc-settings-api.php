@@ -199,13 +199,19 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 				continue;
 			}
 			if ( 'timeZones' === $key ) {
-				// A malformed value leaves the saved rows as they are. Every tab
-				// posts the rows, so the rows are sanitized and their times
-				// normalized, and none is dropped (#382).
+				// A malformed value leaves the saved rows as they are: one that
+				// is not an array, or one that holds no row (a single row object
+				// instead of a list). Every tab posts the rows, so the rows are
+				// sanitized and their times normalized, and none is dropped
+				// (#382).
 				if ( ! is_array( $value ) ) {
 					continue;
 				}
-				update_option( 'wc4jp_time_zone_details', jp4wc_normalize_delivery_time_zones( $value ) );
+				$time_zones = jp4wc_normalize_delivery_time_zones( $value );
+				if ( array() === $time_zones && array() !== $value ) {
+					continue;
+				}
+				update_option( 'wc4jp_time_zone_details', $time_zones );
 			} else {
 				$option_name = isset( $option_map[ $key ] ) ? $option_map[ $key ] : $this->prefix . $key;
 				if ( 'delivery-time-morning-label' === $key ) {
