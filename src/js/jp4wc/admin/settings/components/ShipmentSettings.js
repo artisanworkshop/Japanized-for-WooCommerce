@@ -36,6 +36,22 @@ const timeText = ( time ) =>
 		: '';
 
 /**
+ * The value a time field shows for a saved time.
+ *
+ * A time field shows only HH:MM. Another value, such as 14時, is given to it as
+ * '' and stays in the row, so it is saved as it is and the row's warning names
+ * it: given as it is, the browser emptied the field on each render, which also
+ * dropped a time being typed, and showed 09:00:00 as 09:00 (#382).
+ *
+ * @param {*} time A start or end time.
+ * @return {string} The time as HH:MM, '' otherwise.
+ */
+const fieldTime = ( time ) => {
+	const text = timeText( time );
+	return TIME_PATTERN.test( text ) ? text : '';
+};
+
+/**
  * Tells whether a time zone row has a start or an end time.
  *
  * Both checkouts offer every saved row, an empty one as an option with no
@@ -748,7 +764,7 @@ const ShipmentSettings = ( {
 													'Start Time',
 													'woocommerce-for-japan'
 												) }
-												value={ timeText(
+												value={ fieldTime(
 													zone?.start_time
 												) }
 												onChange={ ( value ) =>
@@ -769,7 +785,7 @@ const ShipmentSettings = ( {
 													'End Time',
 													'woocommerce-for-japan'
 												) }
-												value={ timeText(
+												value={ fieldTime(
 													zone?.end_time
 												) }
 												onChange={ ( value ) =>
