@@ -4,8 +4,8 @@
 - タスク: issue #378 『JP4WC 設定』の保存の通知を画面下のスナックバーに出す（auto-commit）
 - 開始: 2026-12-15
 - PR: #416 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/416
-- 現在のステップ: 6(G2 依頼: Copilot のみ)
-- Copilot: 依頼 1 回 / 未収束(G1-1 本文のみ・保留)
+- 現在のステップ: 8(完了。マージ待ち)
+- Copilot: 依頼 2 回 / 収束(G2 で G1-1 の繰り返しのみ)
 - Codex: 依頼 1 回 / 収束(G1 で新規指摘なし)
 
 ## 決定（2026-12-15、計画承認時）
@@ -21,3 +21,5 @@
 | 2026-12-15 | 3 | review-loop R1(Medium 3 件修正: 899b1b1f・94b18954・d2755725、Low 4 件同時修正、対象外 4 件 + Low 1 件 backlog)→ R2 APPROVE(R2-1 修正 fd028e74、R2-2 backlog) |
 | 2026-12-15 09:50 | 4 | upstream へ push(HEAD c44aa5db、T=2026-12-15T00:49:53Z)、PR #416 作成(milestone Version 3.5.0、enhancement) |
 | 2026-12-15 10:00 | 7 | G1: CI green、Codex 0 件(収束)、Copilot スレッド 0・本文 1 件(G1-1 PRO の E2E のセレクター、R1-X1 と同じ → 保留)。修正なし(auto-commit) |
+| 2026-12-15 10:12 | 7 | G2(Copilot のみ、650cb93e): スレッド 0、本文は G1-1 の繰り返し → 収束。CI green |
+| 2026-12-15 10:15 | 8 | 最終報告 |
