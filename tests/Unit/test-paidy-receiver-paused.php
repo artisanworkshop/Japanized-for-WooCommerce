@@ -55,7 +55,7 @@ class WC_Paidy_Receiver_Paused_Test extends WP_UnitTestCase {
 	/**
 	 * The rows the receiver keeps to authorize requests, read from the
 	 * database: state tokens (options and legacy transients), signature
-	 * claims with the warning throttle, and event claims.
+	 * claims, the signature warning throttle (a transient) and event claims.
 	 *
 	 * @return array Option name => value.
 	 */
@@ -66,6 +66,8 @@ class WC_Paidy_Receiver_Paused_Test extends WP_UnitTestCase {
 			'_transient_' . WC_Paidy_Apply_Receiver::STATE_OPTION_PREFIX,
 			'_transient_timeout_' . WC_Paidy_Apply_Receiver::STATE_OPTION_PREFIX,
 			WC_Paidy_Apply_Receiver::SIGNATURE_USED_PREFIX,
+			'_transient_' . WC_Paidy_Apply_Receiver::SIGNATURE_WARNING_THROTTLE,
+			'_transient_timeout_' . WC_Paidy_Apply_Receiver::SIGNATURE_WARNING_THROTTLE,
 			WC_Paidy_Apply_Receiver::EVENT_CLAIM_PREFIX,
 		);
 		$rows     = array();
