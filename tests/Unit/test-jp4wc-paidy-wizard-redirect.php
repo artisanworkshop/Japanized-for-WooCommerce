@@ -12,6 +12,8 @@
  * @package Japanized_For_WooCommerce
  */
 
+use Automattic\Jetpack\Constants;
+
 /**
  * JP4WC_Paidy_Wizard_Redirect_Test
  */
@@ -52,6 +54,8 @@ class JP4WC_Paidy_Wizard_Redirect_Test extends WP_UnitTestCase {
 		$this->assertTrue( class_exists( 'JP4WC_Install' ) );
 		$this->assertTrue( function_exists( 'paidy_redirect_to_wizard' ) );
 		$this->assertTrue( class_exists( 'WC_Gateway_Paidy' ) );
+		// The function reads WP_CLI through it, so a test can set WP-CLI (#417).
+		$this->assertTrue( class_exists( 'Automattic\Jetpack\Constants' ) );
 
 		// An update runs on an admin request, where get_plugins() and get_dropins() are loaded.
 		require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -73,6 +77,7 @@ class JP4WC_Paidy_Wizard_Redirect_Test extends WP_UnitTestCase {
 	public function tearDown(): void {
 		remove_filter( 'pre_http_request', array( $this, 'record_request' ), 10 );
 		remove_filter( 'wp_doing_ajax', '__return_true' );
+		Constants::clear_single_constant( 'WP_CLI' );
 		delete_transient( self::ORDERS_CACHE );
 		if ( null === $this->request_method ) {
 			unset( $_SERVER['REQUEST_METHOD'] );
@@ -299,6 +304,29 @@ class JP4WC_Paidy_Wizard_Redirect_Test extends WP_UnitTestCase {
 
 		// The admin page a store manager opens next decides.
 		$this->assertNotNull( $this->redirect_to_wizard() );
+		$this->assertFalse( get_option( self::FLAG, false ) );
+	}
+
+	/**
+	 * WP-CLI keeps the flag (#417).
+	 *
+	 * From 3.0, WP-CLI runs `wp plugin` and `wp theme` in the admin context,
+	 * as an administrator's GET of an admin page: everything else here is
+	 * what a browser sends. It cancels the redirect, and the exit after it
+	 * ended the command unrun with status 0.
+	 */
+	public function test_wp_cli_keeps_the_flag() {
+		$this->log_in_store_manager();
+		$this->make_redirect_due();
+		update_option( self::FLAG, true );
+
+		Constants::set_constant( 'WP_CLI', true );
+		$this->assertNull( $this->redirect_to_wizard() );
+		$this->assertNotFalse( get_option( self::FLAG, false ) );
+
+		// The admin page a store manager opens next decides.
+		Constants::clear_single_constant( 'WP_CLI' );
+		$this->assertSame( admin_url( 'admin.php?page=wc-admin&path=%2Fpaidy-on-boarding' ), $this->redirect_to_wizard() );
 		$this->assertFalse( get_option( self::FLAG, false ) );
 	}
 }
