@@ -9,10 +9,51 @@ import {
 	TextControl,
 	Button,
 	SelectControl,
+	Notice,
 	__experimentalNumberControl as NumberControl,
 } from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
 import TabSuggestion from './TabSuggestion';
+
+/**
+ * Tells whether a time zone row has a start or an end time.
+ *
+ * Both checkouts offer every saved row, an empty one as an option with no
+ * times, so such a row gives customers nothing to choose.
+ *
+ * @param {Object} zone A row of "Delivery time zone management".
+ * @return {boolean} Whether the row has a time.
+ */
+const hasTime = ( zone ) =>
+	[ zone?.start_time, zone?.end_time ].some(
+		( time ) => typeof time === 'string' && time.trim() !== ''
+	);
+
+/**
+ * Tells why customers have no delivery time zone to choose (#380).
+ *
+ * The Checkout block registers its field only with at least one option, and
+ * the classic checkout shows a select without any; the options are "Morning"
+ * when it is on and one per row.
+ *
+ * @param {Object} settings  The settings being edited.
+ * @param {Array}  timeZones The rows being edited.
+ * @return {string} 'none' without any row, 'empty' with rows that have no
+ *                  times, '' when there is something to choose or the field is off.
+ */
+const missingTimeZones = ( settings, timeZones ) => {
+	if (
+		settings?.[ 'delivery-time-zone' ] !== '1' ||
+		settings?.[ 'delivery-time-morning' ] === '1'
+	) {
+		return '';
+	}
+	const rows = Array.isArray( timeZones ) ? timeZones : [];
+	if ( rows.length === 0 ) {
+		return 'none';
+	}
+	return rows.some( hasTime ) ? '' : 'empty';
+};
 
 const ShipmentSettings = ( {
 	settings,
@@ -72,6 +113,9 @@ const ShipmentSettings = ( {
 		newTimeZones[ index ][ field ] = value;
 		setTimeZones( newTimeZones );
 	};
+
+	// Follows the values being edited, as the Commercial Law tab does.
+	const missing = missingTimeZones( settings, timeZones );
 
 	return (
 		<div className="jp4wc-shipment-settings">
@@ -394,6 +438,42 @@ const ShipmentSettings = ( {
 						}
 					/>
 				</PanelRow>
+
+				{ missing && (
+					<Notice
+						status="warning"
+						isDismissible={ false }
+						className="jp4wc-time-zone-missing-notice"
+					>
+						{ missing === 'none' ? (
+							<>
+								<p>
+									{ __(
+										'There is no delivery time zone, and "Morning" is off. With these settings, the Checkout block does not show the delivery time zone field, and the classic checkout shows it with no time zone to choose. Add a time zone under "Delivery time zone management" below, or turn on the option that shows "Morning" as the first time zone.',
+										'woocommerce-for-japan'
+									) }
+								</p>
+								{ settings?.[
+									'delivery-time-zone-required'
+								] === '1' && (
+									<p>
+										{ __(
+											'As "Delivery time zone required" is also on, no order can be placed at the classic checkout.',
+											'woocommerce-for-japan'
+										) }
+									</p>
+								) }
+							</>
+						) : (
+							<p>
+								{ __(
+									'The time zone rows have neither a start time nor an end time. With these settings, every time zone customers can choose has no times. Enter the times, or remove the empty rows.',
+									'woocommerce-for-japan'
+								) }
+							</p>
+						) }
+					</Notice>
+				) }
 
 				<PanelRow>
 					<ToggleControl
