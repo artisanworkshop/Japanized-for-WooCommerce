@@ -46,13 +46,18 @@ const isRoute = ( route: string ) => ( url: URL ) =>
 
 /**
  * Answers the settings GET with the site's settings and the given ones, and
- * the POST with what was posted.
+ * the POST with what was posted, or with the given ones put over it.
  *
- * @param page  Page.
- * @param saved Settings the GET answers in place of the site's.
+ * @param page   Page.
+ * @param saved  Settings the GET answers in place of the site's.
+ * @param answer Settings the POST answers in place of the posted ones.
  * @return The bodies posted, and the page errors.
  */
-const answerWith = async ( page: Page, saved: Record< string, unknown > ) => {
+const answerWith = async (
+	page: Page,
+	saved: Record< string, unknown >,
+	answer: Record< string, unknown > = {}
+) => {
 	const errors: string[] = [];
 	page.on( 'pageerror', ( err ) => errors.push( err.message ) );
 	const posts: Record< string, unknown >[] = [];
@@ -60,7 +65,7 @@ const answerWith = async ( page: Page, saved: Record< string, unknown > ) => {
 		if ( route.request().method() === 'POST' ) {
 			const body = route.request().postDataJSON();
 			posts.push( body );
-			await route.fulfill( { json: body } );
+			await route.fulfill( { json: { ...body, ...answer } } );
 			return;
 		}
 		const response = await route.fetch();
@@ -213,8 +218,9 @@ test.describe( 'No delivery time zone to choose (#380)', () => {
 		);
 	} );
 
-	// Only written through the REST API, whose GET answers such times as text
-	// since #382: a number is a time that does not read as one, not no time.
+	// Only written through the REST API. The GET answers such times as text
+	// since #382, and this stub answers them as saved, as earlier versions
+	// did: a number is a time that does not read as one, not no time.
 	test( 'a saved row whose times are not text does not break the tab', async ( {
 		page,
 	} ) => {
@@ -427,12 +433,70 @@ test.describe( 'The times of the time zones (#382)', () => {
 			{ start_time: '18:00', end_time: '20:00' },
 		] );
 
-		// Back on the Shipment tab, the rows are the ones the save answered.
+		// Back on the Shipment tab, the rows are the edited ones.
 		await page.getByRole( 'tab', { name: 'Shipment Settings' } ).click();
 		await expect( rows( page ) ).toHaveCount( 2 );
 		await expect(
 			rows( page ).nth( 1 ).getByLabel( 'End Time' )
 		).toHaveValue( '20:00' );
+	} );
+
+	test( 'the rows the save answers with are shown', async ( { page } ) => {
+		// The answer stands in for the rows as the server wrote them.
+		await answerWith(
+			page,
+			{
+				...NOTHING_TO_CHOOSE,
+				timeZones: [ { start_time: '14時', end_time: '16:00' } ],
+			},
+			{ timeZones: [ { start_time: '14:00', end_time: '16:00' } ] }
+		);
+		await openShipmentTab( page );
+		const start = page.getByLabel( 'Start Time' );
+		await expect( start ).toHaveValue( '' );
+		await expect( rowNotice( page, 0 ) ).toHaveCount( 1 );
+
+		await page.getByRole( 'button', { name: 'Save Settings' } ).click();
+		await expect(
+			page
+				.locator( '.jp4wc-settings-snackbars .components-snackbar' )
+				.filter( { hasText: 'Settings saved successfully.' } )
+		).toBeVisible();
+		await expect( start ).toHaveValue( '14:00' );
+		await expect(
+			page.locator( '.jp4wc-time-zone-row-notice' )
+		).toHaveCount( 0 );
+	} );
+
+	test( 'a time field shows only HH:MM, and keeps a time being typed', async ( {
+		page,
+	} ) => {
+		await answerWith( page, {
+			...NOTHING_TO_CHOOSE,
+			timeZones: [ { start_time: '09:00:00', end_time: '16:00' } ],
+		} );
+		await openShipmentTab( page );
+
+		// The browser would show 09:00:00 as 09:00, which the warning says
+		// customers do not see.
+		const start = page.getByLabel( 'Start Time' );
+		await expect( start ).toHaveValue( '' );
+		await expect( rowNotice( page, 0 ) ).toHaveText(
+			'The start time "09:00:00" does not read as a time in 24-hour form. Customers see it as it is. Enter the time again.'
+		);
+
+		// The hours alone are not a time yet: the field holds them while the
+		// end time changes and the tab renders again.
+		await start.click();
+		await page.keyboard.type( '15' );
+		const typing = () =>
+			start.evaluate(
+				( input: HTMLInputElement ) => input.validity.badInput
+			);
+		expect( await typing() ).toBe( true );
+		await page.getByLabel( 'End Time' ).fill( '17:00' );
+		await expect( page.getByLabel( 'End Time' ) ).toHaveValue( '17:00' );
+		expect( await typing() ).toBe( true );
 	} );
 
 	test( '"Date format" says what it is used for and shows the saved format', async ( {
