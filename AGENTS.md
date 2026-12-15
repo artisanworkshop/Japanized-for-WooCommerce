@@ -70,6 +70,7 @@ Report defects that change behaviour: security holes, data loss, wrong results, 
 - `jp4wc_security_check_updates_automatically` and `jp4wc_security_findings_updated` are used by JP4WC Pro: keep their names and arguments. The action fires only when `JP4WC_Security_Feed::rescan()` kept its write (CLAUDE.md, #300).
 - `@since` and "since x.y.z" name the first release tag that will contain the change. That is the next version after the last pushed tag, which may be a minor or major step (the security check code says 3.0.0 after 2.9.20). Once a bump PR merges, the readme `Stable tag` already names it.
 - The `.components-panel` rules in `Settings.scss` style JP4WC PRO's settings tabs, which wrap their panels in a `<Panel>` through the `jp4wc.settings.tabContent` filter: they are not dead code although this plugin's own tabs have no `<Panel>` (#392).
+- The settings save result is a snackbar at the bottom of the screen (`Settings.js`, `.jp4wc-settings-snackbars`); a failed save stays until it is closed. JP4WC PRO's E2E waits for its text, so a change to where or how it shows needs a jp4wc-pro issue. `Settings.scss` positions things horizontally with logical properties (`inset-inline-*`): right-to-left screens load `settings.css`, since `settings-rtl.css` is not registered (#378).
 
 ### Packaging and disclosure
 
