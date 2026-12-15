@@ -115,6 +115,8 @@ class JP4WC_Delivery_Time_Zone_Settings_Test extends WP_UnitTestCase {
 			'full-width hour in kanji'      => array( '１４時', '１４時' ),
 			'hour and minute in kanji'      => array( '14時30分', '14時30分' ),
 			'24:00'                         => array( '24:00', '24:00' ),
+			// Left in full width: only a value that reads as a time is rewritten.
+			'full-width 24:00'              => array( '２４：００', '２４：００' ),
 			'minute 60'                     => array( '9:60', '9:60' ),
 			'seconds'                       => array( '09:00:00', '09:00:00' ),
 			'three-digit hour'              => array( '009:00', '009:00' ),
