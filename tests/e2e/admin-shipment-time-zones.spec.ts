@@ -473,20 +473,25 @@ test.describe( 'The times of the time zones (#382)', () => {
 	} ) => {
 		await answerWith( page, {
 			...NOTHING_TO_CHOOSE,
-			timeZones: [ { start_time: '09:00:00', end_time: '16:00' } ],
+			timeZones: [
+				{ start_time: '09:00:00', end_time: '16:00' },
+				{ start_time: '14時', end_time: '16:00' },
+			],
 		} );
 		await openShipmentTab( page );
 
 		// The browser would show 09:00:00 as 09:00, which the warning says
 		// customers do not see.
-		const start = page.getByLabel( 'Start Time' );
-		await expect( start ).toHaveValue( '' );
+		await expect(
+			rows( page ).nth( 0 ).getByLabel( 'Start Time' )
+		).toHaveValue( '' );
 		await expect( rowNotice( page, 0 ) ).toHaveText(
 			'The start time "09:00:00" does not read as a time in 24-hour form. Customers see it as it is. Enter the time again.'
 		);
 
-		// The hours alone are not a time yet: the field holds them while the
-		// end time changes and the tab renders again.
+		// The hours alone are not a time yet. Given 14時 again on each render,
+		// the browser emptied the field and dropped them.
+		const start = rows( page ).nth( 1 ).getByLabel( 'Start Time' );
 		await start.click();
 		await page.keyboard.type( '15' );
 		const typing = () =>
@@ -494,8 +499,9 @@ test.describe( 'The times of the time zones (#382)', () => {
 				( input: HTMLInputElement ) => input.validity.badInput
 			);
 		expect( await typing() ).toBe( true );
-		await page.getByLabel( 'End Time' ).fill( '17:00' );
-		await expect( page.getByLabel( 'End Time' ) ).toHaveValue( '17:00' );
+		await rows( page ).nth( 1 ).getByLabel( 'End Time' ).fill( '' );
+		// Shown only once the tab has rendered again.
+		await expect( rowNotice( page, 1 ) ).toContainText( NO_END );
 		expect( await typing() ).toBe( true );
 	} );
 
