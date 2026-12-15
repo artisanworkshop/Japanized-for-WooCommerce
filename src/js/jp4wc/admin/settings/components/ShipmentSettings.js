@@ -19,7 +19,7 @@ import TabSuggestion from './TabSuggestion';
  * Tells whether a time zone row has a start or an end time.
  *
  * Both checkouts offer every saved row, an empty one as an option with no
- * times, so such a row gives customers nothing to choose.
+ * times ("-"), so such a row gives customers no time to choose.
  *
  * @param {Object} zone A row of "Delivery time zone management".
  * @return {boolean} Whether the row has a time.
@@ -458,7 +458,7 @@ const ShipmentSettings = ( {
 								] === '1' && (
 									<p>
 										{ __(
-											'As "Delivery time zone required" is also on, no order can be placed at the classic checkout.',
+											'As "Delivery time zone required" is also on, no order that needs shipping can be placed at the classic checkout.',
 											'woocommerce-for-japan'
 										) }
 									</p>
@@ -467,7 +467,7 @@ const ShipmentSettings = ( {
 						) : (
 							<p>
 								{ __(
-									'The time zone rows have neither a start time nor an end time. With these settings, every time zone customers can choose has no times. Enter the times, or remove the empty rows.',
+									'The time zone rows have neither a start time nor an end time. With these settings, every time zone customers can choose has no times. Enter the start and end times, or remove the empty rows and turn on the option that shows "Morning" as the first time zone.',
 									'woocommerce-for-japan'
 								) }
 							</p>

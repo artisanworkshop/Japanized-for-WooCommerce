@@ -2048,11 +2048,11 @@ msgid "There is no delivery time zone, and \"Morning\" is off. With these settin
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
-msgid "As \"Delivery time zone required\" is also on, no order can be placed at the classic checkout."
+msgid "As \"Delivery time zone required\" is also on, no order that needs shipping can be placed at the classic checkout."
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
-msgid "The time zone rows have neither a start time nor an end time. With these settings, every time zone customers can choose has no times. Enter the times, or remove the empty rows."
+msgid "The time zone rows have neither a start time nor an end time. With these settings, every time zone customers can choose has no times. Enter the start and end times, or remove the empty rows and turn on the option that shows \"Morning\" as the first time zone."
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
