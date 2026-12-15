@@ -218,6 +218,7 @@ Yes, Japanized for WooCommerce is completely free and open source under the GPLv
 * **Fixed** - The settings screen saved the delivery time zone rows without sanitizing them (#382)
 * **Fixed** - Time zone rows edited on the Shipment tab were not saved when the settings were then saved from another tab (#382)
 * **Changed** - "Date format" now says that it is the format of the delivery date saved with classic checkout orders, and shows a saved format other than its four choices, such as Y/m/d, instead of the first choice (#382)
+* **Changed** - Paidy review results and API keys are not received automatically for now; enter the keys from Paidy on the Paidy settings screen (#420)
 
 = 3.4.3 - 2026-12-14 =
 * **Fixed** - Applying for Paidy from the "Easy setup for Paidy payment" screen now sends the application on a store that has never saved the Paidy payment settings. Since 2.8.3 such a store was shown "Status: Under review" while nothing reached Paidy. The screen now shows "Under review" with the application ID only after the application was accepted, and keeps the filled-in form with an error message when it could not be sent (#404)
