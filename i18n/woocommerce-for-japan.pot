@@ -2044,6 +2044,18 @@ msgid "Check it if you want to use delivery time zone."
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
+msgid "There is no delivery time zone, and \"Morning\" is off. With these settings, the Checkout block does not show the delivery time zone field, and the classic checkout shows it with no time zone to choose. Add a time zone under \"Delivery time zone management\" below, or turn on the option that shows \"Morning\" as the first time zone."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "As \"Delivery time zone required\" is also on, no order can be placed at the classic checkout."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
+msgid "The time zone rows have neither a start time nor an end time. With these settings, every time zone customers can choose has no times. Enter the times, or remove the empty rows."
+msgstr ""
+
+#: assets/js/build/admin/settings.js:1
 msgid "Delivery time zone required"
 msgstr ""
 
