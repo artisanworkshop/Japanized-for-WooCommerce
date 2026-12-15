@@ -1661,6 +1661,10 @@ msgstr ""
 msgid "Paidy onboarding is not configured."
 msgstr "Paidyのオンボーディング設定が行われていません。"
 
+#: includes/gateways/paidy/class-wc-paidy-apply-receiver.php:629
+msgid "Paidy onboarding results are not accepted at the moment."
+msgstr "Paidyのオンボーディングの結果は、現在受け付けていません。"
+
 #: includes/gateways/paidy/class-wc-paidy-apply-receiver.php:618
 msgid "Invalid application ID format."
 msgstr "アプリケーションIDの形式が不正です。"

@@ -626,7 +626,7 @@ class WC_Paidy_Apply_Receiver {
 		if ( ! self::is_receiving_enabled() ) {
 			return new WP_Error(
 				'paidy_receiver_paused',
-				'Paidy onboarding results are not accepted at the moment.',
+				__( 'Paidy onboarding results are not accepted at the moment.', 'woocommerce-for-japan' ),
 				array( 'status' => 503 )
 			);
 		}
