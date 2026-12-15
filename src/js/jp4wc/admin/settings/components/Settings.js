@@ -50,8 +50,8 @@ const Settings = () => {
 	// The settings could not be loaded: shown above the tabs.
 	const [ error, setError ] = useState( null );
 	// The result of the last save, shown at the bottom of the screen, where
-	// the Save Settings button of every tab is (#378). A new id each time
-	// restarts the snackbar's own timer.
+	// the Save Settings button of every tab is (#378). A new id makes each
+	// result a new snackbar, read out again even when the text is the same.
 	const [ snackbars, setSnackbars ] = useState( [] );
 	const snackbarCount = useRef( 0 );
 	// The saved "Hide recommendations", not the toggle being edited: the server
@@ -111,16 +111,20 @@ const Settings = () => {
 	/**
 	 * Shows the result of a save in place of the previous one.
 	 *
-	 * @param {string}  content         Message.
-	 * @param {boolean} explicitDismiss Whether it stays until it is closed.
+	 * A failure stays until it is closed and is read out at once, as an
+	 * error notice is.
+	 *
+	 * @param {string}  content Message.
+	 * @param {boolean} failed  Whether the save failed.
 	 */
-	const showSaveResult = ( content, explicitDismiss = false ) => {
+	const showSaveResult = ( content, failed = false ) => {
 		snackbarCount.current += 1;
 		setSnackbars( [
 			{
 				id: `jp4wc-settings-${ snackbarCount.current }`,
 				content,
-				explicitDismiss,
+				explicitDismiss: failed,
+				politeness: failed ? 'assertive' : 'polite',
 			},
 		] );
 	};
@@ -128,7 +132,6 @@ const Settings = () => {
 	const saveSettings = async ( updatedSettings ) => {
 		setSaving( true );
 		setSnackbars( [] );
-		setError( null );
 
 		try {
 			const response = await apiFetch( {
@@ -138,6 +141,8 @@ const Settings = () => {
 			} );
 
 			setSettings( response );
+			// The saved settings are loaded now.
+			setError( null );
 			setHideRecommendations(
 				response?.[ 'hide-recommendations' ] === '1'
 			);
@@ -146,7 +151,6 @@ const Settings = () => {
 				__( 'Settings saved successfully.', 'woocommerce-for-japan' )
 			);
 		} catch ( err ) {
-			// A failure stays until it is closed.
 			showSaveResult(
 				err.message ||
 					__( 'Failed to save settings', 'woocommerce-for-japan' ),
