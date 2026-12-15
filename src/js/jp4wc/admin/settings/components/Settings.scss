@@ -164,6 +164,40 @@
 	}
 }
 
+// The result of a save, at the bottom of the screen whatever the scroll
+// position (#378). Like the block editor's snackbars, it starts right of the
+// admin menu, whose width follows WordPress's breakpoints: none up to 782px,
+// folded (36px) up to 960px unless the user keeps it open, else 160px. The
+// list lets clicks through; only the snackbar itself, at most 560px wide,
+// takes them, and the Save Settings button is on the right.
+.components-snackbar-list.jp4wc-settings-snackbars {
+	position: fixed;
+	bottom: 24px;
+	left: 0;
+	right: 0;
+	width: auto;
+	padding: 0 16px;
+	box-sizing: border-box;
+}
+
+@media screen and (min-width: 783px) {
+
+	.components-snackbar-list.jp4wc-settings-snackbars {
+		left: 160px;
+	}
+
+	.folded .components-snackbar-list.jp4wc-settings-snackbars {
+		left: 36px;
+	}
+}
+
+@media screen and (min-width: 783px) and (max-width: 960px) {
+
+	.auto-fold .components-snackbar-list.jp4wc-settings-snackbars {
+		left: 36px;
+	}
+}
+
 // General Settings Specific Styles
 .jp4wc-general-settings {
 	.components-notice {
