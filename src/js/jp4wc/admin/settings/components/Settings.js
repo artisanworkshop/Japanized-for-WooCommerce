@@ -3,7 +3,7 @@
  */
 import { useState, useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { TabPanel, Notice, Spinner } from '@wordpress/components';
+import { TabPanel, Notice, Spinner, SnackbarList } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
 import { applyFilters } from '@wordpress/hooks';
 
@@ -47,8 +47,13 @@ const Settings = () => {
 	const [ settings, setSettings ] = useState( null );
 	const [ loading, setLoading ] = useState( true );
 	const [ saving, setSaving ] = useState( false );
-	const [ message, setMessage ] = useState( null );
+	// The settings could not be loaded: shown above the tabs.
 	const [ error, setError ] = useState( null );
+	// The result of the last save, shown at the bottom of the screen, where
+	// the Save Settings button of every tab is (#378). A new id each time
+	// restarts the snackbar's own timer.
+	const [ snackbars, setSnackbars ] = useState( [] );
+	const snackbarCount = useRef( 0 );
 	// The saved "Hide recommendations", not the toggle being edited: the server
 	// chooses the recommendation with the saved one.
 	const [ hideRecommendations, setHideRecommendations ] = useState( false );
@@ -103,9 +108,26 @@ const Settings = () => {
 		}
 	};
 
+	/**
+	 * Shows the result of a save in place of the previous one.
+	 *
+	 * @param {string}  content         Message.
+	 * @param {boolean} explicitDismiss Whether it stays until it is closed.
+	 */
+	const showSaveResult = ( content, explicitDismiss = false ) => {
+		snackbarCount.current += 1;
+		setSnackbars( [
+			{
+				id: `jp4wc-settings-${ snackbarCount.current }`,
+				content,
+				explicitDismiss,
+			},
+		] );
+	};
+
 	const saveSettings = async ( updatedSettings ) => {
 		setSaving( true );
-		setMessage( null );
+		setSnackbars( [] );
 		setError( null );
 
 		try {
@@ -120,16 +142,15 @@ const Settings = () => {
 				response?.[ 'hide-recommendations' ] === '1'
 			);
 			loadTabSuggestions();
-			setMessage(
+			showSaveResult(
 				__( 'Settings saved successfully.', 'woocommerce-for-japan' )
 			);
-
-			// Clear message after 3 seconds
-			setTimeout( () => setMessage( null ), 3000 );
 		} catch ( err ) {
-			setError(
+			// A failure stays until it is closed.
+			showSaveResult(
 				err.message ||
-					__( 'Failed to save settings', 'woocommerce-for-japan' )
+					__( 'Failed to save settings', 'woocommerce-for-japan' ),
+				true
 			);
 		} finally {
 			setSaving( false );
@@ -204,16 +225,6 @@ const Settings = () => {
 					) }
 				</h1>
 			</div>
-
-			{ message && (
-				<Notice
-					status="success"
-					isDismissible
-					onRemove={ () => setMessage( null ) }
-				>
-					{ message }
-				</Notice>
-			) }
 
 			{ error && (
 				<Notice
@@ -300,6 +311,16 @@ const Settings = () => {
 					</div>
 				) }
 			</TabPanel>
+
+			<SnackbarList
+				className="jp4wc-settings-snackbars"
+				notices={ snackbars }
+				onRemove={ ( id ) =>
+					setSnackbars( ( list ) =>
+						list.filter( ( snackbar ) => snackbar.id !== id )
+					)
+				}
+			/>
 		</div>
 	);
 };
