@@ -44,7 +44,11 @@ const isRoute = ( route: string ) => ( url: URL ) =>
  * @param get  Status the GET answers with (200 lets it through).
  * @return The number of POSTs, and the page errors.
  */
-const answerWith = async ( page: Page, post = 200, get = 200 ) => {
+const answerWith = async (
+	page: Page,
+	post: number = 200,
+	get: number = 200
+) => {
 	const errors: string[] = [];
 	page.on( 'pageerror', ( err ) => errors.push( err.message ) );
 	const posts = { count: 0 };
@@ -100,15 +104,15 @@ const overlap = async ( a: Locator, b: Locator ) => {
 };
 
 /**
- * Opens the Commercial Law tab, long enough to scroll, at its bottom.
+ * Opens the Commercial Law tab, long enough to scroll, with the Save Settings
+ * button at the bottom edge of the screen, level with where the result shows.
  *
  * @param page Page.
  */
-const openLawTabAtBottom = async ( page: Page ) => {
+const openLawTabAtButton = async ( page: Page ) => {
 	await page.goto( LAW_TAB );
-	await saveButton( page ).scrollIntoViewIfNeeded();
-	await page.evaluate( () =>
-		window.scrollTo( 0, document.documentElement.scrollHeight )
+	await saveButton( page ).evaluate( ( button ) =>
+		button.scrollIntoView( { block: 'end' } )
 	);
 	// The top of the screen, where the result used to show, is out of view.
 	await expect(
@@ -126,17 +130,21 @@ test.describe( 'Settings save result (#378)', () => {
 		page,
 	} ) => {
 		const { posts, errors } = await answerWith( page );
-		await openLawTabAtBottom( page );
+		await openLawTabAtButton( page );
 
 		await saveButton( page ).click();
 
 		await expect( snackbar( page, SAVED ) ).toBeInViewport();
 		expect( posts.count ).toBe( 1 );
+		await expect( page.locator( '#a11y-speak-polite' ) ).toContainText(
+			SAVED
+		);
 		// Nothing above the tabs.
 		await expect(
 			page.locator( '.components-notice' ).filter( { hasText: SAVED } )
 		).toHaveCount( 0 );
-		// It covers neither the button nor the admin menu.
+		// Level with the button, it covers neither the button nor the admin
+		// menu.
 		expect(
 			await overlap( snackbar( page, SAVED ), saveButton( page ) )
 		).toBe( false );
@@ -151,7 +159,7 @@ test.describe( 'Settings save result (#378)', () => {
 		await page.waitForTimeout( 3_500 );
 		await expect( snackbar( page, SAVED ) ).toBeInViewport();
 
-		// Then it goes by itself (WordPress: 6 seconds from 7.2, 10 before).
+		// Then it goes by itself (WordPress: 6 seconds from 7.0, 10 before).
 		await expect( snackbars( page ) ).toHaveCount( 0, { timeout: 15_000 } );
 		expect( errors ).toEqual( [] );
 	} );
@@ -160,7 +168,7 @@ test.describe( 'Settings save result (#378)', () => {
 		page,
 	} ) => {
 		const { posts, errors } = await answerWith( page );
-		await openLawTabAtBottom( page );
+		await openLawTabAtButton( page );
 
 		await saveButton( page ).click();
 		await expect( snackbar( page, SAVED ) ).toBeInViewport();
@@ -169,7 +177,8 @@ test.describe( 'Settings save result (#378)', () => {
 		await expect.poll( () => posts.count ).toBe( 2 );
 		await expect( snackbars( page ) ).toHaveCount( 1 );
 
-		// Past the first save's 6 seconds, the second one's result is there.
+		// Past the first save's 6 seconds (WordPress 7.0 and later), the
+		// second one's result is there.
 		await page.waitForTimeout( 3_000 );
 		await expect( snackbar( page, SAVED ) ).toBeInViewport();
 		await expect( snackbars( page ) ).toHaveCount( 1 );
@@ -180,7 +189,7 @@ test.describe( 'Settings save result (#378)', () => {
 		page,
 	} ) => {
 		const { errors } = await answerWith( page, 500 );
-		await openLawTabAtBottom( page );
+		await openLawTabAtButton( page );
 
 		await saveButton( page ).click();
 
@@ -188,6 +197,10 @@ test.describe( 'Settings save result (#378)', () => {
 		await expect( failure ).toBeInViewport();
 		await expect( failure ).toHaveClass(
 			/components-snackbar-explicit-dismiss/
+		);
+		// Read out at once, as an error notice is.
+		await expect( page.locator( '#a11y-speak-assertive' ) ).toContainText(
+			'Could not save.'
 		);
 		// Nothing above the tabs (the tab's own notice of empty items aside).
 		await expect(
@@ -197,11 +210,14 @@ test.describe( 'Settings save result (#378)', () => {
 		).toHaveCount( 0 );
 		expect( await overlap( failure, saveButton( page ) ) ).toBe( false );
 
-		// It stays past the time a success goes away in.
-		await page.waitForTimeout( 7_000 );
+		// It stays past the time a success goes away in (WordPress: 6 seconds
+		// from 7.0, 10 before).
+		await page.waitForTimeout( 11_000 );
 		await expect( failure ).toBeInViewport();
-		// A click on the message does not close it; the close button does.
+		// A click on the message does not close it (a closing one would be
+		// gone after its exit animation); the close button does.
 		await failure.locator( '.components-snackbar__content' ).click();
+		await page.waitForTimeout( 1_000 );
 		await expect( failure ).toHaveCount( 1 );
 		await failure
 			.getByRole( 'button', { name: 'Dismiss this notice' } )
@@ -212,27 +228,24 @@ test.describe( 'Settings save result (#378)', () => {
 
 	test( 'a successful save replaces a failure', async ( { page } ) => {
 		let fail = true;
-		await page.route(
-			isRoute( SETTINGS_ROUTE ),
-			async ( route: Route ) => {
-				if ( route.request().method() !== 'POST' ) {
-					await route.fallback();
-					return;
-				}
-				await ( fail
-					? route.fulfill( {
-							status: 500,
-							json: {
-								code: 'jp4wc_e2e',
-								message: 'Could not save.',
-							},
-					  } )
-					: route.fulfill( {
-							json: route.request().postDataJSON(),
-					  } ) );
+		await page.route( isRoute( SETTINGS_ROUTE ), async ( route: Route ) => {
+			if ( route.request().method() !== 'POST' ) {
+				await route.fallback();
+				return;
 			}
-		);
-		await openLawTabAtBottom( page );
+			await ( fail
+				? route.fulfill( {
+						status: 500,
+						json: {
+							code: 'jp4wc_e2e',
+							message: 'Could not save.',
+						},
+				  } )
+				: route.fulfill( {
+						json: route.request().postDataJSON(),
+				  } ) );
+		} );
+		await openLawTabAtButton( page );
 
 		await saveButton( page ).click();
 		await expect( snackbar( page, 'Could not save.' ) ).toBeVisible();
