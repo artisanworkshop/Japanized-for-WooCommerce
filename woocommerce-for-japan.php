@@ -430,7 +430,9 @@ if ( ! class_exists( 'WC_Paidy' ) ) :
 	 * the wizard when Paidy is off and the store had an order in the last 5
 	 * days, and removes the flag either way, so the wizard never opens days
 	 * later. From then on the card on the Payment tab of the settings screen
-	 * suggests Paidy (JP4WC_Paidy_Card, #350).
+	 * suggests Paidy (JP4WC_Paidy_Card, #350). WP-CLI keeps the flag too: from
+	 * 3.0 it runs `wp plugin` and `wp theme` in the admin context, where a
+	 * redirect ended the command without a word (#417).
 	 */
 	function paidy_redirect_to_wizard() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Shared with the standalone Paidy for WooCommerce plugin; whichever loads first defines it (class_exists( 'WC_Paidy' )).
 		if ( ! class_exists( 'WC_Gateway_Paidy' ) ) {
@@ -441,9 +443,13 @@ if ( ! class_exists( 'WC_Paidy' ) ) :
 		}
 		// admin_init also runs for AJAX (a shopper's included), admin-post.php and form
 		// posts, whose work a redirect would drop: keep the flag for an admin page a
-		// store manager opens.
+		// store manager opens. WP-CLI 3.0 runs `wp plugin` and `wp theme` in the admin
+		// context, as an administrator's GET: it cancels the redirect, and the exit
+		// below ended the command unrun with status 0 (#417). WooCommerce reads WP_CLI
+		// through Jetpack's Constants for its own redirect, which tests can set.
 		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-		if ( 'get' !== $method || wp_doing_ajax() || ( isset( $GLOBALS['pagenow'] ) && 'admin-post.php' === $GLOBALS['pagenow'] ) || is_network_admin() || isset( $_GET['activate-multi'] ) || ! current_user_can( 'manage_woocommerce' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only tells a bulk activation apart, as WooCommerce does for its own redirect.
+		$wp_cli = class_exists( 'Automattic\Jetpack\Constants' ) ? \Automattic\Jetpack\Constants::is_true( 'WP_CLI' ) : ( defined( 'WP_CLI' ) && WP_CLI );
+		if ( $wp_cli || 'get' !== $method || wp_doing_ajax() || ( isset( $GLOBALS['pagenow'] ) && 'admin-post.php' === $GLOBALS['pagenow'] ) || is_network_admin() || isset( $_GET['activate-multi'] ) || ! current_user_can( 'manage_woocommerce' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only tells a bulk activation apart, as WooCommerce does for its own redirect.
 			return;
 		}
 		delete_option( 'paidy_do_activation_redirect' );
