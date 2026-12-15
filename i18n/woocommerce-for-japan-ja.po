@@ -4131,7 +4131,7 @@ msgstr "設定を読み込めませんでした"
 
 #: assets/js/build/admin/settings.js:18
 msgid "Settings saved successfully."
-msgstr "設定が正常に保存されました."
+msgstr "設定を保存しました。"
 
 #: assets/js/build/admin/settings.js:18
 msgid "Failed to save settings"
