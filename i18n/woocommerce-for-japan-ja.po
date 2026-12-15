@@ -2350,21 +2350,22 @@ msgstr ""
 
 #: assets/js/build/admin/settings.js:1
 msgid ""
-"As \"Delivery time zone required\" is also on, no order can be placed at the "
-"classic checkout."
+"As \"Delivery time zone required\" is also on, no order that needs shipping "
+"can be placed at the classic checkout."
 msgstr ""
-"「配達時間指定必須」もオンのため、クラシックチェックアウトでは注文を確定でき"
-"ません。"
+"「配達時間指定必須」もオンのため、クラシックチェックアウトでは配送の要る注文"
+"を確定できません。"
 
 #: assets/js/build/admin/settings.js:1
 msgid ""
 "The time zone rows have neither a start time nor an end time. With these "
-"settings, every time zone customers can choose has no times. Enter the "
-"times, or remove the empty rows."
+"settings, every time zone customers can choose has no times. Enter the start "
+"and end times, or remove the empty rows and turn on the option that shows "
+"\"Morning\" as the first time zone."
 msgstr ""
 "配達時間帯の行に開始時間も終了時間もありません。この設定では、お客様が選べる"
-"時間帯は時刻の無いものだけになります。時間を入力するか、空の行を削除してくだ"
-"さい。"
+"時間帯は時刻の無いものだけになります。開始時間と終了時間を入力するか、空の行"
+"を削除して『「午前中」を最初の時間帯として表示』をオンにしてください。"
 
 #: assets/js/build/admin/settings.js:1
 msgid "Delivery time zone required"
