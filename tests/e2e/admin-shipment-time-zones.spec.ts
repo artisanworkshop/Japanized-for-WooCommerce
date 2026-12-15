@@ -21,7 +21,7 @@ const SETTINGS_ROUTE = '/jp4wc/v1/settings';
 
 const NO_TIME_ZONE = 'There is no delivery time zone, and "Morning" is off.';
 const NO_ORDER =
-	'As "Delivery time zone required" is also on, no order can be placed at the classic checkout.';
+	'As "Delivery time zone required" is also on, no order that needs shipping can be placed at the classic checkout.';
 const EMPTY_ROWS =
 	'The time zone rows have neither a start time nor an end time.';
 
@@ -199,6 +199,8 @@ test.describe( 'No delivery time zone to choose (#380)', () => {
 		);
 	} );
 
+	// Only written through the REST API: the checkouts skip such a row or show
+	// its number, so no text is pinned here, only that the tab still shows.
 	test( 'a saved row whose times are not text does not break the tab', async ( {
 		page,
 	} ) => {
@@ -208,7 +210,8 @@ test.describe( 'No delivery time zone to choose (#380)', () => {
 		} );
 		await openShipmentTab( page );
 
-		await expect( notice( page ) ).toContainText( EMPTY_ROWS );
+		await expect( page.getByLabel( 'Start Time' ) ).toBeVisible();
+		await expect( page.getByLabel( 'End Time' ) ).toHaveValue( '9' );
 		expect( errors ).toEqual( [] );
 	} );
 
