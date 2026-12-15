@@ -103,6 +103,22 @@ const notice = ( page: Page ) =>
 
 const paragraphs = ( page: Page ) => notice( page ).locator( 'p' );
 
+// The rows of "Delivery time zone management".
+const rows = ( page: Page ) => page.locator( '.jp4wc-time-zone-row' );
+
+// The warning of a row (#382).
+const rowNotice = ( page: Page, index: number ) =>
+	rows( page )
+		.nth( index )
+		.locator( '.jp4wc-time-zone-row-notice .components-notice__content' );
+
+const NO_START =
+	'There is no start time, so customers see a time zone with the end time only.';
+const NO_END =
+	'There is no end time, so customers see a time zone with the start time only.';
+const NOT_BEFORE =
+	'The start time is not earlier than the end time. Check the times.';
+
 const morning = ( page: Page ) =>
 	page.getByLabel( 'Show "Morning" as the first time zone' );
 
@@ -181,10 +197,8 @@ test.describe( 'No delivery time zone to choose (#380)', () => {
 		await expect( paragraphs( page ) ).toHaveCount( 1 );
 		await expect( paragraphs( page ).first() ).toContainText( EMPTY_ROWS );
 
+		// The time fields take no spaces since #382.
 		const start = page.getByLabel( 'Start Time' );
-		await start.fill( '  ' );
-		await expect( notice( page ) ).toContainText( EMPTY_ROWS );
-
 		await start.fill( '09:00' );
 		await expect( notice( page ) ).toHaveCount( 0 );
 
@@ -199,8 +213,8 @@ test.describe( 'No delivery time zone to choose (#380)', () => {
 		);
 	} );
 
-	// Only written through the REST API: the checkouts skip such a row or show
-	// its number, so no text is pinned here, only that the tab still shows.
+	// Only written through the REST API, whose GET answers such times as text
+	// since #382: a number is a time that does not read as one, not no time.
 	test( 'a saved row whose times are not text does not break the tab', async ( {
 		page,
 	} ) => {
@@ -210,8 +224,13 @@ test.describe( 'No delivery time zone to choose (#380)', () => {
 		} );
 		await openShipmentTab( page );
 
-		await expect( page.getByLabel( 'Start Time' ) ).toBeVisible();
-		await expect( page.getByLabel( 'End Time' ) ).toHaveValue( '9' );
+		await expect( page.getByLabel( 'Start Time' ) ).toHaveValue( '' );
+		await expect( page.getByLabel( 'End Time' ) ).toHaveValue( '' );
+		await expect( rowNotice( page, 0 ) ).toContainText(
+			'The end time "9" does not read as a time in 24-hour form.'
+		);
+		await expect( rowNotice( page, 0 ) ).toContainText( NO_START );
+		await expect( notice( page ) ).toHaveCount( 0 );
 		expect( errors ).toEqual( [] );
 	} );
 
@@ -272,5 +291,181 @@ test.describe( 'No delivery time zone to choose (#380)', () => {
 		expect( posts[ 0 ].timeZones ).toEqual( [] );
 
 		await expect( notice( page ) ).toContainText( NO_TIME_ZONE );
+	} );
+} );
+
+/*
+ * #382: the start and end times are time fields, the tab warns about a row
+ * customers see wrong (a time that is not HH:MM, one time only, a start not
+ * before the end) without stopping the save, and "Date format" says what it
+ * is used for.
+ */
+test.describe( 'The times of the time zones (#382)', () => {
+	test.beforeEach( async ( { page } ) => {
+		await login( page, BASE_URL );
+	} );
+
+	const WITH_ROWS = {
+		...NOTHING_TO_CHOOSE,
+		timeZones: [
+			{ start_time: '14時', end_time: '16:00' },
+			{ start_time: '20:00', end_time: '' },
+			{ start_time: '18:00', end_time: '16:00' },
+			{ start_time: '08:00', end_time: '12:00' },
+		],
+	};
+
+	test( 'the start and end times are time fields in 24-hour form', async ( {
+		page,
+	} ) => {
+		await answerWith( page, {
+			...NOTHING_TO_CHOOSE,
+			timeZones: [ { start_time: '09:00', end_time: '12:00' } ],
+		} );
+		await openShipmentTab( page );
+
+		const start = page.getByLabel( 'Start Time' );
+		const end = page.getByLabel( 'End Time' );
+		await expect( start ).toHaveAttribute( 'type', 'time' );
+		await expect( end ).toHaveAttribute( 'type', 'time' );
+		await expect( start ).toHaveValue( '09:00' );
+		await expect( end ).toHaveValue( '12:00' );
+		await expect(
+			page.getByText( 'Customers see the times in 24-hour form.' )
+		).toBeVisible();
+		await expect(
+			page.locator( '.jp4wc-time-zone-row-notice' )
+		).toHaveCount( 0 );
+	} );
+
+	test( 'a row customers see wrong gets a warning, and the save keeps it', async ( {
+		page,
+	} ) => {
+		const { posts } = await answerWith( page, WITH_ROWS );
+		await openShipmentTab( page );
+
+		await expect( rows( page ) ).toHaveCount( 4 );
+		// The time field cannot show 14時, so the warning names it.
+		await expect(
+			rows( page ).nth( 0 ).getByLabel( 'Start Time' )
+		).toHaveValue( '' );
+		await expect( rowNotice( page, 0 ) ).toHaveText(
+			'The start time "14時" does not read as a time in 24-hour form. Customers see it as it is. Enter the time again.'
+		);
+		await expect( rowNotice( page, 1 ) ).toHaveText( NO_END );
+		await expect( rowNotice( page, 2 ) ).toHaveText( NOT_BEFORE );
+		await expect(
+			rows( page ).nth( 3 ).locator( '.jp4wc-time-zone-row-notice' )
+		).toHaveCount( 0 );
+
+		await page.getByRole( 'button', { name: 'Save Settings' } ).click();
+		await expect(
+			page
+				.locator( '.jp4wc-settings-snackbars .components-snackbar' )
+				.filter( { hasText: 'Settings saved successfully.' } )
+		).toBeVisible();
+		expect( posts ).toHaveLength( 1 );
+		// Nothing is lost: the value the field cannot show is posted as saved.
+		expect( posts[ 0 ].timeZones ).toEqual( WITH_ROWS.timeZones );
+	} );
+
+	test( 'a warning goes when the times are entered', async ( { page } ) => {
+		await answerWith( page, WITH_ROWS );
+		await openShipmentTab( page );
+		await expect(
+			page.locator( '.jp4wc-time-zone-row-notice' )
+		).toHaveCount( 3 );
+
+		await rows( page ).nth( 0 ).getByLabel( 'Start Time' ).fill( '14:00' );
+		await expect(
+			rows( page ).nth( 0 ).locator( '.jp4wc-time-zone-row-notice' )
+		).toHaveCount( 0 );
+
+		await rows( page ).nth( 1 ).getByLabel( 'End Time' ).fill( '21:00' );
+		await expect(
+			rows( page ).nth( 1 ).locator( '.jp4wc-time-zone-row-notice' )
+		).toHaveCount( 0 );
+
+		await rows( page ).nth( 2 ).getByLabel( 'Start Time' ).fill( '16:00' );
+		// 16:00 to 16:00 is still not a time zone.
+		await expect( rowNotice( page, 2 ) ).toHaveText( NOT_BEFORE );
+		await rows( page ).nth( 2 ).getByLabel( 'End Time' ).fill( '18:00' );
+		await expect(
+			page.locator( '.jp4wc-time-zone-row-notice' )
+		).toHaveCount( 0 );
+
+		// A row with the start time only.
+		await rows( page ).nth( 3 ).getByLabel( 'Start Time' ).fill( '' );
+		await expect( rowNotice( page, 3 ) ).toHaveText( NO_START );
+	} );
+
+	test( 'rows edited on the Shipment tab are saved from another tab', async ( {
+		page,
+	} ) => {
+		const { posts } = await answerWith( page, {
+			...NOTHING_TO_CHOOSE,
+			timeZones: [ { start_time: '14:00', end_time: '16:00' } ],
+		} );
+		await openShipmentTab( page );
+
+		await page.getByLabel( 'End Time' ).fill( '17:00' );
+		await page.getByRole( 'button', { name: 'Add Time Zone' } ).click();
+		await rows( page ).nth( 1 ).getByLabel( 'Start Time' ).fill( '18:00' );
+		await rows( page ).nth( 1 ).getByLabel( 'End Time' ).fill( '20:00' );
+
+		await page.getByRole( 'tab', { name: 'General Settings' } ).click();
+		await page.getByRole( 'button', { name: 'Save Settings' } ).click();
+		await expect(
+			page
+				.locator( '.jp4wc-settings-snackbars .components-snackbar' )
+				.filter( { hasText: 'Settings saved successfully.' } )
+		).toBeVisible();
+
+		expect( posts ).toHaveLength( 1 );
+		expect( posts[ 0 ].timeZones ).toEqual( [
+			{ start_time: '14:00', end_time: '17:00' },
+			{ start_time: '18:00', end_time: '20:00' },
+		] );
+
+		// Back on the Shipment tab, the rows are the ones the save answered.
+		await page.getByRole( 'tab', { name: 'Shipment Settings' } ).click();
+		await expect( rows( page ) ).toHaveCount( 2 );
+		await expect(
+			rows( page ).nth( 1 ).getByLabel( 'End Time' )
+		).toHaveValue( '20:00' );
+	} );
+
+	test( '"Date format" says what it is used for and shows the saved format', async ( {
+		page,
+	} ) => {
+		// The settings screen of earlier versions filled in Y/m/d.
+		await answerWith( page, { 'date-format': 'Y/m/d' } );
+		await openShipmentTab( page );
+
+		const format = page.getByLabel( 'Date format' );
+		await expect( format ).toHaveValue( 'Y/m/d' );
+		await expect(
+			page.getByText(
+				'The format of the preferred delivery date saved to orders placed at the classic checkout.'
+			)
+		).toBeVisible();
+
+		await expect( format.locator( 'option' ) ).toHaveCount( 5 );
+
+		// A format of its own is offered only while it is the one chosen.
+		await format.selectOption( 'Y年m月d日' );
+		await expect( format ).toHaveValue( 'Y年m月d日' );
+		await expect( format.locator( 'option' ) ).toHaveCount( 4 );
+	} );
+
+	test( '"Date format" shows Y-m-d when none is saved', async ( {
+		page,
+	} ) => {
+		await answerWith( page, { 'date-format': '' } );
+		await openShipmentTab( page );
+
+		const format = page.getByLabel( 'Date format' );
+		await expect( format ).toHaveValue( 'Y-m-d' );
+		await expect( format.locator( 'option' ) ).toHaveCount( 4 );
 	} );
 } );
