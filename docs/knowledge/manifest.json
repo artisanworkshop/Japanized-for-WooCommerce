@@ -106,17 +106,17 @@
       "post_type": "saai_kb",
       "id": 10949,
       "status": "publish",
-      "synced": "2026-12-11",
+      "synced": "2026-12-17",
       "slug": "jp4wc-delivery-date",
-      "sha256": "121e5226b9cf303597e2aa70313eba40979c8fc7d240f50524dc45c7708dc703"
+      "sha256": "99aeefe486168611a6e41cd080e5d669f816773f7171fc92da19df4fd19e5c37"
     },
     "kb/06-delivery-time.md": {
       "post_type": "saai_kb",
       "id": 10950,
       "status": "publish",
-      "synced": "2026-12-07",
+      "synced": "2026-12-17",
       "slug": "jp4wc-delivery-time",
-      "sha256": "3011f597f2401d31a92bf8b16a6d6ec8f3cf30982369dda27e76a754aa872b4d"
+      "sha256": "4dbaad6ae14f4c9a45fa7164dfb998fe942a48b723bc913bc857bb4d06b0f91d"
     },
     "kb/07-bank-transfer.md": {
       "post_type": "saai_kb",
@@ -138,17 +138,17 @@
       "post_type": "saai_kb",
       "id": 10953,
       "status": "publish",
-      "synced": "2026-12-06",
+      "synced": "2026-12-17",
       "slug": "jp4wc-paidy",
-      "sha256": "ddce2bbc884ef2fb3efd411d09ee63512493cecb1cd58a117ce1dbe1cee33932"
+      "sha256": "4d2ac75f7ae1aeb06e16aa10399d4376f04129fbe7127d9e65cabe51118aa9bf"
     },
     "kb/10-commercial-law.md": {
       "post_type": "saai_kb",
       "id": 10954,
       "status": "publish",
-      "synced": "2026-12-06",
+      "synced": "2026-12-17",
       "slug": "jp4wc-commercial-law",
-      "sha256": "b5302a08986c9c6b067b88f048207ecb9f0ee017199f2eaf08c5238989698776"
+      "sha256": "c71400ba1c7457384222e826298057a7961d5040d74492d9bd7f09681ff3e607"
     },
     "kb/11-affiliate.md": {
       "post_type": "saai_kb",
@@ -274,9 +274,9 @@
       "post_type": "saai_faq",
       "id": 10970,
       "status": "publish",
-      "synced": "2026-12-06",
+      "synced": "2026-12-17",
       "slug": "jp4wc-law-missing-items",
-      "sha256": "426b896b2c55e36f80e61ba876330e5e0361834d4922ce47ae01da7a4d4744d2"
+      "sha256": "36bd31c2f285b9e65d7aceeb835c993f45f06a7f80fe75eeed23fa2f9c097a8a"
     },
     "faq/payment-cod-subscriptions.md": {
       "post_type": "saai_faq",
@@ -365,6 +365,14 @@
       "synced": "2026-12-06",
       "slug": "jp4wc-wpml",
       "sha256": "5a23b50ed2d295d8b1872750c539be6e7b5400723c1c55666940cba46ff6c6a7"
+    },
+    "faq/law-shortcode.md": {
+      "post_type": "saai_faq",
+      "id": 11162,
+      "status": "draft",
+      "synced": "2026-12-17",
+      "slug": "jp4wc-law-shortcode",
+      "sha256": "01971cfe2b44457e173c5dd4eca98b31a625da42e18943b58ac0b01bb4299706"
     }
   },
   "media": {
