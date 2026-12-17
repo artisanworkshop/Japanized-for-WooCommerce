@@ -108,7 +108,7 @@
       "status": "publish",
       "synced": "2026-12-17",
       "slug": "jp4wc-delivery-date",
-      "sha256": "99aeefe486168611a6e41cd080e5d669f816773f7171fc92da19df4fd19e5c37"
+      "sha256": "0e00aa4b01c1a587a7d9eba83d2fad6dab0be27247168ad480cae8cf668ab51b"
     },
     "kb/06-delivery-time.md": {
       "post_type": "saai_kb",
@@ -116,7 +116,7 @@
       "status": "publish",
       "synced": "2026-12-17",
       "slug": "jp4wc-delivery-time",
-      "sha256": "4dbaad6ae14f4c9a45fa7164dfb998fe942a48b723bc913bc857bb4d06b0f91d"
+      "sha256": "2087907d64a45032e9f4c6d14358959d49e346c1c6f09784b534d754ec2b943d"
     },
     "kb/07-bank-transfer.md": {
       "post_type": "saai_kb",
@@ -389,12 +389,12 @@
       "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-yen-suffix.png"
     },
     "images/jp4wc-delivery-date.png": {
-      "id": 10984,
-      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-date.png"
+      "id": 11163,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-date-1.png"
     },
     "images/jp4wc-delivery-time.png": {
-      "id": 10985,
-      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-time.png"
+      "id": 11164,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-time-1.png"
     },
     "images/jp4wc-payment-methods.png": {
       "id": 10986,

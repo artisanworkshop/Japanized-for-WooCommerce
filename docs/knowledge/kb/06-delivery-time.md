@@ -24,7 +24,7 @@ source: readme.txt (Shipping & Delivery), src/js/jp4wc/admin/settings/components
 
 以前のバージョンで「14時」のように入れた時刻は、時刻の欄が空に見え、その行に注意が出ます。購入手続きにはそのまま出るので、時刻を入れ直して保存してください。全角の数字の時刻や「9:00」は、保存すると「18:00」「09:00」の形に直ります。開始か終了の片方しか無い行や、開始が終了より前でない行にも注意が出ます。
 
-![「配達時間設定」。「配達時間帯」が ON で、「配達時間帯管理」に 4 つの時間帯](https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-time.png)
+![「配達時間設定」。「配達時間帯」が ON で、「配達時間帯管理」に 4 つの時間帯](https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-time-1.png)
 
 運送会社の時間帯指定の区分に合わせて作ってください。
 

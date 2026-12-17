@@ -16,7 +16,7 @@ source: readme.txt (Shipping & Delivery, FAQ "How do I set up delivery date and 
 2. 「配達日指定」の「配達希望日」を ON にします。
 3. 下の項目を入力して、「設定を保存」をクリックします。
 
-![「配送方法設定」タブの「配達日指定」。「配達希望日」が ON](https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-date.png)
+![「配送方法設定」タブの「配達日指定」。「配達希望日」が ON](https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-date-1.png)
 
 ## 設定項目
 
