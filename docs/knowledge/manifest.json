@@ -369,8 +369,8 @@
     "faq/law-shortcode.md": {
       "post_type": "saai_faq",
       "id": 11162,
-      "status": "draft",
-      "synced": "2026-12-17",
+      "status": "publish",
+      "synced": "2026-12-18",
       "slug": "jp4wc-law-shortcode",
       "sha256": "01971cfe2b44457e173c5dd4eca98b31a625da42e18943b58ac0b01bb4299706"
     }
