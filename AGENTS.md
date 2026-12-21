@@ -92,6 +92,7 @@ Report defects that change behaviour: security holes, data loss, wrong results, 
 - A test passes for the wrong reason when WooCommerce catches the warning-turned-exception it expects, or when it sets up state the code no longer reads.
 - A test that compares WordPress's escaped output accepts what every WordPress version CI runs prints (7.2: `'` as `&#39;`, `&` in `esc_url()` as `&#38;`, a `<script>`'s text dropped by `wp_kses()`, every `<br>` spelling printed as `<br>` and CR as LF; earlier: `&#039;`, `&#038;`, the text kept, `<br />` and the case kept) and still fails on the bug it guards (#400).
 - In `tests/e2e/`, a POST or DELETE of `/jp4wc/v1/security/scan` is answered by the test; `route.fetch()` / `route.continue()` on it sends real data to wc.artws.info.
+- In `tests/e2e/`, a non-GET request to `/wp/v2/settings` in a Paidy spec is answered or aborted by the test; letting it through can send a real Paidy application to the production intermediary.
 
 ### plugins/artws-security-hub (wc.artws.info)
 
