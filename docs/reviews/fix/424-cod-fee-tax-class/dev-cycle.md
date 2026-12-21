@@ -5,8 +5,8 @@
 - 開始: 2026-12-21
 - 引数: next auto-commit（確認ゲートなし）
 - PR: #428 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/428
-- 現在のステップ: 6（G2: Copilot だけ再依頼）
-- Copilot: 依頼 1 回 / 未収束（G1 は本文の指摘 2 件、どちらも保留）
+- 現在のステップ: 8（完了。最終報告済み、マージは人間が行う）
+- Copilot: 依頼 2 回 / 収束（G2 で新規指摘なし）
 - Codex: 依頼 1 回 / 収束（G1 で新規指摘なし）
 
 ## 判断（ユーザー、2026-12-21）
@@ -24,3 +24,5 @@
 | 2026-12-21 | 3 | review-loop R2: APPROVE(R1-1〜R1-4 解消、ミューテーション 7 件すべて CAUGHT)。Low の R2-2(docblock)を修正(cdedca7f)、R2-1 は backlog の R1-L4 へ |
 | 2026-12-21 | 4 | upstream に push(a05d66bd、T=2026-12-21T11:40:15Z)、PR #428 作成 |
 | 2026-12-21 | 7 | G1: CI green。Codex 収束(指摘なし)。Copilot はスレッド 0、本文の指摘 2 件(G1-1 複合税率・VAT 免除・更新の確認 / G1-2 旧来のキーが標準税率に戻る)をどちらも保留(既存 backlog と誤検知)。修正なし |
+| 2026-12-21 | 7 | G2: CI green。Copilot はスレッド 0、本文は G1 と同じ点だけで新規指摘なし → 収束。両 bot 収束 |
+| 2026-12-21 | 8 | 最終報告(final-report.md) |
