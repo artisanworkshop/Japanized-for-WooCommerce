@@ -254,6 +254,70 @@ class JP4WC_Settings_API_COD_Fee_Test extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * Post back everything the screen received, as each tab's Save does.
+	 */
+	private function save_reported_settings() {
+		$request = new WP_REST_Request( 'POST', '/jp4wc/v1/settings' );
+		$request->set_body_params( $this->reported_settings() );
+		$this->api->update_settings( $request );
+	}
+
+	/**
+	 * 「軽減税」, which WooCommerce creates when installed in Japanese, is
+	 * reported and saved by its percent-encoded slug, on the gateway page
+	 * too, and saving it again keeps it (#424).
+	 */
+	public function test_a_class_named_in_japanese_is_reported_and_saved_by_its_slug() {
+		$class = WC_Tax::create_tax_class( '軽減税' );
+		$this->assertIsArray( $class );
+		$slug = $class['slug'];
+		$this->assertSame( '%e8%bb%bd%e6%b8%9b%e7%a8%8e', $slug );
+		// What the gateway page saved for it through sanitize_text_field().
+		update_option( 'jp4wc_tax_class_for_cod', '' );
+
+		$this->save_tax_class( $slug );
+
+		$this->assertSame( $slug, get_option( 'wc4jp-extra_charge_tax_class' ) );
+		$this->assertSame( $slug, get_option( 'jp4wc_tax_class_for_cod' ) );
+		$this->assertSame( $slug, $this->reported_settings()['extra_charge_tax_class'] );
+
+		$this->save_reported_settings();
+
+		$this->assertSame( $slug, get_option( 'wc4jp-extra_charge_tax_class' ) );
+		$this->assertSame( $slug, get_option( 'jp4wc_tax_class_for_cod' ) );
+	}
+
+	/**
+	 * Each tab's Save posts the tax class as the screen showed it. A value it
+	 * shows as the standard rate stays as saved: `not-required` chosen on the
+	 * gateway page, and a class WooCommerce does not have, such as the
+	 * `reduced-rate` an earlier screen saved where WooCommerce named its
+	 * classes in Japanese.
+	 */
+	public function test_saving_any_tab_leaves_a_tax_class_shown_as_the_standard_rate_as_saved() {
+		foreach (
+			array(
+				array( 'jp4wc_tax_class_for_cod' => 'not-required' ),
+				array( 'jp4wc_tax_class_for_cod' => 'no-such-class' ),
+				array( 'wc4jp-extra_charge_tax_class' => 'no-such-class' ),
+			) as $saved
+		) {
+			delete_option( 'jp4wc_tax_class_for_cod' );
+			delete_option( 'wc4jp-extra_charge_tax_class' );
+			foreach ( $saved as $option => $value ) {
+				update_option( $option, $value );
+			}
+			$this->assertSame( '', $this->reported_settings()['extra_charge_tax_class'], wp_json_encode( $saved ) );
+
+			$this->save_reported_settings();
+
+			foreach ( array( 'jp4wc_tax_class_for_cod', 'wc4jp-extra_charge_tax_class' ) as $option ) {
+				$this->assertSame( $saved[ $option ] ?? false, get_option( $option ), wp_json_encode( $saved ) . ' ' . $option );
+			}
+		}
+	}
+
 	public function test_malformed_gateway_settings_are_ignored() {
 		update_option( 'woocommerce_cod_settings', 'not-an-array' );
 		$this->assertSame( '', $this->reported_settings()['extra_charge_amount'] );
