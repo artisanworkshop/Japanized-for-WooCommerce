@@ -107,7 +107,9 @@ class WC_Paidy_Settings_Controller {
 				$handle,
 				'paidyForWcSettings',
 				array(
-					'restUrl' => $rest_url,
+					'restUrl'      => $rest_url,
+					// The under-review display links to the manual key entry (#423).
+					'nonWizardUrl' => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false' ),
 				)
 			);
 		}

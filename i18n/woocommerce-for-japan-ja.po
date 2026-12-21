@@ -4268,14 +4268,11 @@ msgstr "らくらく設定を始める"
 msgid "Status: Under review"
 msgstr "ステータス: 審査中です"
 
-#: assets/js/build/paidy/admin/paidy.js:1
 #: assets/js/build/paidy/wizard/paidy.js:1
+#: assets/js/build/paidy/admin/paidy.js:1
 msgid ""
-"Thank you for your application. We will notify you of the results via email "
-"and dashboard."
-msgstr ""
-"お申し込みありがとうございました。審査結果はメールおよびダッシュボードにて通"
-"知いたします。"
+"Thank you for your application. We will notify you of the results by email."
+msgstr "お申し込みありがとうございました。審査結果はメールにて通知いたします。"
 
 #: assets/js/build/paidy/admin/paidy.js:1
 #: assets/js/build/paidy/wizard/paidy.js:1
@@ -4557,14 +4554,16 @@ msgstr ""
 "がございます。"
 
 #: assets/js/build/paidy/wizard/paidy.js:1
-msgid "The results will be notified via email and dashboard."
-msgstr "審査結果はメールおよびダッシュボードにて通知いたします。"
+msgid "The results will be notified by email."
+msgstr "審査結果はメールにて通知いたします。"
 
 #: assets/js/build/paidy/wizard/paidy.js:1
 msgid ""
-"If your application is approved, you will be able to activate Paidy from "
-"your dashboard."
-msgstr "審査承認時は、ダッシュボードからペイディを有効化できます。"
+"If your application is approved, enter the API keys you received from Paidy "
+"on the Paidy settings screen to start using Paidy."
+msgstr ""
+"審査承認時は、Paidy から受け取った API キーを Paidy の設定画面に入力すると、"
+"ペイディを使えるようになります。"
 
 #: assets/js/build/paidy/wizard/paidy.js:1
 msgid "If your application is rejected, you will not be able to use Paidy."
@@ -4622,14 +4621,20 @@ msgstr ""
 "する場合に、個人情報を第三者に提供いたします。"
 
 #: assets/js/build/paidy/wizard/paidy.js:1
+#: assets/js/build/paidy/admin/paidy.js:1
 msgid ""
-"If you have received your API keys separately, you can enter them manually "
-"without waiting for the automatic delivery."
+"Once your application is approved, enter the API keys you received from "
+"Paidy on the Paidy settings screen. You do not need to wait for this status "
+"to change."
 msgstr ""
-"APIキーを別途受け取っている場合は、自動反映を待たずに手動で入力することができ"
-"ます。"
+"審査に通ったら、Paidy から受け取った API キーを Paidy の設定画面に入力してく"
+"ださい。この表示が変わるのを待つ必要はありません。"
 
 #: assets/js/build/paidy/wizard/paidy.js:1
+#: assets/js/build/paidy/admin/paidy.js:1
+msgid "Enter the API keys"
+msgstr "API キーを入力する"
+
 #: assets/js/build/paidy/wizard/paidy.js:5
 msgid "Back to Paidy settings"
 msgstr "Paidy の設定に戻る"

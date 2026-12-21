@@ -30,13 +30,13 @@ const FlowExplanation = () => {
 				</li>
 				<li>
 					{ __(
-						'The results will be notified via email and dashboard.',
+						'The results will be notified by email.',
 						'woocommerce-for-japan'
 					) }
 				</li>
 				<li>
 					{ __(
-						'If your application is approved, you will be able to activate Paidy from your dashboard.',
+						'If your application is approved, enter the API keys you received from Paidy on the Paidy settings screen to start using Paidy.',
 						'woocommerce-for-japan'
 					) }{ ' ' }
 					<br />
@@ -130,6 +130,16 @@ const AgreementInfo = () => {
 	);
 };
 
+/**
+ * The application under review (step 2), on the Paidy settings screen, in the
+ * dashboard notice and in the wizard.
+ *
+ * Since 3.5.0 the review result does not reach the site (#412), so the step
+ * stays 2 after the review and the store enters the keys by hand (#423).
+ *
+ * @param {Object} props               Props.
+ * @param {string} props.applicationId Application ID.
+ */
 const ApplyCompletedMessage = ( { applicationId = '' } ) => {
 	const nonWizardUrl =
 		window.paidyForWcSettings?.nonWizardUrl ||
@@ -142,7 +152,7 @@ const ApplyCompletedMessage = ( { applicationId = '' } ) => {
 			</Heading>
 			<p>
 				{ __(
-					'Thank you for your application. We will notify you of the results via email and dashboard.',
+					'Thank you for your application. We will notify you of the results by email.',
 					'woocommerce-for-japan'
 				) }
 			</p>
@@ -168,13 +178,13 @@ const ApplyCompletedMessage = ( { applicationId = '' } ) => {
 			</ul>
 			<p>
 				{ __(
-					'If you have received your API keys separately, you can enter them manually without waiting for the automatic delivery.',
+					'Once your application is approved, enter the API keys you received from Paidy on the Paidy settings screen. You do not need to wait for this status to change.',
 					'woocommerce-for-japan'
 				) }
 			</p>
 			<p>
-				<a href={ nonWizardUrl } rel="noreferrer">
-					{ __( 'Back to Paidy settings', 'woocommerce-for-japan' ) }
+				<a href={ nonWizardUrl } className="paidy-enter-api-keys">
+					{ __( 'Enter the API keys', 'woocommerce-for-japan' ) }
 				</a>
 			</p>
 		</div>
