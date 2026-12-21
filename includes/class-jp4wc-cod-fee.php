@@ -346,8 +346,9 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 	}
 
 	/**
-	 * The tax class a gateway's COD fee is charged at: the saved one
-	 * (get_saved_tax_class()), as WooCommerce keeps it.
+	 * The tax class a gateway's COD fee is saved with (get_saved_tax_class()),
+	 * as WooCommerce keeps it. The jp4wc_cod_fee_tax_class filter can charge
+	 * the fee at another one.
 	 *
 	 * @since 3.5.1
 	 *
@@ -666,7 +667,7 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		 * includes that class's tax (since 3.5.1).
 		 *
 		 * @since 2.9.7
-		 * @param string          $tax_class           Tax class as saved: 'standard' for the standard rate, or a tax class slug.
+		 * @param string          $tax_class           Tax class as saved, such as a tax class slug or 'not-required'; 'standard' when none is.
 		 * @param float           $extra_charge_amount The fee amount (excl. tax).
 		 * @param WC_Gateway|null $current_gateway     The current payment gateway object.
 		 */
