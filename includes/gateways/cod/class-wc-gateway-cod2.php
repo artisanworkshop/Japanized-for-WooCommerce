@@ -508,8 +508,11 @@ class WC_Gateway_COD2 extends WC_Payment_Gateway {
 			}
 		}
 
-		if ( isset( $_POST['jp4wc_tax_class_for_cod2'] ) ) {
-			update_option( 'jp4wc_tax_class_for_cod2', sanitize_text_field( wp_unslash( $_POST['jp4wc_tax_class_for_cod2'] ) ) );
+		// Only one of the select's own values. sanitize_text_field() removes
+		// percent-encoded octets, so it saved the slug of 「軽減税」 as '' (#424).
+		$tax_class = isset( $_POST['jp4wc_tax_class_for_cod2'] ) ? wp_unslash( $_POST['jp4wc_tax_class_for_cod2'] ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Checked against the select's values below.
+		if ( is_string( $tax_class ) && array_key_exists( $tax_class, jp4wc_get_fee_tax_classes() ) ) {
+			update_option( 'jp4wc_tax_class_for_cod2', $tax_class );
 		}
 
 		update_option( 'woocommerce_cod2_fees', $fees );
