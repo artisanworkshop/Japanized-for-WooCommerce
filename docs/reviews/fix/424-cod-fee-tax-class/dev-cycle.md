@@ -5,7 +5,7 @@
 - 開始: 2026-12-21
 - 引数: next auto-commit（確認ゲートなし）
 - PR: 未作成
-- 現在のステップ: 3（review-loop）
+- 現在のステップ: 4（push と PR 作成）
 - Copilot: 依頼 0 回 / 未収束
 - Codex: 依頼 0 回 / 未収束（upstream ブランチ・`--request-codex`）
 
@@ -21,3 +21,4 @@
 | 2026-12-21 | 2 | ブランチ作成（upstream/main db537907 から） |
 | 2026-12-21 | 2 | 実装コミット 3 件（0ca2826f e631de73 44f61fcd）。composer lint green、PHPUnit 1644 件 green、ビルド OK。修正を 9 通りに戻すと各テストが失敗することを確認。wp-env 開発サイトで「軽減税」が選択肢に出て保存・再読み込み後も残ることを確認（区分は削除して元に戻した） |
 | 2026-12-21 | 3 | review-loop R1: Medium 4 件(R1-1〜R1-4)を修正(a6382f8d)、Low・対象外 7 件を backlog へ。PHPUnit 1651 件 green |
+| 2026-12-21 | 3 | review-loop R2: APPROVE(R1-1〜R1-4 解消、ミューテーション 7 件すべて CAUGHT)。Low の R2-2(docblock)を修正(cdedca7f)、R2-1 は backlog の R1-L4 へ |
