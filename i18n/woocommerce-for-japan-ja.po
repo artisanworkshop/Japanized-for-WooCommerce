@@ -2500,14 +2500,6 @@ msgid "Tax Class"
 msgstr "税区分"
 
 #: assets/js/build/admin/settings.js:1
-msgid "Reduced rate"
-msgstr "軽減税率"
-
-#: assets/js/build/admin/settings.js:1
-msgid "Zero rate"
-msgstr "非課税"
-
-#: assets/js/build/admin/settings.js:1
 msgid "Specified Commercial Transaction Law"
 msgstr "特定商取引法"
 

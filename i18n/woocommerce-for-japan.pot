@@ -2180,14 +2180,6 @@ msgid "Tax Class"
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
-msgid "Reduced rate"
-msgstr ""
-
-#: assets/js/build/admin/settings.js:1
-msgid "Zero rate"
-msgstr ""
-
-#: assets/js/build/admin/settings.js:1
 msgid "Specified Commercial Transaction Law"
 msgstr ""
 
