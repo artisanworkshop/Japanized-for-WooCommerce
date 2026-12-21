@@ -2180,14 +2180,6 @@ msgid "Tax Class"
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
-msgid "Reduced rate"
-msgstr ""
-
-#: assets/js/build/admin/settings.js:1
-msgid "Zero rate"
-msgstr ""
-
-#: assets/js/build/admin/settings.js:1
 msgid "Specified Commercial Transaction Law"
 msgstr ""
 
@@ -3499,9 +3491,9 @@ msgstr ""
 msgid "Status: Under review"
 msgstr ""
 
-#: assets/js/build/paidy/admin/paidy.js:1
 #: assets/js/build/paidy/wizard/paidy.js:1
-msgid "Thank you for your application. We will notify you of the results via email and dashboard."
+#: assets/js/build/paidy/admin/paidy.js:1
+msgid "Thank you for your application. We will notify you of the results by email."
 msgstr ""
 
 #: assets/js/build/paidy/admin/paidy.js:1
@@ -3749,11 +3741,11 @@ msgid "Paidy Co., Ltd. will review your application information and may take up 
 msgstr ""
 
 #: assets/js/build/paidy/wizard/paidy.js:1
-msgid "The results will be notified via email and dashboard."
+msgid "The results will be notified by email."
 msgstr ""
 
 #: assets/js/build/paidy/wizard/paidy.js:1
-msgid "If your application is approved, you will be able to activate Paidy from your dashboard."
+msgid "If your application is approved, enter the API keys you received from Paidy on the Paidy settings screen to start using Paidy."
 msgstr ""
 
 #: assets/js/build/paidy/wizard/paidy.js:1
@@ -3801,10 +3793,15 @@ msgid "Our company (Shokunin Kobo LLC) will provide personal information to thir
 msgstr ""
 
 #: assets/js/build/paidy/wizard/paidy.js:1
-msgid "If you have received your API keys separately, you can enter them manually without waiting for the automatic delivery."
+#: assets/js/build/paidy/admin/paidy.js:1
+msgid "Once your application is approved, enter the API keys you received from Paidy on the Paidy settings screen. You do not need to wait for this status to change."
 msgstr ""
 
 #: assets/js/build/paidy/wizard/paidy.js:1
+#: assets/js/build/paidy/admin/paidy.js:1
+msgid "Enter the API keys"
+msgstr ""
+
 #: assets/js/build/paidy/wizard/paidy.js:5
 msgid "Back to Paidy settings"
 msgstr ""

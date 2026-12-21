@@ -1,0 +1,566 @@
+<?php
+/**
+ * Tests for the tax class of the COD fee.
+ *
+ * WooCommerce charges a fee at its tax class only when the class is one of
+ * the store's, and the slugs of the classes it creates depend on the language
+ * it was installed in: 「軽減税」 is `%e8%bb%bd%e6%b8%9b%e7%a8%8e`. The settings
+ * screen offered the fixed English slugs, so a store installed in Japanese was
+ * charged the standard rate for the reduced one; a tax-included fee had the
+ * standard rate taken out whatever its class, so 330 yen at the reduced rate
+ * came to 324; and the gateway pages saved the select through
+ * sanitize_text_field(), which turned a Japanese slug into '' (#424).
+ *
+ * @package Japanized_For_WooCommerce
+ */
+
+/**
+ * JP4WC_COD_Fee_Tax_Class_Test
+ */
+class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
+
+	/**
+	 * Slugs of the tax classes WooCommerce creates when installed in Japanese.
+	 *
+	 * @var array<string, string>
+	 */
+	private $slugs = array();
+
+	/**
+	 * Tax rate IDs by tax class.
+	 *
+	 * @var array<string, int>
+	 */
+	private $rate_ids = array();
+
+	/**
+	 * Set up test environment before each test.
+	 */
+	public function setUp(): void {
+		parent::setUp();
+
+		foreach (
+			array(
+				'woocommerce_calc_taxes'         => 'yes',
+				'woocommerce_prices_include_tax' => 'yes',
+				'woocommerce_tax_display_cart'   => 'incl',
+				'woocommerce_tax_based_on'       => 'base',
+				'woocommerce_default_country'    => 'JP:JP13',
+				'woocommerce_currency'           => 'JPY',
+				'woocommerce_price_num_decimals' => '0',
+			) as $option => $value
+		) {
+			update_option( $option, $value );
+		}
+
+		foreach (
+			array(
+				'reduced' => '軽減税',
+				'zero'    => '免税',
+			) as $key => $name
+		) {
+			$class = WC_Tax::create_tax_class( $name );
+			$this->assertIsArray( $class );
+			$this->slugs[ $key ] = $class['slug'];
+		}
+		$this->assertSame( '%e8%bb%bd%e6%b8%9b%e7%a8%8e', $this->slugs['reduced'] );
+		if ( ! in_array( 'reduced-rate', WC_Tax::get_tax_class_slugs(), true ) ) {
+			WC_Tax::create_tax_class( 'Reduced rate' );
+		}
+
+		$this->rate_ids = array(
+			'standard'     => $this->insert_rate( '', '10.0000', '消費税' ),
+			'reduced'      => $this->insert_rate( $this->slugs['reduced'], '8.0000', '消費税（軽減税率）' ),
+			'zero'         => $this->insert_rate( $this->slugs['zero'], '0.0000', '免税' ),
+			'reduced-rate' => $this->insert_rate( 'reduced-rate', '8.0000', 'Reduced rate' ),
+		);
+
+		update_option( 'woocommerce_cod_settings', array( 'enabled' => 'yes' ) );
+		WC()->payment_gateways()->init();
+
+		update_option( 'wc4jp-extra_charge_name', 'COD fee' );
+		update_option( 'wc4jp-extra_charge_amount', '330' );
+		update_option( 'wc4jp-extra_charge_calc_taxes', 'tax-incl' );
+
+		// The fee is calculated on the checkout only.
+		add_filter( 'woocommerce_is_checkout', '__return_true' );
+
+		$product = new WC_Product_Simple();
+		$product->set_name( 'Product' );
+		$product->set_regular_price( '1100' );
+		$product->set_virtual( true );
+		$product_id = $product->save();
+
+		$this->reset_handler_state();
+		WC()->cart->empty_cart();
+		WC()->cart->add_to_cart( $product_id );
+		WC()->session->set( 'chosen_payment_method', 'cod' );
+	}
+
+	/**
+	 * Tear down test environment after each test.
+	 */
+	public function tearDown(): void {
+		remove_filter( 'woocommerce_is_checkout', '__return_true' );
+		$_POST = array();
+
+		WC()->cart->empty_cart();
+		WC()->session->__unset( 'chosen_payment_method' );
+		$this->reset_handler_state();
+
+		delete_option( 'woocommerce_cod_settings' );
+		WC()->payment_gateways()->init();
+
+		parent::tearDown();
+	}
+
+	/**
+	 * Forget what the handler remembered about earlier requests.
+	 */
+	private function reset_handler_state() {
+		foreach (
+			array(
+				'request_payment_method' => null,
+				'fee_basis_gateway_id'   => null,
+				'request_state_stack'    => array(),
+			) as $name => $value
+		) {
+			$property = new ReflectionProperty( 'JP4WC_COD_Fee_Handler', $name );
+			$property->setValue( null, $value );
+		}
+	}
+
+	/**
+	 * Add a Japanese tax rate.
+	 *
+	 * @param string $tax_class Tax class slug.
+	 * @param string $rate      Rate in percent.
+	 * @param string $name      Rate name.
+	 * @return int
+	 */
+	private function insert_rate( $tax_class, $rate, $name ) {
+		return WC_Tax::_insert_tax_rate(
+			array(
+				'tax_rate_country'  => 'JP',
+				'tax_rate_state'    => '',
+				'tax_rate'          => $rate,
+				'tax_rate_name'     => $name,
+				'tax_rate_priority' => '1',
+				'tax_rate_compound' => '0',
+				'tax_rate_shipping' => '1',
+				'tax_rate_order'    => '0',
+				'tax_rate_class'    => $tax_class,
+			)
+		);
+	}
+
+	/**
+	 * Calculate the cart and return the COD fee in it.
+	 *
+	 * @return stdClass
+	 */
+	private function fee() {
+		WC()->cart->calculate_totals();
+		foreach ( WC()->cart->get_fees() as $fee ) {
+			if ( 'jp4wc_gateway_fee' === $fee->id ) {
+				return $fee;
+			}
+		}
+		$this->fail( 'The COD fee is not in the cart.' );
+	}
+
+	/**
+	 * The fee comes to the amount entered, with its tax at one rate only.
+	 *
+	 * @param stdClass $fee     The COD fee.
+	 * @param string   $rate    Key of the rate in $this->rate_ids.
+	 * @param int      $tax     Tax included in the fee.
+	 * @param int      $charged What the customer pays for the fee.
+	 */
+	private function assert_fee( $fee, $rate, $tax, $charged = 330 ) {
+		$this->assertEqualsWithDelta( 1100 + $charged, (float) WC()->cart->get_total( 'edit' ), 0.001, 'The customer pays the product and the fee.' );
+		$this->assertEqualsWithDelta( $charged, $fee->total + $fee->tax, 0.5 );
+		$this->assertSame( array( $this->rate_ids[ $rate ] ), array_keys( $fee->tax_data ), 'The fee is taxed at that rate only.' );
+		$this->assertEqualsWithDelta( $tax, $fee->tax, 0.001 );
+	}
+
+	/**
+	 * The fee below is calculated by the callback WooCommerce runs.
+	 */
+	public function test_the_fee_is_calculated_by_the_hooked_cod_gateway() {
+		$hooked = false;
+		foreach ( $GLOBALS['wp_filter']['woocommerce_cart_calculate_fees']->callbacks[1001] ?? array() as $callback ) {
+			if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof JP4WC_COD_Fee && 'jp4wc_calculate_order_totals' === $callback['function'][1] ) {
+				$hooked = true;
+			}
+		}
+		$this->assertTrue( $hooked );
+	}
+
+	/**
+	 * 330 yen, tax included, at 「軽減税」: the fee carries 24 yen of the 8%
+	 * tax, which the order shows under 消費税（軽減税率）.
+	 */
+	public function test_a_tax_included_fee_at_a_class_named_in_japanese() {
+		update_option( 'wc4jp-extra_charge_tax_class', $this->slugs['reduced'] );
+
+		$this->assert_fee( $this->fee(), 'reduced', 24 );
+	}
+
+	/**
+	 * Where the class is `reduced-rate`, the fee came to 324 yen: 30 yen of
+	 * the standard rate was taken out and 24 yen were added.
+	 */
+	public function test_a_tax_included_fee_at_the_english_reduced_rate() {
+		update_option( 'wc4jp-extra_charge_tax_class', 'reduced-rate' );
+
+		$this->assert_fee( $this->fee(), 'reduced-rate', 24 );
+	}
+
+	/**
+	 * 330 yen, tax included, at the standard rate: 30 yen of tax, as before.
+	 */
+	public function test_a_tax_included_fee_at_the_standard_rate() {
+		update_option( 'wc4jp-extra_charge_tax_class', '' );
+
+		$this->assert_fee( $this->fee(), 'standard', 30 );
+	}
+
+	/**
+	 * 330 yen, tax included, at 「免税」: no tax, and still 330 yen.
+	 */
+	public function test_a_tax_included_fee_at_a_zero_rate() {
+		update_option( 'wc4jp-extra_charge_tax_class', $this->slugs['zero'] );
+
+		$this->assert_fee( $this->fee(), 'zero', 0 );
+	}
+
+	/**
+	 * 330 yen before tax at 8%: 356 yen.
+	 */
+	public function test_a_tax_excluded_fee_at_a_class_named_in_japanese() {
+		update_option( 'wc4jp-extra_charge_tax_class', $this->slugs['reduced'] );
+		update_option( 'wc4jp-extra_charge_calc_taxes', 'tax-excl' );
+
+		$this->assert_fee( $this->fee(), 'reduced', 26, 356 );
+	}
+
+	/**
+	 * A class WooCommerce does not have is charged at the standard rate, as
+	 * WooCommerce charges it, and the fee still comes to the amount entered.
+	 */
+	public function test_a_class_the_store_does_not_have_is_the_standard_rate() {
+		update_option( 'wc4jp-extra_charge_tax_class', 'no-such-class' );
+
+		$this->assert_fee( $this->fee(), 'standard', 30 );
+	}
+
+	/**
+	 * The COD gateway page's tax class comes first, as before.
+	 */
+	public function test_the_gateway_page_class_comes_first() {
+		update_option( 'wc4jp-extra_charge_tax_class', '' );
+		update_option( 'jp4wc_tax_class_for_cod', $this->slugs['reduced'] );
+
+		$this->assert_fee( $this->fee(), 'reduced', 24 );
+	}
+
+	/**
+	 * COD2 reads its tax class from its own gateway page.
+	 */
+	public function test_a_tax_included_cod2_fee_at_a_class_named_in_japanese() {
+		update_option(
+			'woocommerce_cod2_settings',
+			array(
+				'extra_charge_name'       => 'COD fee',
+				'extra_charge_amount'     => '330',
+				'extra_charge_calc_taxes' => 'tax-incl',
+			)
+		);
+		update_option( 'jp4wc_tax_class_for_cod2', $this->slugs['reduced'] );
+		WC()->session->set( 'chosen_payment_method', 'cod2' );
+
+		$this->assert_fee( $this->fee(), 'reduced', 24 );
+	}
+
+	/**
+	 * A class chosen by the filter is the one whose tax the fee includes.
+	 */
+	public function test_a_class_chosen_by_the_filter_is_taken_out_of_the_fee() {
+		update_option( 'wc4jp-extra_charge_tax_class', '' );
+		$reduced = $this->slugs['reduced'];
+		$filter  = static function () use ( $reduced ) {
+			return $reduced;
+		};
+		add_filter( 'jp4wc_cod_fee_tax_class', $filter );
+
+		try {
+			$this->assert_fee( $this->fee(), 'reduced', 24 );
+		} finally {
+			remove_filter( 'jp4wc_cod_fee_tax_class', $filter );
+		}
+	}
+
+	/**
+	 * The filter gets the tax class as saved, as before. A store installed in
+	 * Japanese that worked around #424 with a filter charging the saved
+	 * `reduced-rate` at 「軽減税」 keeps its fee, where WooCommerce has no
+	 * `reduced-rate`.
+	 */
+	public function test_the_filter_gets_the_tax_class_as_saved() {
+		$this->assertTrue( WC_Tax::delete_tax_class_by( 'slug', 'reduced-rate' ) );
+		update_option( 'wc4jp-extra_charge_tax_class', 'reduced-rate' );
+		$reduced  = $this->slugs['reduced'];
+		$received = array();
+		$filter   = static function ( $tax_class ) use ( $reduced, &$received ) {
+			$received[] = $tax_class;
+			return 'reduced-rate' === $tax_class ? $reduced : $tax_class;
+		};
+		add_filter( 'jp4wc_cod_fee_tax_class', $filter );
+
+		try {
+			$this->assert_fee( $this->fee(), 'reduced', 24 );
+			$this->assertContains( 'reduced-rate', $received );
+		} finally {
+			remove_filter( 'jp4wc_cod_fee_tax_class', $filter );
+		}
+	}
+
+	/**
+	 * A class the filter gives by its name is charged at that class's rate,
+	 * also where its slug is not the sanitized name: WooCommerce looks the
+	 * rates of a name up by the sanitized name.
+	 */
+	public function test_a_class_the_filter_gives_by_its_name() {
+		$class = WC_Tax::create_tax_class( 'Takeout', 'takeout-8' );
+		$this->assertIsArray( $class );
+		$this->rate_ids['takeout'] = $this->insert_rate( 'takeout-8', '8.0000', 'Takeout' );
+		update_option( 'wc4jp-extra_charge_tax_class', '' );
+		$filter = static function () {
+			return 'Takeout';
+		};
+		add_filter( 'jp4wc_cod_fee_tax_class', $filter );
+
+		try {
+			$this->assert_fee( $this->fee(), 'takeout', 24 );
+		} finally {
+			remove_filter( 'jp4wc_cod_fee_tax_class', $filter );
+		}
+	}
+
+	/**
+	 * Where the tax is based on the customer's address, the fee includes the
+	 * tax of the rate WooCommerce charges that customer, not the store's.
+	 */
+	public function test_a_tax_included_fee_includes_the_customers_rate() {
+		update_option( 'woocommerce_tax_based_on', 'billing' );
+		update_option( 'wc4jp-extra_charge_tax_class', $this->slugs['reduced'] );
+		$rate     = WC_Tax::_insert_tax_rate(
+			array(
+				'tax_rate_country'  => 'US',
+				'tax_rate_state'    => '',
+				'tax_rate'          => '5.0000',
+				'tax_rate_name'     => 'Sales tax',
+				'tax_rate_priority' => '1',
+				'tax_rate_compound' => '0',
+				'tax_rate_shipping' => '1',
+				'tax_rate_order'    => '0',
+				'tax_rate_class'    => $this->slugs['reduced'],
+			)
+		);
+		$customer = WC()->cart->get_customer();
+		$country  = $customer->get_billing_country();
+		$customer->set_billing_country( 'US' );
+
+		try {
+			$fee = $this->fee();
+		} finally {
+			$customer->set_billing_country( $country );
+		}
+
+		$this->assertSame( array( $rate ), array_keys( $fee->tax_data ), 'The fee is taxed at the customer\'s rate.' );
+		$this->assertEqualsWithDelta( 330, $fee->total + $fee->tax, 0.5 );
+	}
+
+	/**
+	 * The COD gateway page.
+	 *
+	 * @return JP4WC_COD_Fee
+	 */
+	private function cod_gateway() {
+		$gateways = WC()->payment_gateways()->payment_gateways();
+		$this->assertInstanceOf( 'JP4WC_COD_Fee', $gateways['cod'] );
+		return $gateways['cod'];
+	}
+
+	/**
+	 * A gateway page's form, as the browser posts it.
+	 *
+	 * @param array<string, mixed> $fields Fields of the form.
+	 */
+	private function post_gateway_form( array $fields ) {
+		$_POST = wp_slash( array_merge( array( '_wpnonce' => wp_create_nonce( 'woocommerce-settings' ) ), $fields ) );
+	}
+
+	/**
+	 * The page saves 「軽減税」, which sanitize_text_field() saved as ''.
+	 */
+	public function test_the_cod_gateway_page_saves_a_class_named_in_japanese() {
+		$this->post_gateway_form(
+			array(
+				'cod_fee'                 => array( '330' ),
+				'cod_max'                 => array( '0' ),
+				'jp4wc_tax_class_for_cod' => $this->slugs['reduced'],
+			)
+		);
+		$this->cod_gateway()->save_account_details();
+
+		$this->assertSame( $this->slugs['reduced'], get_option( 'jp4wc_tax_class_for_cod' ) );
+	}
+
+	/**
+	 * A value the select does not offer leaves the saved class as it is.
+	 */
+	public function test_the_cod_gateway_page_keeps_its_class_for_a_value_it_does_not_offer() {
+		update_option( 'jp4wc_tax_class_for_cod', $this->slugs['zero'] );
+		$this->post_gateway_form(
+			array(
+				'cod_fee'                 => array( '330' ),
+				'cod_max'                 => array( '0' ),
+				'jp4wc_tax_class_for_cod' => 'no-such-class',
+			)
+		);
+		$this->cod_gateway()->save_account_details();
+
+		$this->assertSame( $this->slugs['zero'], get_option( 'jp4wc_tax_class_for_cod' ) );
+	}
+
+	/**
+	 * The value of the option the COD gateway page's tax class select selects.
+	 *
+	 * @return string|null Null when it selects none.
+	 */
+	private function cod_gateway_page_selected_tax_class() {
+		$html = $this->cod_gateway()->generate_terms_of_use_details_html();
+		$this->assertSame( 1, preg_match( '#<select name="jp4wc_tax_class_for_cod">(.*?)</select>#s', $html, $select ) );
+		return preg_match( '#<option value="([^"]*)"\s+selected=[\'"]selected[\'"]#', $select[1], $option ) ? $option[1] : null;
+	}
+
+	/**
+	 * The COD gateway page shows the class the fee is charged at when it has
+	 * none of its own, such as 「軽減税」 chosen on the settings screen, so
+	 * saving the page keeps it. It showed the standard rate, and saving it
+	 * charged the fee at the standard rate.
+	 */
+	public function test_saving_the_cod_gateway_page_keeps_a_class_chosen_on_the_settings_screen() {
+		update_option( 'wc4jp-extra_charge_tax_class', $this->slugs['reduced'] );
+
+		$selected = $this->cod_gateway_page_selected_tax_class();
+		$this->assertSame( $this->slugs['reduced'], $selected );
+
+		$this->post_gateway_form(
+			array(
+				'cod_fee'                 => array( '330' ),
+				'cod_max'                 => array( '0' ),
+				'jp4wc_tax_class_for_cod' => $selected,
+			)
+		);
+		$this->cod_gateway()->save_account_details();
+
+		$this->assertSame( $this->slugs['reduced'], JP4WC_COD_Fee::get_tax_class_in_force( 'cod' ) );
+		$this->assert_fee( $this->fee(), 'reduced', 24 );
+	}
+
+	/**
+	 * The COD gateway page keeps its own choice selected, and shows the class
+	 * in force for a value it does not offer.
+	 */
+	public function test_the_cod_gateway_page_selects_its_own_choice() {
+		update_option( 'wc4jp-extra_charge_tax_class', $this->slugs['reduced'] );
+
+		update_option( 'jp4wc_tax_class_for_cod', 'not-required' );
+		$this->assertSame( 'not-required', $this->cod_gateway_page_selected_tax_class() );
+
+		update_option( 'jp4wc_tax_class_for_cod', $this->slugs['zero'] );
+		$this->assertSame( $this->slugs['zero'], $this->cod_gateway_page_selected_tax_class() );
+
+		// Charged at the standard rate, which the page showed as no option.
+		update_option( 'jp4wc_tax_class_for_cod', 'no-such-class' );
+		$this->assertSame( 'standard', $this->cod_gateway_page_selected_tax_class() );
+
+		// What the page saved for 「軽減税」 through sanitize_text_field().
+		update_option( 'jp4wc_tax_class_for_cod', '' );
+		$this->assertSame( 'standard', $this->cod_gateway_page_selected_tax_class() );
+	}
+
+	/**
+	 * The page saves 「軽減税」, which sanitize_text_field() saved as ''.
+	 */
+	public function test_the_cod2_gateway_page_saves_a_class_named_in_japanese() {
+		$this->post_gateway_form( array( 'jp4wc_tax_class_for_cod2' => $this->slugs['reduced'] ) );
+		( new WC_Gateway_COD2() )->save_cod2_fee_details();
+
+		$this->assertSame( $this->slugs['reduced'], get_option( 'jp4wc_tax_class_for_cod2' ) );
+	}
+
+	/**
+	 * A value the select does not offer leaves the saved class as it is.
+	 */
+	public function test_the_cod2_gateway_page_keeps_its_class_for_a_value_it_does_not_offer() {
+		update_option( 'jp4wc_tax_class_for_cod2', $this->slugs['zero'] );
+		$this->post_gateway_form( array( 'jp4wc_tax_class_for_cod2' => 'no-such-class' ) );
+		( new WC_Gateway_COD2() )->save_cod2_fee_details();
+
+		$this->assertSame( $this->slugs['zero'], get_option( 'jp4wc_tax_class_for_cod2' ) );
+	}
+
+	/**
+	 * The gateway pages offer each class by the slug WooCommerce keeps, which
+	 * need not be its sanitized name.
+	 */
+	public function test_the_gateway_pages_offer_the_slugs_woocommerce_keeps() {
+		$class = WC_Tax::create_tax_class( 'Takeout', 'takeout-8' );
+		$this->assertIsArray( $class );
+
+		$classes = jp4wc_get_fee_tax_classes();
+
+		$this->assertSame( 'Takeout', $classes['takeout-8'] );
+		$this->assertSame( '軽減税', $classes[ $this->slugs['reduced'] ] );
+		$this->assertArrayNotHasKey( 'takeout', $classes );
+	}
+
+	/**
+	 * The settings screen lists WooCommerce's classes as WooCommerce keeps them.
+	 */
+	public function test_the_settings_screen_lists_the_classes_as_woocommerce_keeps_them() {
+		$options = JP4WC_COD_Fee::get_tax_class_options();
+
+		$this->assertContains(
+			array(
+				'value' => $this->slugs['reduced'],
+				'label' => '軽減税',
+			),
+			$options
+		);
+		$this->assertContains(
+			array(
+				'value' => $this->slugs['zero'],
+				'label' => '免税',
+			),
+			$options
+		);
+		$this->assertSame( WC_Tax::get_tax_class_slugs(), array_column( $options, 'value' ) );
+	}
+
+	/**
+	 * A slug or a name of one of WooCommerce's classes is that class's slug;
+	 * anything else is the standard rate.
+	 */
+	public function test_registered_tax_class() {
+		$this->assertSame( $this->slugs['reduced'], JP4WC_COD_Fee::get_registered_tax_class( $this->slugs['reduced'] ) );
+		$this->assertSame( $this->slugs['reduced'], JP4WC_COD_Fee::get_registered_tax_class( '軽減税' ) );
+		foreach ( array( '', 'standard', 'not-required', 'no-such-class', null, false, array( 'reduced-rate' ) ) as $value ) {
+			$this->assertSame( '', JP4WC_COD_Fee::get_registered_tax_class( $value ), wp_json_encode( $value ) );
+		}
+	}
+}

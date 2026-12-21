@@ -73,6 +73,7 @@ Report defects that change behaviour: security holes, data loss, wrong results, 
 - `@since` and "since x.y.z" name the first release tag that will contain the change. That is the next version after the last pushed tag, which may be a minor or major step (the security check code says 3.0.0 after 2.9.20). Once a bump PR merges, the readme `Stable tag` already names it.
 - The `.components-panel` rules in `Settings.scss` style JP4WC PRO's settings tabs, which wrap their panels in a `<Panel>` through the `jp4wc.settings.tabContent` filter: they are not dead code although this plugin's own tabs have no `<Panel>` (#392).
 - The settings save result is a snackbar at the bottom of the screen (`Settings.js`, `.jp4wc-settings-snackbars`); a failed save stays until it is closed. JP4WC PRO's E2E waits for its text, so a change to where or how it shows needs a jp4wc-pro issue. `Settings.scss` positions things horizontally with logical properties (`inset-inline-*`): right-to-left screens load `settings.css`, since `settings-rtl.css` is not registered (#378).
+- A WooCommerce tax class is passed to WooCommerce and saved as its slug from `WC_Tax::get_tax_rate_classes()`, accepted only when it is in that list (`JP4WC_COD_Fee::get_registered_tax_class()`, `jp4wc_get_fee_tax_classes()`), never run through `sanitize_text_field()`, which strips the percent-encoded slugs of a Japanese install's 「軽減税」 / 「免税」. The COD fee tax class is read from `jp4wc_tax_class_for_cod` before `wc4jp-extra_charge_tax_class`, and the settings screen reports the class in force (#424).
 
 ### Packaging and disclosure
 
@@ -92,6 +93,7 @@ Report defects that change behaviour: security holes, data loss, wrong results, 
 - A test passes for the wrong reason when WooCommerce catches the warning-turned-exception it expects, or when it sets up state the code no longer reads.
 - A test that compares WordPress's escaped output accepts what every WordPress version CI runs prints (7.2: `'` as `&#39;`, `&` in `esc_url()` as `&#38;`, a `<script>`'s text dropped by `wp_kses()`, every `<br>` spelling printed as `<br>` and CR as LF; earlier: `&#039;`, `&#038;`, the text kept, `<br />` and the case kept) and still fails on the bug it guards (#400).
 - In `tests/e2e/`, a POST or DELETE of `/jp4wc/v1/security/scan` is answered by the test; `route.fetch()` / `route.continue()` on it sends real data to wc.artws.info.
+- In `tests/e2e/`, a non-GET request to `/wp/v2/settings` in a Paidy spec is answered or aborted by the test; letting it through can send a real Paidy application to the production intermediary.
 
 ### plugins/artws-security-hub (wc.artws.info)
 

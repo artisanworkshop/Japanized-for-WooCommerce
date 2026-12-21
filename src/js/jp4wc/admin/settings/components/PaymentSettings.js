@@ -274,20 +274,9 @@ const PaymentSettings = ( {
 								),
 								value: '',
 							},
-							{
-								label: __(
-									'Reduced rate',
-									'woocommerce-for-japan'
-								),
-								value: 'reduced-rate',
-							},
-							{
-								label: __(
-									'Zero rate',
-									'woocommerce-for-japan'
-								),
-								value: 'zero-rate',
-							},
+							// WooCommerce's own tax classes: their slugs depend on
+							// the language WooCommerce was installed in (#424).
+							...( window.jp4wcSettings?.taxClasses || [] ),
 						] }
 						onChange={ ( value ) =>
 							updateSetting( 'extra_charge_tax_class', value )
