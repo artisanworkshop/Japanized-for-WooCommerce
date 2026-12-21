@@ -5,7 +5,7 @@ Tags: woocommerce, ecommerce, e-commerce, Japanese
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.5.0
+Stable tag: 3.5.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -203,6 +203,9 @@ For support, please visit the [plugin support forum](https://wordpress.org/suppo
 Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license, and none of its features is locked behind a license key or a paid upgrade. Japanized for WooCommerce PRO is a separate paid add-on by the same author for stores that want more (see "Japanized for WooCommerce PRO (paid add-on)" in the Description).
 
 == Changelog ==
+
+= 3.5.1 - 2026-12-21 =
+* **Fixed** - While a Paidy application is under review, the Paidy settings screen, the dashboard notice and the setup wizard now link to the screen where you enter the API keys from Paidy. Since 3.5.0 the review result does not reach the site, so the status stays "under review" and stores could not find where to enter the keys. The under-review message and the application steps no longer say that the result is shown in the dashboard (#423)
 
 = 3.5.0 - 2026-12-15 =
 * **Fixed** - The `[jp4wc_law]` shortcode no longer replaces the whole table with a notice when a required item is empty; visitors saw that notice, which was meant for the store. Visitors now see the items entered, and nothing when no item is entered. Users who can manage WooCommerce also see the required items left empty above the table, with a link to the Commercial Law tab. An item of spaces alone, ideographic spaces included, counts as empty (#375)
