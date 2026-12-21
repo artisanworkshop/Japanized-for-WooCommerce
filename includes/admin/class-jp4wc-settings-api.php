@@ -171,11 +171,12 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 			}
 		}
 
-		if ( null === get_option( $this->prefix . 'extra_charge_tax_class', null ) ) {
-			$tax_class = get_option( 'jp4wc_tax_class_for_cod', null );
-			if ( is_string( $tax_class ) ) {
-				$settings['extra_charge_tax_class'] = $tax_class;
-			}
+		// The tax class the fee is charged at: the gateway page's when it has
+		// one, and the standard rate ('') for one WooCommerce does not have,
+		// such as `reduced-rate` where WooCommerce named its classes in
+		// Japanese (#424). The select lists only WooCommerce's classes.
+		if ( method_exists( 'JP4WC_COD_Fee', 'get_tax_class_in_force' ) ) {
+			$settings['extra_charge_tax_class'] = JP4WC_COD_Fee::get_tax_class_in_force( 'cod' );
 		}
 
 		return $settings;
@@ -229,6 +230,18 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 				if ( 'reception-period' === $key ) {
 					// Saved as the checkouts read it: 7 for an empty field, within 0 to 365 (#372).
 					$value = (string) jp4wc_get_delivery_reception_period( $value );
+				}
+				if ( 'extra_charge_tax_class' === $key ) {
+					// One of WooCommerce's tax classes by its slug, or '' for the
+					// standard rate; anything else leaves the saved class as it is.
+					if ( ! is_string( $value ) || ! method_exists( 'JP4WC_COD_Fee', 'get_registered_tax_class' ) || JP4WC_COD_Fee::get_registered_tax_class( $value ) !== $value ) {
+						continue;
+					}
+					// The fee reads the COD gateway page's tax class first, so a
+					// class chosen here is saved there too when it has one (#424).
+					if ( false !== get_option( 'jp4wc_tax_class_for_cod' ) ) {
+						update_option( 'jp4wc_tax_class_for_cod', $value );
+					}
 				}
 				if ( 'xmlrpc-allow' === $key ) {
 					// One method or prefix per line; sanitize_text_field() would join the lines.

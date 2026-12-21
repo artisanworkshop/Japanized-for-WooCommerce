@@ -54,6 +54,13 @@ class JP4WC_Settings_API_COD_Fee_Test extends WP_UnitTestCase {
 		foreach ( $this->options as $option ) {
 			delete_option( $option );
 		}
+
+		// The tax classes WooCommerce creates when installed in English.
+		foreach ( array( 'Reduced rate', 'Zero rate' ) as $name ) {
+			if ( ! in_array( sanitize_title( $name ), WC_Tax::get_tax_class_slugs(), true ) ) {
+				WC_Tax::create_tax_class( $name );
+			}
+		}
 	}
 
 	/**
@@ -157,6 +164,93 @@ class JP4WC_Settings_API_COD_Fee_Test extends WP_UnitTestCase {
 
 		foreach ( array( 'extra_charge_name', 'extra_charge_amount', 'extra_charge_max_cart_value', 'extra_charge_calc_taxes', 'extra_charge_tax_class' ) as $key ) {
 			$this->assertSame( '', $settings[ $key ], $key );
+		}
+	}
+
+	/**
+	 * The fee reads the gateway page's tax class first, so the screen shows
+	 * that one (#424).
+	 */
+	public function test_the_tax_class_reported_is_the_gateway_pages_when_it_has_one() {
+		update_option( 'jp4wc_tax_class_for_cod', 'zero-rate' );
+		update_option( 'wc4jp-extra_charge_tax_class', 'reduced-rate' );
+
+		$this->assertSame( 'zero-rate', $this->reported_settings()['extra_charge_tax_class'] );
+	}
+
+	/**
+	 * A tax class WooCommerce does not have is charged at the standard rate,
+	 * and the screen shows the standard rate for it.
+	 */
+	public function test_a_tax_class_woocommerce_does_not_have_is_reported_as_the_standard_rate() {
+		update_option( 'wc4jp-extra_charge_tax_class', 'no-such-class' );
+		$this->assertSame( '', $this->reported_settings()['extra_charge_tax_class'] );
+
+		update_option( 'jp4wc_tax_class_for_cod', 'standard' );
+		$this->assertSame( '', $this->reported_settings()['extra_charge_tax_class'] );
+	}
+
+	/**
+	 * Save the settings screen's tax class.
+	 *
+	 * @param mixed $tax_class Tax class the screen posts.
+	 */
+	private function save_tax_class( $tax_class ) {
+		$request = new WP_REST_Request( 'POST', '/jp4wc/v1/settings' );
+		$request->set_body_params( array( 'extra_charge_tax_class' => $tax_class ) );
+		$this->api->update_settings( $request );
+	}
+
+	/**
+	 * A class chosen on the screen is the one the fee is charged at, also
+	 * where the gateway page has a tax class of its own.
+	 */
+	public function test_a_tax_class_saved_on_the_screen_is_saved_on_the_gateway_page_too() {
+		update_option( 'jp4wc_tax_class_for_cod', 'zero-rate' );
+
+		$this->save_tax_class( 'reduced-rate' );
+
+		$this->assertSame( 'reduced-rate', get_option( 'wc4jp-extra_charge_tax_class' ) );
+		$this->assertSame( 'reduced-rate', get_option( 'jp4wc_tax_class_for_cod' ) );
+		$this->assertSame( 'reduced-rate', JP4WC_COD_Fee::get_tax_class_in_force( 'cod' ) );
+		$this->assertSame( 'reduced-rate', $this->reported_settings()['extra_charge_tax_class'] );
+	}
+
+	/**
+	 * A store that never saved the gateway page gets no tax class there.
+	 */
+	public function test_a_tax_class_saved_on_the_screen_adds_no_gateway_page_setting() {
+		$this->save_tax_class( 'reduced-rate' );
+
+		$this->assertSame( 'reduced-rate', get_option( 'wc4jp-extra_charge_tax_class' ) );
+		$this->assertFalse( get_option( 'jp4wc_tax_class_for_cod' ) );
+		$this->assertSame( 'reduced-rate', JP4WC_COD_Fee::get_tax_class_in_force( 'cod' ) );
+	}
+
+	/**
+	 * The standard rate is saved as '' in both places.
+	 */
+	public function test_the_standard_rate_can_be_saved_on_the_screen() {
+		update_option( 'jp4wc_tax_class_for_cod', 'zero-rate' );
+
+		$this->save_tax_class( '' );
+
+		$this->assertSame( '', get_option( 'wc4jp-extra_charge_tax_class' ) );
+		$this->assertSame( '', get_option( 'jp4wc_tax_class_for_cod' ) );
+	}
+
+	/**
+	 * Only one of WooCommerce's tax classes, by its slug, is saved.
+	 */
+	public function test_a_tax_class_woocommerce_does_not_have_is_not_saved() {
+		update_option( 'wc4jp-extra_charge_tax_class', 'zero-rate' );
+		update_option( 'jp4wc_tax_class_for_cod', 'zero-rate' );
+
+		foreach ( array( 'no-such-class', 'Reduced rate', array( 'reduced-rate' ), 8 ) as $value ) {
+			$this->save_tax_class( $value );
+
+			$this->assertSame( 'zero-rate', get_option( 'wc4jp-extra_charge_tax_class' ), wp_json_encode( $value ) );
+			$this->assertSame( 'zero-rate', get_option( 'jp4wc_tax_class_for_cod' ), wp_json_encode( $value ) );
 		}
 	}
 
