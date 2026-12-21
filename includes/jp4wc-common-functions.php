@@ -27,9 +27,9 @@ if ( ! function_exists( 'jp4wc_get_fee_tax_classes' ) ) {
 			'standard'     => __( 'Standard', 'woocommerce-for-japan' ),
 		);
 
-		$tax_class_options = WC_Tax::get_tax_classes();
-		foreach ( $tax_class_options as $key => $options ) {
-			$tax_class[ sanitize_title( $options ) ] = $options;
+		// Keyed by the slug WooCommerce keeps, which need not be the sanitized name (#424).
+		foreach ( WC_Tax::get_tax_rate_classes() as $class ) {
+			$tax_class[ $class->slug ] = $class->name;
 		}
 
 		/**
