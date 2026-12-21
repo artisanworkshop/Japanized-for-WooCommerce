@@ -1,6 +1,7 @@
 import { __ } from '@wordpress/i18n';
-import { PaidyTitle, ApplyButton, UnderReviewMessage } from '../components';
+import { PaidyTitle, ApplyButton } from '../components';
 import {
+	ApplyCompletedMessage,
 	ReviewRejectedMessage,
 	ReviewApprovedMessage,
 } from '../../main-hooks/form-info';
@@ -19,7 +20,7 @@ export const OnBoardingStep = () => {
 		return (
 			<div>
 				<PaidyTitle />
-				<UnderReviewMessage applicationId={ applicationId } />
+				<ApplyCompletedMessage applicationId={ applicationId } />
 			</div>
 		);
 	} else if ( currentStep === 3 ) {

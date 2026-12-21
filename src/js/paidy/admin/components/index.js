@@ -29,42 +29,6 @@ const ApplyButton = ( { onClick } ) => {
 	);
 };
 
-const UnderReviewMessage = ( { applicationId = '' } ) => {
-	return (
-		<div className="paidy-completed-message">
-			<Heading level={ 3 }>
-				{ __( 'Status: Under review', 'woocommerce-for-japan' ) }
-			</Heading>
-			<p>
-				{ __(
-					'Thank you for your application. We will notify you of the results via email and dashboard.',
-					'woocommerce-for-japan'
-				) }
-			</p>
-			<ul>
-				{ applicationId && (
-					<li>
-						{ __( 'Application ID:', 'woocommerce-for-japan' ) }{ ' ' }
-						<code>{ applicationId }</code>
-					</li>
-				) }
-				<li>
-					{ __(
-						'The review process may take up to 5 business days.',
-						'woocommerce-for-japan'
-					) }
-				</li>
-				<li>
-					{ __(
-						'Inquiries regarding screening: sales@paidy.com',
-						'woocommerce-for-japan'
-					) }
-				</li>
-			</ul>
-		</div>
-	);
-};
-
 const ReviewApprovedMessage = () => {
 	const restUrl = window.paidyForWcSettings?.restUrl || '';
 	return (
@@ -142,7 +106,6 @@ const ReviewRejectedMessage = () => {
 export {
 	PaidyTitle,
 	ApplyButton,
-	UnderReviewMessage,
 	ReviewApprovedMessage,
 	ReviewRejectedMessage,
 };

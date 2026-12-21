@@ -84,6 +84,44 @@ class WC_Paidy_Manual_Settings_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The Paidy settings screen script gets the address of the manual entry,
+	 * built from the site's admin URL (#423). The under-review display links
+	 * to it, and the script's own fallback starts at /wp-admin/, which a site
+	 * in a subdirectory does not have.
+	 */
+	public function test_settings_screen_script_gets_the_manual_entry_url() {
+		if ( ! class_exists( 'WC_Paidy_Settings_Controller', false ) ) {
+			require_once dirname( __DIR__, 2 ) . '/includes/gateways/paidy/class-wc-paidy-settings-controller.php';
+		}
+		$this->assertTrue( class_exists( 'WC_Paidy_Settings_Controller', false ) );
+
+		$handle = 'paidy-admin-setting-script';
+		update_option( 'siteurl', 'http://example.org/shop' );
+		set_current_screen( 'woocommerce_page_wc-settings' );
+		$_GET['section'] = 'paidy';
+		try {
+			( new WC_Paidy_Settings_Controller() )->paidy_admin_settings_scripts( 'woocommerce_page_wc-settings' );
+			$data = wp_scripts()->get_data( $handle, 'data' );
+		} finally {
+			unset( $_GET['section'], $GLOBALS['current_screen'] );
+			wp_dequeue_script( $handle );
+			wp_deregister_script( $handle );
+			wp_dequeue_style( $handle );
+			wp_deregister_style( $handle );
+		}
+
+		$this->assertIsString( $data );
+		$this->assertSame( 1, preg_match( '/var paidyForWcSettings = (\{.*\});/', $data, $matches ) );
+		$settings = json_decode( $matches[1], true );
+		$this->assertIsArray( $settings );
+		$this->assertArrayHasKey( 'nonWizardUrl', $settings );
+		$this->assertSame(
+			'http://example.org/shop/wp-admin/admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false',
+			$settings['nonWizardUrl']
+		);
+	}
+
+	/**
 	 * The flag is scoped to the current user.
 	 */
 	public function test_flag_is_per_user() {
