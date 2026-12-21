@@ -237,6 +237,13 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 					if ( ! is_string( $value ) || ! method_exists( 'JP4WC_COD_Fee', 'get_registered_tax_class' ) || JP4WC_COD_Fee::get_registered_tax_class( $value ) !== $value ) {
 						continue;
 					}
+					// Every tab posts it as the screen showed it: one left as it
+					// was changes nothing, so a value the screen shows as the
+					// standard rate, such as `not-required` saved on the gateway
+					// page, stays as saved.
+					if ( JP4WC_COD_Fee::get_tax_class_in_force( 'cod' ) === $value ) {
+						continue;
+					}
 					// The fee reads the COD gateway page's tax class first, so a
 					// class chosen here is saved there too when it has one (#424).
 					if ( false !== get_option( 'jp4wc_tax_class_for_cod' ) ) {
