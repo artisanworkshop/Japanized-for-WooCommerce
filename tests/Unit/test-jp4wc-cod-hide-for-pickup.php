@@ -675,6 +675,21 @@ class JP4WC_COD_Hide_For_Pickup_Test extends WP_UnitTestCase {
 		$this->assertNull( $property->getValue(), 'The next request does not see the order.' );
 	}
 
+	/**
+	 * During a plugin update this version's fee class can run with an earlier
+	 * version's handler, so it calls the new method only when it is there. The
+	 * loaded class cannot be swapped here, hence the look at the source.
+	 */
+	public function test_the_fee_class_checks_that_the_handler_has_the_method() {
+		$source = file_get_contents( dirname( __DIR__, 2 ) . '/includes/class-jp4wc-cod-fee.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+
+		$this->assertSame( 1, substr_count( $source, 'JP4WC_COD_Fee_Handler::is_hidden_for_local_pickup(' ) );
+		$this->assertMatchesRegularExpression(
+			"/&& method_exists\( 'JP4WC_COD_Fee_Handler', 'is_hidden_for_local_pickup' \)\s+&& JP4WC_COD_Fee_Handler::is_hidden_for_local_pickup\( /",
+			$source
+		);
+	}
+
 	// ---------------------------------------------------------------------
 	// Setting.
 	// ---------------------------------------------------------------------
