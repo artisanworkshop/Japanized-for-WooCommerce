@@ -38,7 +38,11 @@ if ( ! function_exists( 'jp4wc_get_fee_tax_classes' ) ) {
 		 * @since 2.6.0
 		 * @param array $tax_class Tax classes.
 		 */
-		return apply_filters( 'jp4wc_tax_classes', $tax_class );
+		$filtered = apply_filters( 'jp4wc_tax_classes', $tax_class );
+
+		// The gateway pages look a value up in the list, which is a fatal error
+		// for anything but an array (#430).
+		return is_array( $filtered ) ? $filtered : $tax_class;
 	}
 }
 

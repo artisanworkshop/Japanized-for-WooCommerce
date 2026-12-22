@@ -25,6 +25,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 class JP4WC_COD_Fee extends WC_Gateway_COD {
 
 	/**
+	 * The gateway pages' "Not Required", which is not one of WooCommerce's tax
+	 * classes: no tax is charged on the fee.
+	 *
+	 * @since 3.5.1
+	 *
+	 * @var string
+	 */
+	const TAX_CLASS_NOT_REQUIRED = 'not-required';
+
+	/**
 	 * Current gateway.
 	 *
 	 * @var string
@@ -143,14 +153,7 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 	 * @return string The HTML markup for tax class setting
 	 */
 	public function generate_terms_of_use_details_html() {
-		// This page's choice when it saved one of the select's values, else
-		// the tax class the fee is charged at, such as one chosen on the
-		// settings screen: saving this page keeps the fee's tax class (#424).
-		$tax_class = get_option( 'jp4wc_tax_class_for_cod' );
-		if ( ! is_string( $tax_class ) || ! array_key_exists( $tax_class, jp4wc_get_fee_tax_classes() ) ) {
-			$tax_class = self::get_tax_class_in_force( 'cod' );
-		}
-		$tax_class = empty( $tax_class ) ? 'standard' : $tax_class;
+		$tax_class = self::get_gateway_page_tax_class( 'cod' );
 
 		ob_start();
 
@@ -322,8 +325,39 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 	}
 
 	/**
-	 * WooCommerce's tax classes other than the standard one, for the tax class
-	 * select of the settings screen, as WooCommerce keeps them.
+	 * The tax class a COD fee of this tax class is charged at.
+	 *
+	 * "Not Required" is told apart from the standard rate, which
+	 * get_registered_tax_class() gives for both: the fee was charged the
+	 * standard rate for it (#430). A tax class of the store's own with that
+	 * slug or name comes first.
+	 *
+	 * @since 3.5.1
+	 *
+	 * @param mixed $tax_class Tax class as saved: a slug, a name or 'not-required'.
+	 * @return string The slug of that tax class, 'not-required' for no tax, or '' for the standard rate.
+	 */
+	public static function get_fee_tax_class( $tax_class ) {
+		return self::is_not_required( $tax_class ) ? self::TAX_CLASS_NOT_REQUIRED : self::get_registered_tax_class( $tax_class );
+	}
+
+	/**
+	 * Whether a tax class is "Not Required", and not a tax class of the
+	 * store's own with that slug or name.
+	 *
+	 * @param mixed $tax_class Tax class as saved.
+	 * @return bool
+	 */
+	private static function is_not_required( $tax_class ) {
+		return self::TAX_CLASS_NOT_REQUIRED === $tax_class && '' === self::get_registered_tax_class( $tax_class );
+	}
+
+	/**
+	 * The options of the settings screen's tax class select after "Standard":
+	 * WooCommerce's tax classes as WooCommerce keeps them, after "Not Required"
+	 * while the COD fee is saved with it. The screen offers it to no other
+	 * store, since "Do not calculate taxes" of the setting above the select
+	 * does the same (#430).
 	 *
 	 * @since 3.5.1
 	 *
@@ -335,6 +369,12 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		}
 
 		$options = array();
+		if ( self::is_not_required( self::get_saved_tax_class( 'cod' ) ) ) {
+			$options[] = array(
+				'value' => self::TAX_CLASS_NOT_REQUIRED,
+				'label' => __( 'Not Required', 'woocommerce-for-japan' ),
+			);
+		}
 		foreach ( WC_Tax::get_tax_rate_classes() as $class ) {
 			$options[] = array(
 				'value' => (string) $class->slug,
@@ -353,10 +393,32 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 	 * @since 3.5.1
 	 *
 	 * @param string $gateway_id 'cod' or 'cod2'.
-	 * @return string The slug of the tax class, or '' for the standard rate.
+	 * @return string The slug of the tax class, 'not-required' for no tax, or '' for the standard rate.
 	 */
 	public static function get_tax_class_in_force( $gateway_id ) {
-		return self::get_registered_tax_class( self::get_saved_tax_class( $gateway_id ) );
+		return self::get_fee_tax_class( self::get_saved_tax_class( $gateway_id ) );
+	}
+
+	/**
+	 * The value a gateway page's tax class select shows as selected.
+	 *
+	 * The page's own choice when it saved one of the select's values, else the
+	 * tax class the fee is charged at, such as one chosen on the settings
+	 * screen: saving the page keeps the fee's tax class (#424). With no option
+	 * selected, the browser posts the first one, "Not Required" (#430).
+	 *
+	 * @since 3.5.1
+	 *
+	 * @param string $gateway_id 'cod' or 'cod2'.
+	 * @return string
+	 */
+	public static function get_gateway_page_tax_class( $gateway_id ) {
+		$tax_class = get_option( 'cod2' === $gateway_id ? 'jp4wc_tax_class_for_cod2' : 'jp4wc_tax_class_for_cod' );
+		if ( ! is_string( $tax_class ) || ! array_key_exists( $tax_class, jp4wc_get_fee_tax_classes() ) ) {
+			$tax_class = self::get_tax_class_in_force( $gateway_id );
+		}
+
+		return empty( $tax_class ) ? 'standard' : $tax_class;
 	}
 
 	/**
@@ -382,13 +444,18 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 	}
 
 	/**
-	 * The tax rates WooCommerce charges a fee of this tax class at.
+	 * The tax rates WooCommerce charges a fee of this tax class at: none for
+	 * 'not-required'.
 	 *
 	 * @param string  $tax_class Tax class.
 	 * @param WC_Cart $cart      Cart the fee is added to.
 	 * @return array
 	 */
 	private static function get_fee_tax_rates( $tax_class, $cart ) {
+		if ( self::is_not_required( $tax_class ) ) {
+			return array();
+		}
+
 		return WC_Tax::get_rates( self::get_registered_tax_class( $tax_class ), $cart->get_customer() );
 	}
 
@@ -578,7 +645,6 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		$tax_class = empty( $tax_class ) ? 'standard' : $tax_class;
 
 		// Tax calculation.
-		$taxable = 'no-tax' !== $calc_taxes;
 		// WooCommerce adds no tax to a fee while its taxes are disabled, though
 		// WC_Tax::get_rates() still returns the rates in the tax table: take
 		// nothing out then, so that the customer pays the amount entered. The
@@ -672,10 +738,11 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		 * PRO version can use this to apply a reduced rate or zero rate.
 		 *
 		 * The fee is charged at the WooCommerce tax class whose slug or name
-		 * is returned, and at the standard rate when none is. While WooCommerce's
-		 * taxes are enabled (wc_tax_enabled()), a tax-included fee is calculated
-		 * again for the class returned, so that it still includes that class's
-		 * tax (since 3.5.1).
+		 * is returned, without tax for 'not-required' (since 3.5.1; at the
+		 * standard rate before), and at the standard rate for anything else.
+		 * While WooCommerce's taxes are enabled (wc_tax_enabled()), a
+		 * tax-included fee is calculated again for the class returned, so that
+		 * it still includes that class's tax (since 3.5.1).
 		 *
 		 * @since 2.9.7
 		 * @param string          $tax_class           Tax class as saved, such as a tax class slug or 'not-required'; 'standard' when none is.
@@ -683,12 +750,13 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		 * @param WC_Gateway|null $current_gateway     The current payment gateway object.
 		 */
 		$tax_class     = apply_filters( 'jp4wc_cod_fee_tax_class', $tax_class, $extra_charge_amount, $current_gateway );
-		$fee_tax_class = self::get_registered_tax_class( $tax_class );
+		$fee_tax_class = self::get_fee_tax_class( $tax_class );
+		$taxable       = 'no-tax' !== $calc_taxes && ! self::is_not_required( $tax_class );
 
 		// A tax-included fee had the tax of its saved tax class taken out.
 		// When the filter charges it at another class, put that tax back and
 		// take out the other class's tax, so the fee still includes its tax.
-		if ( $take_out_tax && self::get_registered_tax_class( $saved_tax_class ) !== $fee_tax_class ) {
+		if ( $take_out_tax && self::get_fee_tax_class( $saved_tax_class ) !== $fee_tax_class ) {
 			$saved_rates         = self::get_fee_tax_rates( $saved_tax_class, $cart );
 			$tax_included        = $extra_charge_amount + array_sum( WC_Tax::calc_tax( $extra_charge_amount, $saved_rates, false ) );
 			$extra_charge_amount = $tax_included - self::get_included_tax( $tax_included, $tax_class, $cart );
@@ -724,8 +792,9 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 				'amount'    => $extra_charge_amount,
 				'taxable'   => $taxable,
 				// The slug, which WooCommerce reads the rates by: given a name,
-				// it looks the rates up by the sanitized name.
-				'tax_class' => $fee_tax_class,
+				// it looks the rates up by the sanitized name. '' for
+				// 'not-required', which is not one of its classes.
+				'tax_class' => self::get_registered_tax_class( $tax_class ),
 			)
 		);
 	}
