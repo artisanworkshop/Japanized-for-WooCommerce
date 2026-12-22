@@ -582,7 +582,10 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		// WooCommerce adds no tax to a fee while its taxes are disabled, though
 		// WC_Tax::get_rates() still returns the rates in the tax table: take
 		// nothing out then, so that the customer pays the amount entered. The
-		// tax was taken out, and 330 yen came to 300 (#429).
+		// tax was taken out, and 330 yen came to 300 (#429). A VAT-exempt
+		// customer, to whom WooCommerce adds no tax either, still has it taken
+		// out, as WooCommerce takes the tax out of a tax-included product price
+		// for that customer (WC_Cart_Totals::remove_item_base_taxes()).
 		$take_out_tax = 'tax-incl' === $calc_taxes && wc_tax_enabled();
 		if ( $take_out_tax ) {
 			// Take out the tax WooCommerce adds to the fee at its tax class, so
@@ -667,10 +670,10 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		 * PRO version can use this to apply a reduced rate or zero rate.
 		 *
 		 * The fee is charged at the WooCommerce tax class whose slug or name
-		 * is returned, and at the standard rate when none is. While WooCommerce
-		 * calculates taxes, a tax-included fee is calculated again for the
-		 * class returned, so that it still includes that class's tax (since
-		 * 3.5.1).
+		 * is returned, and at the standard rate when none is. While WooCommerce's
+		 * taxes are enabled (wc_tax_enabled()), a tax-included fee is calculated
+		 * again for the class returned, so that it still includes that class's
+		 * tax (since 3.5.1).
 		 *
 		 * @since 2.9.7
 		 * @param string          $tax_class           Tax class as saved, such as a tax class slug or 'not-required'; 'standard' when none is.
