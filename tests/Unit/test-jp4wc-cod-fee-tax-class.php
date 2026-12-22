@@ -502,6 +502,179 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Pay by a gateway whose fee has the tax class "Not Required" saved.
+	 *
+	 * @param string $gateway_id 'cod' or 'cod2'.
+	 * @param string $amount     Fee amount.
+	 * @param string $calc_taxes 'tax-incl' or 'tax-excl'.
+	 */
+	private function pay_with_a_fee_without_tax( $gateway_id, $amount, $calc_taxes ) {
+		if ( 'cod2' === $gateway_id ) {
+			update_option(
+				'woocommerce_cod2_settings',
+				array(
+					'extra_charge_name'       => 'COD fee',
+					'extra_charge_amount'     => $amount,
+					'extra_charge_calc_taxes' => $calc_taxes,
+				)
+			);
+		} else {
+			update_option( 'wc4jp-extra_charge_amount', $amount );
+			update_option( 'wc4jp-extra_charge_calc_taxes', $calc_taxes );
+		}
+		update_option( 'jp4wc_tax_class_for_' . $gateway_id, 'not-required' );
+		WC()->session->set( 'chosen_payment_method', $gateway_id );
+	}
+
+	/**
+	 * The customer pays the fee without any tax, and WooCommerce adds none
+	 * when the order made from the cart is calculated again.
+	 *
+	 * @param stdClass $fee     The COD fee.
+	 * @param int      $charged What the customer pays for the fee.
+	 */
+	private function assert_fee_without_tax( $fee, $charged ) {
+		$this->assertEqualsWithDelta( 1100 + $charged, (float) WC()->cart->get_total( 'edit' ), 0.001, 'The customer pays the product and the fee.' );
+		$this->assertEqualsWithDelta( $charged, $fee->total, 0.001 );
+		$this->assertEqualsWithDelta( 0, $fee->tax, 0.001 );
+		$this->assertSame( array(), $fee->tax_data );
+		$this->assertFalse( $fee->taxable );
+		$this->assertSame( '', $fee->tax_class );
+
+		$order = new WC_Order();
+		WC()->checkout()->create_order_fee_lines( $order, WC()->cart );
+		$order->save();
+		$order = wc_get_order( $order->get_id() );
+		$order->calculate_totals();
+		$this->assertCount( 1, $order->get_fees() );
+		$this->assertEqualsWithDelta( $charged, (float) $order->get_total(), 0.001, 'Calculating the order again leaves the fee as it is.' );
+		$this->assertEqualsWithDelta( 0, (float) $order->get_total_tax(), 0.001 );
+	}
+
+	/**
+	 * The gateways with a COD fee.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public function gateway_ids() {
+		return array(
+			'cod'  => array( 'cod' ),
+			'cod2' => array( 'cod2' ),
+		);
+	}
+
+	/**
+	 * "Not Required" charges no tax: 500 yen before tax came to 550 (#430).
+	 *
+	 * @dataProvider gateway_ids
+	 *
+	 * @param string $gateway_id Gateway ID.
+	 */
+	public function test_a_tax_excluded_fee_without_tax( $gateway_id ) {
+		$this->pay_with_a_fee_without_tax( $gateway_id, '500', 'tax-excl' );
+
+		$this->assert_fee_without_tax( $this->fee(), 500 );
+	}
+
+	/**
+	 * A tax-included fee without tax is the amount entered: 330 yen carried
+	 * 30 yen of the standard rate (#430).
+	 *
+	 * @dataProvider gateway_ids
+	 *
+	 * @param string $gateway_id Gateway ID.
+	 */
+	public function test_a_tax_included_fee_without_tax( $gateway_id ) {
+		$this->pay_with_a_fee_without_tax( $gateway_id, '330', 'tax-incl' );
+
+		$this->assert_fee_without_tax( $this->fee(), 330 );
+	}
+
+	/**
+	 * Calculate the fee with the filter returning a tax class.
+	 *
+	 * @param string $tax_class Tax class the filter returns.
+	 * @return stdClass
+	 */
+	private function fee_filtered_to( $tax_class ) {
+		$filter = static function () use ( $tax_class ) {
+			return $tax_class;
+		};
+		add_filter( 'jp4wc_cod_fee_tax_class', $filter );
+
+		try {
+			return $this->fee();
+		} finally {
+			remove_filter( 'jp4wc_cod_fee_tax_class', $filter );
+		}
+	}
+
+	/**
+	 * A filter that takes the tax off a tax-included fee leaves the amount
+	 * entered, not the 300 yen left without the standard rate.
+	 */
+	public function test_a_filter_takes_the_tax_off_a_tax_included_fee() {
+		update_option( 'wc4jp-extra_charge_tax_class', '' );
+
+		$this->assert_fee_without_tax( $this->fee_filtered_to( 'not-required' ), 330 );
+	}
+
+	/**
+	 * The same for a tax-excluded fee: 330 yen, not 363.
+	 */
+	public function test_a_filter_takes_the_tax_off_a_tax_excluded_fee() {
+		update_option( 'wc4jp-extra_charge_tax_class', '' );
+		update_option( 'wc4jp-extra_charge_calc_taxes', 'tax-excl' );
+
+		$this->assert_fee_without_tax( $this->fee_filtered_to( 'not-required' ), 330 );
+	}
+
+	/**
+	 * A filter that charges a tax-included fee saved without tax at a class
+	 * takes that class's tax out: 330 yen, not 363 or 356.
+	 */
+	public function test_a_filter_taxes_a_tax_included_fee_saved_without_tax() {
+		$this->pay_with_a_fee_without_tax( 'cod', '330', 'tax-incl' );
+
+		$this->assert_fee( $this->fee_filtered_to( 'standard' ), 'standard', 30 );
+		$this->assert_fee( $this->fee_filtered_to( $this->slugs['reduced'] ), 'reduced', 24 );
+	}
+
+	/**
+	 * A tax class of the store's own with that slug is charged at its rate.
+	 */
+	public function test_a_store_class_named_not_required_is_charged_at_its_rate() {
+		$class = WC_Tax::create_tax_class( 'Not Required', 'not-required' );
+		$this->assertIsArray( $class );
+		$this->rate_ids['own'] = $this->insert_rate( 'not-required', '8.0000', 'Own' );
+		update_option( 'jp4wc_tax_class_for_cod', 'not-required' );
+
+		$this->assert_fee( $this->fee(), 'own', 24 );
+		$this->assertCount( 1, array_keys( array_column( JP4WC_COD_Fee::get_tax_class_options(), 'value' ), 'not-required', true ) );
+	}
+
+	/**
+	 * The settings screen offers "Not Required" only to a store whose COD fee
+	 * is saved with it.
+	 */
+	public function test_the_settings_screen_offers_not_required_only_while_it_is_saved() {
+		$this->assertNotContains( 'not-required', array_column( JP4WC_COD_Fee::get_tax_class_options(), 'value' ) );
+
+		// COD2 has its own page, and the screen shows only COD's.
+		update_option( 'jp4wc_tax_class_for_cod2', 'not-required' );
+		$this->assertNotContains( 'not-required', array_column( JP4WC_COD_Fee::get_tax_class_options(), 'value' ) );
+
+		update_option( 'jp4wc_tax_class_for_cod', 'not-required' );
+		$this->assertSame(
+			array(
+				'value' => 'not-required',
+				'label' => 'Not Required',
+			),
+			JP4WC_COD_Fee::get_tax_class_options()[0]
+		);
+	}
+
+	/**
 	 * The COD gateway page.
 	 *
 	 * @return JP4WC_COD_Fee
@@ -522,6 +695,18 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Save a gateway page the way WooCommerce does, through the hook.
+	 *
+	 * @param WC_Payment_Gateway $gateway  Gateway.
+	 * @param string             $callback Method that saves the tax class.
+	 */
+	private function save_gateway_page( $gateway, $callback ) {
+		$hook = 'woocommerce_update_options_payment_gateways_' . $gateway->id;
+		$this->assertNotFalse( has_action( $hook, array( $gateway, $callback ) ) );
+		do_action( $hook );
+	}
+
+	/**
 	 * The page saves 「軽減税」, which sanitize_text_field() saved as ''.
 	 */
 	public function test_the_cod_gateway_page_saves_a_class_named_in_japanese() {
@@ -532,7 +717,7 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 				'jp4wc_tax_class_for_cod' => $this->slugs['reduced'],
 			)
 		);
-		$this->cod_gateway()->save_account_details();
+		$this->save_gateway_page( $this->cod_gateway(), 'save_account_details' );
 
 		$this->assertSame( $this->slugs['reduced'], get_option( 'jp4wc_tax_class_for_cod' ) );
 	}
@@ -549,7 +734,7 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 				'jp4wc_tax_class_for_cod' => 'no-such-class',
 			)
 		);
-		$this->cod_gateway()->save_account_details();
+		$this->save_gateway_page( $this->cod_gateway(), 'save_account_details' );
 
 		$this->assertSame( $this->slugs['zero'], get_option( 'jp4wc_tax_class_for_cod' ) );
 	}
@@ -584,7 +769,7 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 				'jp4wc_tax_class_for_cod' => $selected,
 			)
 		);
-		$this->cod_gateway()->save_account_details();
+		$this->save_gateway_page( $this->cod_gateway(), 'save_account_details' );
 
 		$this->assertSame( $this->slugs['reduced'], JP4WC_COD_Fee::get_tax_class_in_force( 'cod' ) );
 		$this->assert_fee( $this->fee(), 'reduced', 24 );
@@ -617,7 +802,7 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	 */
 	public function test_the_cod2_gateway_page_saves_a_class_named_in_japanese() {
 		$this->post_gateway_form( array( 'jp4wc_tax_class_for_cod2' => $this->slugs['reduced'] ) );
-		( new WC_Gateway_COD2() )->save_cod2_fee_details();
+		$this->save_gateway_page( new WC_Gateway_COD2(), 'save_cod2_fee_details' );
 
 		$this->assertSame( $this->slugs['reduced'], get_option( 'jp4wc_tax_class_for_cod2' ) );
 	}
@@ -628,9 +813,63 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	public function test_the_cod2_gateway_page_keeps_its_class_for_a_value_it_does_not_offer() {
 		update_option( 'jp4wc_tax_class_for_cod2', $this->slugs['zero'] );
 		$this->post_gateway_form( array( 'jp4wc_tax_class_for_cod2' => 'no-such-class' ) );
-		( new WC_Gateway_COD2() )->save_cod2_fee_details();
+		$this->save_gateway_page( new WC_Gateway_COD2(), 'save_cod2_fee_details' );
 
 		$this->assertSame( $this->slugs['zero'], get_option( 'jp4wc_tax_class_for_cod2' ) );
+	}
+
+	/**
+	 * The value of the option the COD2 gateway page's tax class select selects.
+	 *
+	 * @return string|null Null when it selects none.
+	 */
+	private function cod2_gateway_page_selected_tax_class() {
+		$html = ( new WC_Gateway_COD2() )->generate_cod2_fee_details_html();
+		$this->assertSame( 1, preg_match( '#<select name="jp4wc_tax_class_for_cod2">(.*?)</select>#s', $html, $select ) );
+		return preg_match( '#<option value="([^"]*)"\s+selected=[\'"]selected[\'"]#', $select[1], $option ) ? $option[1] : null;
+	}
+
+	/**
+	 * The COD2 gateway page shows the class in force for a value it does not
+	 * offer. It selected none, so the browser showed and posted the first
+	 * option, "Not Required", which charges no tax since #430.
+	 */
+	public function test_the_cod2_gateway_page_selects_the_class_in_force() {
+		$this->assertSame( 'standard', $this->cod2_gateway_page_selected_tax_class() );
+
+		update_option( 'jp4wc_tax_class_for_cod2', 'no-such-class' );
+		$this->assertSame( 'standard', $this->cod2_gateway_page_selected_tax_class() );
+
+		update_option( 'jp4wc_tax_class_for_cod2', 'not-required' );
+		$this->assertSame( 'not-required', $this->cod2_gateway_page_selected_tax_class() );
+
+		update_option( 'jp4wc_tax_class_for_cod2', $this->slugs['reduced'] );
+		$this->assertSame( $this->slugs['reduced'], $this->cod2_gateway_page_selected_tax_class() );
+	}
+
+	/**
+	 * A jp4wc_tax_classes filter that returns no array leaves both gateway
+	 * pages the default list. Showing and saving them was a fatal error (#430).
+	 */
+	public function test_the_gateway_pages_work_when_the_filter_returns_no_array() {
+		add_filter( 'jp4wc_tax_classes', '__return_null' );
+
+		$this->assertSame( 'standard', $this->cod_gateway_page_selected_tax_class() );
+		$this->assertSame( 'standard', $this->cod2_gateway_page_selected_tax_class() );
+
+		$this->post_gateway_form(
+			array(
+				'cod_fee'                  => array( '330' ),
+				'cod_max'                  => array( '0' ),
+				'jp4wc_tax_class_for_cod'  => 'not-required',
+				'jp4wc_tax_class_for_cod2' => $this->slugs['reduced'],
+			)
+		);
+		$this->save_gateway_page( $this->cod_gateway(), 'save_account_details' );
+		$this->save_gateway_page( new WC_Gateway_COD2(), 'save_cod2_fee_details' );
+
+		$this->assertSame( 'not-required', get_option( 'jp4wc_tax_class_for_cod' ) );
+		$this->assertSame( $this->slugs['reduced'], get_option( 'jp4wc_tax_class_for_cod2' ) );
 	}
 
 	/**
@@ -669,6 +908,17 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 			$options
 		);
 		$this->assertSame( WC_Tax::get_tax_class_slugs(), array_column( $options, 'value' ) );
+	}
+
+	/**
+	 * "Not Required" is told apart from the standard rate.
+	 */
+	public function test_fee_tax_class() {
+		$this->assertSame( 'not-required', JP4WC_COD_Fee::get_fee_tax_class( 'not-required' ) );
+		$this->assertSame( $this->slugs['reduced'], JP4WC_COD_Fee::get_fee_tax_class( '軽減税' ) );
+		foreach ( array( '', 'standard', 'no-such-class', null, false, array( 'not-required' ) ) as $value ) {
+			$this->assertSame( '', JP4WC_COD_Fee::get_fee_tax_class( $value ), wp_json_encode( $value ) );
+		}
 	}
 
 	/**

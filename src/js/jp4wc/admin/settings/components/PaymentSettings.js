@@ -276,6 +276,8 @@ const PaymentSettings = ( {
 							},
 							// WooCommerce's own tax classes: their slugs depend on
 							// the language WooCommerce was installed in (#424).
+							// "Not Required" comes first while the COD fee is
+							// saved with it (#430).
 							...( window.jp4wcSettings?.taxClasses || [] ),
 						] }
 						onChange={ ( value ) =>

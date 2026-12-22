@@ -290,15 +290,13 @@ class JP4WC_Settings_API_COD_Fee_Test extends WP_UnitTestCase {
 
 	/**
 	 * Each tab's Save posts the tax class as the screen showed it. A value it
-	 * shows as the standard rate stays as saved: `not-required` chosen on the
-	 * gateway page, and a class WooCommerce does not have, such as the
-	 * `reduced-rate` an earlier screen saved where WooCommerce named its
-	 * classes in Japanese.
+	 * shows as the standard rate stays as saved: a class WooCommerce does not
+	 * have, such as the `reduced-rate` an earlier screen saved where
+	 * WooCommerce named its classes in Japanese.
 	 */
 	public function test_saving_any_tab_leaves_a_tax_class_shown_as_the_standard_rate_as_saved() {
 		foreach (
 			array(
-				array( 'jp4wc_tax_class_for_cod' => 'not-required' ),
 				array( 'jp4wc_tax_class_for_cod' => 'no-such-class' ),
 				array( 'wc4jp-extra_charge_tax_class' => 'no-such-class' ),
 			) as $saved
@@ -315,6 +313,36 @@ class JP4WC_Settings_API_COD_Fee_Test extends WP_UnitTestCase {
 			foreach ( array( 'jp4wc_tax_class_for_cod', 'wc4jp-extra_charge_tax_class' ) as $option ) {
 				$this->assertSame( $saved[ $option ] ?? false, get_option( $option ), wp_json_encode( $saved ) . ' ' . $option );
 			}
+		}
+	}
+
+	/**
+	 * `not-required` saved on the gateway page is reported as it is, and saving
+	 * another tab keeps it (#430).
+	 */
+	public function test_not_required_is_reported_and_kept_by_saving_any_tab() {
+		update_option( 'jp4wc_tax_class_for_cod', 'not-required' );
+		$this->assertSame( 'not-required', $this->reported_settings()['extra_charge_tax_class'] );
+
+		$this->save_reported_settings();
+
+		$this->assertSame( 'not-required', get_option( 'jp4wc_tax_class_for_cod' ) );
+		$this->assertFalse( get_option( 'wc4jp-extra_charge_tax_class' ) );
+	}
+
+	/**
+	 * The screen changes `not-required` to the standard rate and back: the
+	 * select still offers it until the page is loaded again (#430).
+	 */
+	public function test_not_required_can_be_changed_on_the_screen() {
+		update_option( 'jp4wc_tax_class_for_cod', 'not-required' );
+
+		foreach ( array( '', 'not-required', 'reduced-rate' ) as $value ) {
+			$this->save_tax_class( $value );
+
+			$this->assertSame( $value, get_option( 'wc4jp-extra_charge_tax_class' ) );
+			$this->assertSame( $value, get_option( 'jp4wc_tax_class_for_cod' ) );
+			$this->assertSame( $value, $this->reported_settings()['extra_charge_tax_class'] );
 		}
 	}
 

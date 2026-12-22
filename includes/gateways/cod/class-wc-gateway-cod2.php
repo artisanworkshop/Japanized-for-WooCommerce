@@ -403,7 +403,8 @@ class WC_Gateway_COD2 extends WC_Payment_Gateway {
 	 * @return string
 	 */
 	public function generate_cod2_fee_details_html() {
-		$tax_class = get_option( 'jp4wc_tax_class_for_cod2' );
+		// During an update, the previous version's class can lack the method.
+		$tax_class = method_exists( 'JP4WC_COD_Fee', 'get_gateway_page_tax_class' ) ? JP4WC_COD_Fee::get_gateway_page_tax_class( 'cod2' ) : get_option( 'jp4wc_tax_class_for_cod2' );
 		$tax_class = empty( $tax_class ) ? 'standard' : $tax_class;
 		$cod2_fees = get_option(
 			'woocommerce_cod2_fees',
