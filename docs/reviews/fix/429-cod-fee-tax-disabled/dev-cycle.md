@@ -19,3 +19,4 @@
 | 2026-12-22 | 6 | G1: `--wait-ci --request-codex` で CI の後に Codex・Copilot へ依頼 |
 | 2026-12-22 | 7 | G1: CI green(run 50945344418)の後に依頼。Copilot 2 レビューとも Approval recommended・指摘なし、Codex「Didn't find any major issues」。両 bot 収束、修正なし |
 | 2026-12-22 | 8 | 最終報告。両 bot 収束、修正・保留なし |
+| 2026-12-22 | 8 後 | ユーザー判断で、VAT 免除のコメントを拠点の住所の場合に限定し、backlog に R1-L1 補足を追記 |
