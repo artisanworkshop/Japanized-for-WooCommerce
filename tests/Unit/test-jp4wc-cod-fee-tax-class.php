@@ -528,7 +528,7 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 
 	/**
 	 * The customer pays the fee without any tax, and WooCommerce adds none
-	 * when the order is calculated again either.
+	 * when the order made from the cart is calculated again.
 	 *
 	 * @param stdClass $fee     The COD fee.
 	 * @param int      $charged What the customer pays for the fee.
@@ -540,6 +540,15 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 		$this->assertSame( array(), $fee->tax_data );
 		$this->assertFalse( $fee->taxable );
 		$this->assertSame( '', $fee->tax_class );
+
+		$order = new WC_Order();
+		WC()->checkout()->create_order_fee_lines( $order, WC()->cart );
+		$order->save();
+		$order = wc_get_order( $order->get_id() );
+		$order->calculate_totals();
+		$this->assertCount( 1, $order->get_fees() );
+		$this->assertEqualsWithDelta( $charged, (float) $order->get_total(), 0.001, 'Calculating the order again leaves the fee as it is.' );
+		$this->assertEqualsWithDelta( 0, (float) $order->get_total_tax(), 0.001 );
 	}
 
 	/**
