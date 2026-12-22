@@ -121,7 +121,7 @@ class JP4WC_Admin_Settings {
 				// The Commercial Law tab lists the empty ones. During an update,
 				// the previous version's shortcode class can lack the method.
 				'lawRequired'   => method_exists( 'JP4WC_Shortcodes', 'required_law_items' ) ? JP4WC_Shortcodes::required_law_items() : array(),
-				// The tax classes the COD fee can be charged at (#424). Read only.
+				// The options of the COD fee's tax class after Standard (#424). Read only.
 				'taxClasses'    => method_exists( 'JP4WC_COD_Fee', 'get_tax_class_options' ) ? JP4WC_COD_Fee::get_tax_class_options() : array(),
 			)
 		);
