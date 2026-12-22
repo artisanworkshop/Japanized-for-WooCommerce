@@ -579,7 +579,12 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 
 		// Tax calculation.
 		$taxable = 'no-tax' !== $calc_taxes;
-		if ( 'tax-incl' === $calc_taxes ) {
+		// WooCommerce adds no tax to a fee while its taxes are disabled, though
+		// WC_Tax::get_rates() still returns the rates in the tax table: take
+		// nothing out then, so that the customer pays the amount entered. The
+		// tax was taken out, and 330 yen came to 300 (#429).
+		$take_out_tax = 'tax-incl' === $calc_taxes && wc_tax_enabled();
+		if ( $take_out_tax ) {
 			// Take out the tax WooCommerce adds to the fee at its tax class, so
 			// that the customer pays the amount entered. The standard rate was
 			// taken out whatever the tax class, and 330 yen at the reduced rate
@@ -662,9 +667,10 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		 * PRO version can use this to apply a reduced rate or zero rate.
 		 *
 		 * The fee is charged at the WooCommerce tax class whose slug or name
-		 * is returned, and at the standard rate when none is. A tax-included
-		 * fee is calculated again for the class returned, so that it still
-		 * includes that class's tax (since 3.5.1).
+		 * is returned, and at the standard rate when none is. While WooCommerce
+		 * calculates taxes, a tax-included fee is calculated again for the
+		 * class returned, so that it still includes that class's tax (since
+		 * 3.5.1).
 		 *
 		 * @since 2.9.7
 		 * @param string          $tax_class           Tax class as saved, such as a tax class slug or 'not-required'; 'standard' when none is.
@@ -677,7 +683,7 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		// A tax-included fee had the tax of its saved tax class taken out.
 		// When the filter charges it at another class, put that tax back and
 		// take out the other class's tax, so the fee still includes its tax.
-		if ( 'tax-incl' === $calc_taxes && self::get_registered_tax_class( $saved_tax_class ) !== $fee_tax_class ) {
+		if ( $take_out_tax && self::get_registered_tax_class( $saved_tax_class ) !== $fee_tax_class ) {
 			$saved_rates         = self::get_fee_tax_rates( $saved_tax_class, $cart );
 			$tax_included        = $extra_charge_amount + array_sum( WC_Tax::calc_tax( $extra_charge_amount, $saved_rates, false ) );
 			$extra_charge_amount = $tax_included - self::get_included_tax( $tax_included, $tax_class, $cart );
