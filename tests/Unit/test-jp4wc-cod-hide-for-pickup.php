@@ -432,6 +432,39 @@ class JP4WC_COD_Hide_For_Pickup_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Another cart picked up at the store, calculated while the main one is, has
+	 * no fee and leaves the main cart's. WooCommerce Subscriptions calculates its
+	 * recurring carts this way.
+	 */
+	public function test_a_pickup_cart_calculated_inside_a_delivery_keeps_the_fee_of_the_delivery() {
+		WC()->session->set( 'chosen_payment_method', 'cod' );
+		WC()->session->set( 'chosen_shipping_methods', array( $this->delivery ) );
+
+		$inner     = null;
+		$calculate = function ( $total ) use ( &$inner, &$calculate ) {
+			remove_filter( 'woocommerce_calculated_total', $calculate );
+			$inner = clone WC()->cart;
+			WC()->session->set( 'chosen_shipping_methods', array( $this->pickup ) );
+			$inner->calculate_totals();
+			WC()->session->set( 'chosen_shipping_methods', array( $this->delivery ) );
+			return $total;
+		};
+		add_filter( 'woocommerce_calculated_total', $calculate );
+		try {
+			WC()->cart->calculate_totals();
+		} finally {
+			remove_filter( 'woocommerce_calculated_total', $calculate );
+		}
+
+		$this->assertSame( array( 'local_pickup' ), array_values( wp_list_pluck( $inner->get_shipping_methods(), 'method_id' ) ) );
+		$this->assertCount( 0, $inner->get_fees() );
+		$this->assertSame( 1000.0, (float) $inner->get_total( 'edit' ) );
+		$this->assertSame( array( 'COD fee' ), array_values( wp_list_pluck( WC()->cart->get_fees(), 'name' ) ) );
+		$this->assertSame( 330.0, (float) WC()->cart->get_fee_total() );
+		$this->assertSame( 1330.0, (float) WC()->cart->get_total( 'edit' ) );
+	}
+
+	/**
 	 * A cart that needs no shipping ignores a pickup chosen before.
 	 */
 	public function test_a_cart_without_shipping_offers_cod_after_a_pickup() {
