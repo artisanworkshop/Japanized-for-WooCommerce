@@ -136,17 +136,19 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	 * @param string $tax_class Tax class slug.
 	 * @param string $rate      Rate in percent.
 	 * @param string $name      Rate name.
+	 * @param string $priority  Priority: WooCommerce charges one rate of each.
+	 * @param string $compound  '1' for a rate charged on the tax of the rates before it.
 	 * @return int
 	 */
-	private function insert_rate( $tax_class, $rate, $name ) {
+	private function insert_rate( $tax_class, $rate, $name, $priority = '1', $compound = '0' ) {
 		return WC_Tax::_insert_tax_rate(
 			array(
 				'tax_rate_country'  => 'JP',
 				'tax_rate_state'    => '',
 				'tax_rate'          => $rate,
 				'tax_rate_name'     => $name,
-				'tax_rate_priority' => '1',
-				'tax_rate_compound' => '0',
+				'tax_rate_priority' => $priority,
+				'tax_rate_compound' => $compound,
 				'tax_rate_shipping' => '1',
 				'tax_rate_order'    => '0',
 				'tax_rate_class'    => $tax_class,
@@ -380,6 +382,123 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 
 		$this->assertSame( array( $rate ), array_keys( $fee->tax_data ), 'The fee is taxed at the customer\'s rate.' );
 		$this->assertEqualsWithDelta( 330, $fee->total + $fee->tax, 0.5 );
+	}
+
+	/**
+	 * The fee comes to the amount entered with no tax, as WooCommerce adds
+	 * none while its taxes are disabled.
+	 *
+	 * @param stdClass $fee The COD fee.
+	 */
+	private function assert_untaxed_fee( $fee ) {
+		$this->assertEqualsWithDelta( 1430, (float) WC()->cart->get_total( 'edit' ), 0.001, 'The customer pays the product and the fee as entered.' );
+		$this->assertEqualsWithDelta( 330, $fee->total, 0.001 );
+		$this->assertSame( array(), $fee->tax_data );
+		$this->assertEqualsWithDelta( 0, $fee->tax, 0.001 );
+	}
+
+	/**
+	 * Where WooCommerce's taxes are disabled, a tax-included fee of 330 yen
+	 * comes to 330 yen, though the tax table keeps its rates. 30 yen of tax
+	 * was taken out, which WooCommerce never added back, so the customer paid
+	 * 300 yen (#429).
+	 */
+	public function test_a_tax_included_fee_while_taxes_are_disabled() {
+		update_option( 'woocommerce_calc_taxes', 'no' );
+		update_option( 'wc4jp-extra_charge_tax_class', '' );
+		$this->assertNotEmpty( WC_Tax::get_rates( '', WC()->cart->get_customer() ), 'The tax table still has the standard rate.' );
+
+		$this->assert_untaxed_fee( $this->fee() );
+	}
+
+	/**
+	 * Nor is the fee calculated again for a class the filter chooses while
+	 * WooCommerce's taxes are disabled: that put the saved class's tax back
+	 * and took the other class's out (#429).
+	 */
+	public function test_a_class_chosen_by_the_filter_while_taxes_are_disabled() {
+		update_option( 'woocommerce_calc_taxes', 'no' );
+		update_option( 'wc4jp-extra_charge_tax_class', '' );
+		$reduced = $this->slugs['reduced'];
+		$filter  = static function () use ( $reduced ) {
+			return $reduced;
+		};
+		add_filter( 'jp4wc_cod_fee_tax_class', $filter );
+
+		try {
+			$this->assert_untaxed_fee( $this->fee() );
+		} finally {
+			remove_filter( 'jp4wc_cod_fee_tax_class', $filter );
+		}
+	}
+
+	/**
+	 * A tax-excluded fee is not calculated again for a class the filter
+	 * chooses: WooCommerce adds that class's tax to the amount entered.
+	 */
+	public function test_a_class_chosen_by_the_filter_for_a_tax_excluded_fee() {
+		update_option( 'wc4jp-extra_charge_tax_class', '' );
+		update_option( 'wc4jp-extra_charge_calc_taxes', 'tax-excl' );
+		$reduced = $this->slugs['reduced'];
+		$filter  = static function () use ( $reduced ) {
+			return $reduced;
+		};
+		add_filter( 'jp4wc_cod_fee_tax_class', $filter );
+
+		try {
+			$fee = $this->fee();
+		} finally {
+			remove_filter( 'jp4wc_cod_fee_tax_class', $filter );
+		}
+
+		$this->assertEqualsWithDelta( 330, $fee->total, 0.001, 'The fee is the amount entered, before tax.' );
+		$this->assert_fee( $fee, 'reduced', 26, 356 );
+	}
+
+	/**
+	 * A tax-included fee of a class with a compound rate has the tax taken
+	 * out that WooCommerce adds: 1,155 yen at 10% and 5% compound is 1,000
+	 * yen, 100 yen and 55 yen. Taking out 15% would give 1,004 yen, which
+	 * would come to 1,160 yen.
+	 */
+	public function test_a_tax_included_fee_at_a_class_with_a_compound_rate() {
+		$class = WC_Tax::create_tax_class( 'Compound' );
+		$this->assertIsArray( $class );
+		$first    = $this->insert_rate( $class['slug'], '10.0000', 'First' );
+		$compound = $this->insert_rate( $class['slug'], '5.0000', 'Compound', '2', '1' );
+		update_option( 'wc4jp-extra_charge_tax_class', $class['slug'] );
+		update_option( 'wc4jp-extra_charge_amount', '1155' );
+
+		$fee = $this->fee();
+
+		$this->assertEqualsWithDelta( 1100 + 1155, (float) WC()->cart->get_total( 'edit' ), 0.001, 'The customer pays the product and the fee.' );
+		$this->assertEqualsWithDelta( 1000, $fee->total, 0.001 );
+		$this->assertEqualsCanonicalizing( array( $first, $compound ), array_keys( $fee->tax_data ), 'The fee is taxed at both rates.' );
+		$this->assertEqualsWithDelta( 100, $fee->tax_data[ $first ], 0.001 );
+		$this->assertEqualsWithDelta( 55, $fee->tax_data[ $compound ], 0.001 );
+	}
+
+	/**
+	 * Where the tax is based on the store's address, a VAT-exempt customer
+	 * pays a tax-included fee without its tax, as WooCommerce takes the
+	 * store's tax out of a tax-included product price for that customer:
+	 * 300 yen for 330, and 1,000 yen for 1,100 (#429).
+	 */
+	public function test_a_vat_exempt_customer_pays_a_tax_included_fee_without_its_tax() {
+		update_option( 'wc4jp-extra_charge_tax_class', '' );
+		$customer = WC()->cart->get_customer();
+		$exempt   = $customer->get_is_vat_exempt();
+		$customer->set_is_vat_exempt( true );
+
+		try {
+			$fee = $this->fee();
+		} finally {
+			$customer->set_is_vat_exempt( $exempt );
+		}
+
+		$this->assertEqualsWithDelta( 1000 + 300, (float) WC()->cart->get_total( 'edit' ), 0.001, 'The customer pays the product and the fee without tax.' );
+		$this->assertEqualsWithDelta( 300, $fee->total, 0.001 );
+		$this->assertEqualsWithDelta( 0, $fee->tax, 0.001 );
 	}
 
 	/**
