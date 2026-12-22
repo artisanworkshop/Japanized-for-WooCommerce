@@ -51,11 +51,22 @@ if ( ! class_exists( 'JP4WC_COD_Fee_Handler' ) ) {
 		private static $fee_basis_gateway_id = null;
 
 		/**
-		 * Values of the two properties above as they were before each Store
+		 * ID of the order the Store API checkout request being served pays for
+		 * (`/checkout/<id>`).
+		 *
+		 * Null outside such a request, and in one that places the cart.
+		 *
+		 * @since 3.5.1
+		 * @var int|null
+		 */
+		private static $request_order_id = null;
+
+		/**
+		 * Values of the three properties above as they were before each Store
 		 * API checkout request that is currently being served.
 		 *
 		 * @since 2.9.17
-		 * @var array<int, array{0: string|null, 1: string|null}>
+		 * @var array<int, array{0: string|null, 1: string|null, 2: int|null}>
 		 */
 		private static $request_state_stack = array();
 
@@ -76,6 +87,7 @@ if ( ! class_exists( 'JP4WC_COD_Fee_Handler' ) ) {
 			add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( __CLASS__, 'jp4wc_reject_cod_payment_of_draft_order' ), 10, 2 );
 			add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( __CLASS__, 'jp4wc_reject_stale_gateway_fee' ), 10, 2 );
 			add_filter( 'woocommerce_available_payment_gateways', array( __CLASS__, 'jp4wc_hide_cod_on_draft_order_pay_page' ) );
+			add_filter( 'woocommerce_available_payment_gateways', array( __CLASS__, 'jp4wc_hide_cod_for_local_pickup' ) );
 		}
 
 		/**
@@ -165,6 +177,118 @@ if ( ! class_exists( 'JP4WC_COD_Fee_Handler' ) ) {
 			}
 			return $gateways;
 		}
+
+		/**
+		 * Leave COD/COD2 out of the available payment methods for local pickup,
+		 * while the store has the setting on.
+		 *
+		 * The classic checkout, the order-pay page and the Store API all check
+		 * the submitted method against this list, and the Checkout block offers
+		 * only the methods in the `payment_methods` of each cart response, which
+		 * is this list too. The gateways' own is_available() stays as it is: the
+		 * Checkout block loads the COD2 script only when it is true as the page
+		 * loads, so a page opened with local pickup selected could not offer
+		 * COD2 after a switch to delivery.
+		 *
+		 * @since 3.5.1
+		 *
+		 * @param array<string, \WC_Payment_Gateway> $gateways Available gateways.
+		 * @return array<string, \WC_Payment_Gateway>
+		 */
+		public static function jp4wc_hide_cod_for_local_pickup( $gateways ) {
+			if ( ! is_array( $gateways ) || ! array_intersect_key( $gateways, array_flip( self::get_fee_gateway_ids() ) ) ) {
+				return $gateways;
+			}
+
+			if ( ! self::is_hidden_for_local_pickup( self::get_order_being_paid() ?? WC()->cart ) ) {
+				return $gateways;
+			}
+
+			return array_diff_key( $gateways, array_flip( self::get_fee_gateway_ids() ) );
+		}
+
+		/**
+		 * The existing order the current request pays for, if any.
+		 *
+		 * @since 3.5.1
+		 *
+		 * @return \WC_Order|null Null when the request is about the cart.
+		 */
+		private static function get_order_being_paid() {
+			$order_id = self::$request_order_id;
+
+			if ( null === $order_id && is_wc_endpoint_url( 'order-pay' ) ) {
+				// The client can add the query var to a wc-ajax request, whose
+				// handlers work on the cart (as in WooCommerce 11.3's COD).
+				$wc_ajax_action = get_query_var( 'wc-ajax' );
+				if ( ! $wc_ajax_action || ! doing_action( 'wc_ajax_' . $wc_ajax_action ) ) {
+					$order_id = absint( get_query_var( 'order-pay' ) );
+				}
+			}
+
+			$order = $order_id ? wc_get_order( $order_id ) : null;
+			return $order instanceof \WC_Order ? $order : null;
+		}
+
+		/**
+		 * Whether COD/COD2 and their fee are left out for a cart or an order,
+		 * because the store has the setting on and any of its shipments is
+		 * picked up at the store. Cash on delivery pays for the whole order, so
+		 * one such shipment is enough.
+		 *
+		 * @since 3.5.1
+		 *
+		 * @param mixed $cart_or_order Cart or order; anything else is never picked up.
+		 * @return bool
+		 */
+		public static function is_hidden_for_local_pickup( $cart_or_order ) {
+			if ( '1' !== get_option( 'wc4jp-cod-hide-for-pickup' ) ) {
+				return false;
+			}
+
+			if ( ! $cart_or_order instanceof \WC_Order && ! $cart_or_order instanceof \WC_Cart ) {
+				return false;
+			}
+
+			// Empty for a cart that needs no shipping, even with a pickup selected in the session.
+			$shipping_methods = $cart_or_order->get_shipping_methods();
+
+			$method_ids = array();
+			foreach ( is_array( $shipping_methods ) ? $shipping_methods : array() as $shipping_method ) {
+				// WC_Shipping_Rate in a cart, WC_Order_Item_Shipping in an order.
+				if ( is_object( $shipping_method ) && is_callable( array( $shipping_method, 'get_method_id' ) ) ) {
+					$method_ids[] = $shipping_method->get_method_id();
+				}
+			}
+
+			return array() !== $method_ids && array() !== array_intersect( $method_ids, self::get_local_pickup_method_ids() );
+		}
+
+		/**
+		 * IDs of the shipping methods that are a pickup at the store:
+		 * WooCommerce's own, those other plugins add to its filter, and those
+		 * that declare support for `local-pickup`.
+		 *
+		 * @since 3.5.1
+		 *
+		 * @return string[]
+		 */
+		private static function get_local_pickup_method_ids() {
+			$method_ids = array( 'legacy_local_pickup', 'local_pickup', 'pickup_location' );
+
+			// phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core filter.
+			$filtered = apply_filters( 'woocommerce_local_pickup_methods', $method_ids );
+			if ( is_array( $filtered ) ) {
+				$method_ids = $filtered;
+			}
+
+			if ( is_callable( array( 'Automattic\WooCommerce\StoreApi\Utilities\LocalPickupUtils', 'get_local_pickup_method_ids' ) ) ) {
+				$method_ids = array_merge( $method_ids, \Automattic\WooCommerce\StoreApi\Utilities\LocalPickupUtils::get_local_pickup_method_ids() );
+			}
+
+			return $method_ids;
+		}
+
 		/**
 		 * Register & Apply Gateway Fee for WooCommerce Blocks
 		 *
@@ -294,13 +418,14 @@ if ( ! class_exists( 'JP4WC_COD_Fee_Handler' ) ) {
 				return $response;
 			}
 
-			self::$request_state_stack[] = array( self::$request_payment_method, self::$fee_basis_gateway_id );
+			self::$request_state_stack[] = array( self::$request_payment_method, self::$fee_basis_gateway_id, self::$request_order_id );
 
 			$payment_method = $request->get_param( 'payment_method' );
 			$payment_method = is_string( $payment_method ) ? wc_clean( wp_unslash( $payment_method ) ) : '';
 
 			self::$request_payment_method = '' !== $payment_method ? $payment_method : null;
 			self::$fee_basis_gateway_id   = null;
+			self::$request_order_id       = 1 === preg_match( '#/checkout/(\d+)#i', $request->get_route(), $matches ) ? absint( $matches[1] ) : null;
 
 			return $response;
 		}
@@ -318,7 +443,7 @@ if ( ! class_exists( 'JP4WC_COD_Fee_Handler' ) ) {
 		 */
 		public static function jp4wc_release_checkout_payment_method( $response, $handler, $request ) {
 			if ( self::is_store_api_checkout_request( $request ) && ! empty( self::$request_state_stack ) ) {
-				list( self::$request_payment_method, self::$fee_basis_gateway_id ) = array_pop( self::$request_state_stack );
+				list( self::$request_payment_method, self::$fee_basis_gateway_id, self::$request_order_id ) = array_pop( self::$request_state_stack );
 			}
 
 			return $response;
