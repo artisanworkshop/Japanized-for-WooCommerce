@@ -458,8 +458,8 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	/**
 	 * A tax-included fee of a class with a compound rate has the tax taken
 	 * out that WooCommerce adds: 1,155 yen at 10% and 5% compound is 1,000
-	 * yen, 100 yen and 55 yen. Taking out 15% gave 1,004 yen, which came to
-	 * 1,160 yen.
+	 * yen, 100 yen and 55 yen. Taking out 15% would give 1,004 yen, which
+	 * would come to 1,160 yen.
 	 */
 	public function test_a_tax_included_fee_at_a_class_with_a_compound_rate() {
 		$class = WC_Tax::create_tax_class( 'Compound' );
@@ -479,19 +479,21 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A VAT-exempt customer pays a tax-included fee without its tax, as
-	 * WooCommerce takes the store's tax out of a tax-included product price
-	 * for that customer: 300 yen for 330, and 1,000 yen for 1,100 (#429).
+	 * Where the tax is based on the store's address, a VAT-exempt customer
+	 * pays a tax-included fee without its tax, as WooCommerce takes the
+	 * store's tax out of a tax-included product price for that customer:
+	 * 300 yen for 330, and 1,000 yen for 1,100 (#429).
 	 */
 	public function test_a_vat_exempt_customer_pays_a_tax_included_fee_without_its_tax() {
 		update_option( 'wc4jp-extra_charge_tax_class', '' );
 		$customer = WC()->cart->get_customer();
+		$exempt   = $customer->get_is_vat_exempt();
 		$customer->set_is_vat_exempt( true );
 
 		try {
 			$fee = $this->fee();
 		} finally {
-			$customer->set_is_vat_exempt( false );
+			$customer->set_is_vat_exempt( $exempt );
 		}
 
 		$this->assertEqualsWithDelta( 1000 + 300, (float) WC()->cart->get_total( 'edit' ), 0.001, 'The customer pays the product and the fee without tax.' );
