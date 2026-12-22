@@ -583,9 +583,11 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		// WC_Tax::get_rates() still returns the rates in the tax table: take
 		// nothing out then, so that the customer pays the amount entered. The
 		// tax was taken out, and 330 yen came to 300 (#429). A VAT-exempt
-		// customer, to whom WooCommerce adds no tax either, still has it taken
-		// out, as WooCommerce takes the tax out of a tax-included product price
-		// for that customer (WC_Cart_Totals::remove_item_base_taxes()).
+		// customer, to whom WooCommerce adds no tax either, still has the tax
+		// of their own rates taken out. WooCommerce takes the store's rates out
+		// of a tax-included product price for that customer
+		// (WC_Cart_Totals::remove_item_base_taxes()), so the two agree where
+		// the tax is based on the store's address.
 		$take_out_tax = 'tax-incl' === $calc_taxes && wc_tax_enabled();
 		if ( $take_out_tax ) {
 			// Take out the tax WooCommerce adds to the fee at its tax class, so
