@@ -2468,6 +2468,20 @@ msgstr "定期購入対応代金引換"
 msgid "Enable COD for subscription orders"
 msgstr "定期購入注文で代金引換を有効にする"
 
+#: assets/js/build/admin/settings.js:3
+msgid "Hide cash on delivery for local pickup"
+msgstr "店舗受け取りでは代金引換を表示しない"
+
+#: assets/js/build/admin/settings.js:3
+msgid ""
+"Orders picked up at the store do not offer Cash on Delivery or COD for "
+"Subscriptions, and have no COD fee. Enable another payment method, such as "
+"Pay at store, for those orders."
+msgstr ""
+"店舗受け取りの注文では、「代金引換」と「定期購入対応代金引換」を選べなくな"
+"り、代引き手数料もかかりません。店舗受け取りの注文で使えるように、「店頭支払"
+"い」などほかの支払い方法を有効にしてください。"
+
 #: assets/js/build/admin/settings.js:1
 msgid ""
 "These settings apply to the standard WooCommerce \"Cash on Delivery\" "
