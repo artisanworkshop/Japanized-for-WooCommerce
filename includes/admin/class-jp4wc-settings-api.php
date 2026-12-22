@@ -174,7 +174,8 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 		// The tax class the fee is charged at: the gateway page's when it has
 		// one, and the standard rate ('') for one WooCommerce does not have,
 		// such as `reduced-rate` where WooCommerce named its classes in
-		// Japanese (#424). The select lists only WooCommerce's classes.
+		// Japanese (#424). `not-required` is reported as it is, and the select
+		// offers it then (#430).
 		if ( method_exists( 'JP4WC_COD_Fee', 'get_tax_class_in_force' ) ) {
 			$settings['extra_charge_tax_class'] = JP4WC_COD_Fee::get_tax_class_in_force( 'cod' );
 		}
@@ -232,15 +233,16 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 					$value = (string) jp4wc_get_delivery_reception_period( $value );
 				}
 				if ( 'extra_charge_tax_class' === $key ) {
-					// One of WooCommerce's tax classes by its slug, or '' for the
-					// standard rate; anything else leaves the saved class as it is.
-					if ( ! is_string( $value ) || ! method_exists( 'JP4WC_COD_Fee', 'get_registered_tax_class' ) || JP4WC_COD_Fee::get_registered_tax_class( $value ) !== $value ) {
+					// One of WooCommerce's tax classes by its slug, `not-required`,
+					// or '' for the standard rate; anything else leaves the saved
+					// class as it is.
+					if ( ! is_string( $value ) || ! method_exists( 'JP4WC_COD_Fee', 'get_fee_tax_class' ) || JP4WC_COD_Fee::get_fee_tax_class( $value ) !== $value ) {
 						continue;
 					}
 					// Every tab posts it as the screen showed it: one left as it
 					// was changes nothing, so a value the screen shows as the
-					// standard rate, such as `not-required` saved on the gateway
-					// page, stays as saved.
+					// standard rate, such as a class WooCommerce does not have,
+					// stays as saved.
 					if ( JP4WC_COD_Fee::get_tax_class_in_force( 'cod' ) === $value ) {
 						continue;
 					}

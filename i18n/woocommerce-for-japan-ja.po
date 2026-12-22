@@ -1834,6 +1834,7 @@ msgstr "郵便貯金口座詳細"
 msgid "Awaiting Post Office BANK payment"
 msgstr "郵便振替入金待ち"
 
+#: includes/class-jp4wc-cod-fee.php:375
 #: includes/jp4wc-common-functions.php:26
 msgid "Not Required"
 msgstr "不要"

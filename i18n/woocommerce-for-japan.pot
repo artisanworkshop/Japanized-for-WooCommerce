@@ -1647,6 +1647,7 @@ msgstr ""
 msgid "Awaiting Post Office BANK payment"
 msgstr ""
 
+#: includes/class-jp4wc-cod-fee.php:375
 #: includes/jp4wc-common-functions.php:26
 msgid "Not Required"
 msgstr ""
