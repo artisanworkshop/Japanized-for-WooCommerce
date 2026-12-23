@@ -204,7 +204,7 @@ Yes, Japanized for WooCommerce is completely free and open source under the GPLv
 
 == Changelog ==
 
-= 3.5.1 - 2026-12-21 =
+= 3.5.1 - 2026-12-23 =
 * **Added** - "Hide cash on delivery for local pickup" on the Payment Settings tab: orders picked up at the store do not offer Cash on Delivery or Cash on Delivery for Subscriptions and have no COD fee, on the classic checkout, the Checkout block and the order payment page. An order with several shipments counts as a pickup when one of them is. The setting is off by default, so nothing changes until you turn it on; enable another payment method, such as Pay at store, for those orders first (#425)
 * **Fixed** - While a Paidy application is under review, the Paidy settings screen, the dashboard notice and the setup wizard now link to the screen where you enter the API keys from Paidy. Since 3.5.0 the review result does not reach the site, so the status stays "under review" and stores could not find where to enter the keys. The under-review message and the application steps no longer say that the result is shown in the dashboard (#423)
 * **Fixed** - "Tax Class" of "Extra charge for COD method" on the Payment Settings tab now lists the store's own WooCommerce tax classes, and the COD fee is charged at the class chosen. On stores whose tax classes have Japanese names (「軽減税」, 「免税」), "Reduced rate" and "Zero rate" were charged at the standard rate. If you chose one of them, choose the tax class again and save (#424)
@@ -214,6 +214,7 @@ Yes, Japanized for WooCommerce is completely free and open source under the GPLv
 * **Fixed** - On stores where "Enable tax rates and calculations" is turned off in WooCommerce, a tax-included COD fee is now charged as entered. When tax rates were left in the tax tables, the tax was taken out of the fee and never added back, so a fee of 330 yen came to 300 yen. Customers of these stores now pay the full amount (#429)
 * **Fixed** - A COD fee whose tax class is "Not Required" is no longer taxed. It was charged at the standard rate, so a fee of 500 yen before tax came to 550 yen; it is now 500 yen. A tax-included fee stays the amount entered and now contains no tax. The Payment Settings tab shows "Not Required" while it is saved (it showed "Standard"). If your store charges tax on the fee, check the tax class and choose "Standard" (#430)
 * **Fixed** - When the saved tax class no longer exists in WooCommerce, the Cash on Delivery for Subscriptions settings page selected "Not Required", and saving the page stored it. It now selects "Standard", the rate the fee is charged at (#430)
+* **Fixed** - With WooCommerce Subscriptions, the COD fee line no longer disappears from the first order when the recurring order has no COD fee, for example because it is over the amount the fee is free from. The order total was right, but no line showed the fee, and recalculating the order took the fee off the total (#435)
 * **Changed** - Tested up to WooCommerce 11.4.1
 
 = 3.5.0 - 2026-12-15 =
