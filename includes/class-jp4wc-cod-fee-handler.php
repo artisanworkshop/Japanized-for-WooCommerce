@@ -88,6 +88,7 @@ if ( ! class_exists( 'JP4WC_COD_Fee_Handler' ) ) {
 			add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( __CLASS__, 'jp4wc_reject_stale_gateway_fee' ), 10, 2 );
 			add_filter( 'woocommerce_available_payment_gateways', array( __CLASS__, 'jp4wc_hide_cod_on_draft_order_pay_page' ) );
 			add_filter( 'woocommerce_available_payment_gateways', array( __CLASS__, 'jp4wc_hide_cod_for_local_pickup' ) );
+			add_filter( 'woocommerce_available_payment_gateways', array( __CLASS__, 'jp4wc_hide_atstore_for_delivery' ) );
 		}
 
 		/**
@@ -208,6 +209,38 @@ if ( ! class_exists( 'JP4WC_COD_Fee_Handler' ) ) {
 		}
 
 		/**
+		 * Leave Pay at store out of the available payment methods for a
+		 * delivery, while the store has the setting on: the counterpart of
+		 * jp4wc_hide_cod_for_local_pickup(), which says why this list is the
+		 * place.
+		 *
+		 * One shipment picked up at the store is enough to keep it, since the
+		 * customer comes to the store. So is having no shipping method: the
+		 * order needs no shipping, or the shipping is not calculated yet. A
+		 * cart has none until its totals are calculated in the same request,
+		 * and add_gateway_fee_for_wc_blocks() reads this list before that: left
+		 * out there, a switch from COD to Pay at store would not be stored and
+		 * the COD fee would stay. An order is placed after the calculation.
+		 *
+		 * @since 3.6.0
+		 *
+		 * @param array<string, \WC_Payment_Gateway> $gateways Available gateways.
+		 * @return array<string, \WC_Payment_Gateway>
+		 */
+		public static function jp4wc_hide_atstore_for_delivery( $gateways ) {
+			if ( ! is_array( $gateways ) || ! isset( $gateways['atstore'] ) || '1' !== get_option( 'wc4jp-atstore-hide-for-delivery' ) ) {
+				return $gateways;
+			}
+
+			$method_ids = self::get_shipping_method_ids( self::get_order_being_paid() ?? WC()->cart );
+			if ( array() !== $method_ids && ! self::has_local_pickup( $method_ids ) ) {
+				unset( $gateways['atstore'] );
+			}
+
+			return $gateways;
+		}
+
+		/**
 		 * The existing order the current request pays for, if any.
 		 *
 		 * @since 3.5.1
@@ -246,8 +279,21 @@ if ( ! class_exists( 'JP4WC_COD_Fee_Handler' ) ) {
 				return false;
 			}
 
+			return self::has_local_pickup( self::get_shipping_method_ids( $cart_or_order ) );
+		}
+
+		/**
+		 * IDs of the shipping methods chosen for a cart or an order, one per
+		 * shipment.
+		 *
+		 * @since 3.6.0
+		 *
+		 * @param mixed $cart_or_order Cart or order; anything else has none.
+		 * @return string[]
+		 */
+		private static function get_shipping_method_ids( $cart_or_order ) {
 			if ( ! $cart_or_order instanceof \WC_Order && ! $cart_or_order instanceof \WC_Cart ) {
-				return false;
+				return array();
 			}
 
 			// Empty for a cart that needs no shipping, even with a pickup selected in the session.
@@ -261,6 +307,18 @@ if ( ! class_exists( 'JP4WC_COD_Fee_Handler' ) ) {
 				}
 			}
 
+			return $method_ids;
+		}
+
+		/**
+		 * Whether any of the shipping methods is a pickup at the store.
+		 *
+		 * @since 3.6.0
+		 *
+		 * @param string[] $method_ids Shipping method IDs.
+		 * @return bool
+		 */
+		private static function has_local_pickup( array $method_ids ) {
 			return array() !== $method_ids && array() !== array_intersect( $method_ids, self::get_local_pickup_method_ids() );
 		}
 
