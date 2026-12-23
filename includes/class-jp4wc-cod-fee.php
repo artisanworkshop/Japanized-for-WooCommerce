@@ -533,12 +533,16 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 			return;
 		}
 
-		// The selection can still be cod or cod2 right after a switch to local
-		// pickup, for which the store does not offer them: no fee then (#425).
-		// WooCommerce chooses the shipping before it calculates the fees, and empties
-		// the cart's fees first, so there is none to remove. This cart need not be
+		// To charge no fee, just return. WooCommerce empties the cart's fees before
+		// it calculates them, so there is none to remove, and this cart need not be
 		// WC()->cart: WooCommerce Subscriptions calculates each recurring cart while
 		// the main one, whose fees are already in its total, is being calculated.
+		// Removing the fee from WC()->cart left the main cart's total with an amount
+		// that no line showed (#435).
+
+		// The selection can still be cod or cod2 right after a switch to local
+		// pickup, for which the store does not offer them: no fee then (#425).
+		// WooCommerce chooses the shipping before it calculates the fees.
 		// During a plugin update the handler can be an earlier version's.
 		if (
 			in_array( $current_gateway_id, array( 'cod', 'cod2' ), true )
@@ -548,7 +552,7 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 			return;
 		}
 
-		// Load settings for cod or cod2; remove any fee and bail for other gateways.
+		// Load settings for cod or cod2; no fee for other gateways.
 		if ( 'cod' === $current_gateway_id ) {
 			$cod_setting = self::get_cod_fee_settings();
 		} elseif ( 'cod2' === $current_gateway_id ) {
@@ -571,7 +575,6 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 				)
 			);
 		} else {
-			self::remove_fee_by_id();
 			return;
 		}
 
@@ -614,11 +617,11 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		// price-entry setting) — these can differ, so using the display setting is correct.
 		$subtotal = $cart->display_prices_including_tax() ? $cart->subtotal : $cart->subtotal_ex_tax;
 
-		// Remove fee and bail if cart total exceeds the max value threshold.
+		// No fee if the cart total exceeds the max value threshold.
 		if ( ! empty( $extra_charge_max_cart_value ) && floatval( $extra_charge_max_cart_value ) < $subtotal ) {
 			if ( 'cod2' === $current_gateway_id ) {
 				self::cod2_log(
-					'[MAX] Cart subtotal exceeds max → fee removed (free)',
+					'[MAX] Cart subtotal exceeds max → no fee (free)',
 					array(
 						'subtotal'                    => $subtotal,
 						'display_prices_incl_tax'     => $cart->display_prices_including_tax() ? 'yes' : 'no',
@@ -627,7 +630,6 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 					)
 				);
 			}
-			self::remove_fee( $extra_charge_name );
 			return;
 		}
 
@@ -742,7 +744,6 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		}
 
 		if ( ! $do_apply ) {
-			self::remove_fee( $extra_charge_name );
 			return;
 		}
 
@@ -880,6 +881,9 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 
 	/**
 	 * Remove Fee from Cart
+	 *
+	 * Not for a woocommerce_cart_calculate_fees callback: this changes
+	 * WC()->cart, which need not be the cart being calculated (#435).
 	 *
 	 * @param string $fee_text Fee Text.
 	 */
