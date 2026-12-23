@@ -308,10 +308,50 @@ test( 'classic checkout: the COD fee shows once COD takes the place of Pay at st
 		);
 		await expect( page.locator( '#payment_method_cod' ) ).toBeChecked();
 		await expect( fee ).toContainText( FEE_NAME );
+		await expect(
+			page.locator(
+				'input[name^="shipping_method"][value^="free_shipping:"]'
+			)
+		).toBeFocused();
 	} finally {
 		await rest( request, 'PUT', 'wc/v3/payment_gateways/bacs', {
 			enabled: true,
 		} );
+		await setCheckoutPageId( request, BASE_URL, checkoutPageId );
+	}
+} );
+
+test( 'classic checkout: methods that take turns do not update the checkout forever', async ( {
+	page,
+	request,
+} ) => {
+	const checkoutPageId = await getCheckoutPageId( request, BASE_URL );
+	await setCheckoutPageId( request, BASE_URL, classicPage.id );
+	try {
+		// Each answer offers only the method the last one did not, as when the
+		// fee of a method takes the total past the limit of that method.
+		let updates = 0;
+		await page.route( /wc-ajax=update_order_review/, ( route ) => {
+			const id = updates++ % 2 ? 'cod' : 'atstore';
+			return route.fulfill( {
+				json: {
+					result: 'success',
+					messages: '',
+					reload: false,
+					fragments: {
+						'.woocommerce-checkout-payment': `<div id="payment" class="woocommerce-checkout-payment"><ul class="wc_payment_methods payment_methods methods"><li><input id="payment_method_${ id }" type="radio" class="input-radio" name="payment_method" value="${ id }" checked></li></ul></div>`,
+					},
+				},
+			} );
+		} );
+		await addProductToCart( page, BASE_URL, productId );
+		await page.goto( classicPage.link );
+
+		// The one of the page load, and two more.
+		await expect.poll( () => updates ).toBe( 3 );
+		await page.waitForTimeout( 1_500 );
+		expect( updates ).toBe( 3 );
+	} finally {
 		await setCheckoutPageId( request, BASE_URL, checkoutPageId );
 	}
 } );

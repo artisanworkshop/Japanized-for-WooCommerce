@@ -469,18 +469,20 @@ class JP4WC_AtStore_Hide_For_Delivery_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Both copies of the classic checkout script update the totals when
-	 * WooCommerce selects another method itself, as it does when Pay at store
-	 * goes: a store serves one or the other, and the E2E test sees only one.
+	 * The two copies of the classic checkout script are the same code: a store
+	 * loads one or the other, and the E2E tests see only one.
 	 */
-	public function test_the_classic_scripts_follow_a_method_woocommerce_selects() {
+	public function test_both_copies_of_the_classic_script_are_the_same_code() {
+		$code = array();
 		foreach ( array( 'checkout.js', 'checkout.min.js' ) as $file ) {
-			$this->assertMatchesRegularExpression(
-				"/on\\( 'payment_method_selected', function \\(\\) \\{\\s*\\w*\\$?\\( document\\.body \\)\\.trigger\\( 'update_checkout' \\);/",
-				file_get_contents( JP4WC_ABSPATH . 'assets/js/' . $file ),
-				$file
-			);
+			$script = file_get_contents( JP4WC_ABSPATH . 'assets/js/' . $file );
+			$script = preg_replace( '#/\*.*?\*/|^\s*//[^\n]*$#ms', '', $script );
+			$script = substr( $script, strpos( $script, "'use strict'" ) );
+			$code[] = preg_replace( '/\s+/', '', str_replace( '$(', 'a(', $script ) );
 		}
+
+		$this->assertStringContainsString( "on('payment_method_selected'", $code[0] );
+		$this->assertSame( $code[0], $code[1] );
 	}
 
 	// ---------------------------------------------------------------------
