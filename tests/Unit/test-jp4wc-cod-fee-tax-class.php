@@ -698,7 +698,7 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	 * Save a gateway page the way WooCommerce does, through the hook.
 	 *
 	 * @param WC_Payment_Gateway $gateway  Gateway.
-	 * @param string             $callback Method that saves the tax class.
+	 * @param string             $callback Method that saves the page.
 	 */
 	private function save_gateway_page( $gateway, $callback ) {
 		$hook = 'woocommerce_update_options_payment_gateways_' . $gateway->id;
@@ -707,94 +707,172 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The page saves 「軽減税」, which sanitize_text_field() saved as ''.
-	 */
-	public function test_the_cod_gateway_page_saves_a_class_named_in_japanese() {
-		$this->post_gateway_form(
-			array(
-				'cod_fee'                 => array( '330' ),
-				'cod_max'                 => array( '0' ),
-				'jp4wc_tax_class_for_cod' => $this->slugs['reduced'],
-			)
-		);
-		$this->save_gateway_page( $this->cod_gateway(), 'save_account_details' );
-
-		$this->assertSame( $this->slugs['reduced'], get_option( 'jp4wc_tax_class_for_cod' ) );
-	}
-
-	/**
-	 * A value the select does not offer leaves the saved class as it is.
-	 */
-	public function test_the_cod_gateway_page_keeps_its_class_for_a_value_it_does_not_offer() {
-		update_option( 'jp4wc_tax_class_for_cod', $this->slugs['zero'] );
-		$this->post_gateway_form(
-			array(
-				'cod_fee'                 => array( '330' ),
-				'cod_max'                 => array( '0' ),
-				'jp4wc_tax_class_for_cod' => 'no-such-class',
-			)
-		);
-		$this->save_gateway_page( $this->cod_gateway(), 'save_account_details' );
-
-		$this->assertSame( $this->slugs['zero'], get_option( 'jp4wc_tax_class_for_cod' ) );
-	}
-
-	/**
-	 * The value of the option the COD gateway page's tax class select selects.
+	 * Save the COD fee where the COD gateway page saved it until 3.5.1, and
+	 * nowhere else: 330 yen, tax included, at 「軽減税」.
 	 *
-	 * @return string|null Null when it selects none.
+	 * @return array<string, mixed> What the page saved, by option.
 	 */
-	private function cod_gateway_page_selected_tax_class() {
-		$html = $this->cod_gateway()->generate_terms_of_use_details_html();
-		$this->assertSame( 1, preg_match( '#<select name="jp4wc_tax_class_for_cod">(.*?)</select>#s', $html, $select ) );
-		return preg_match( '#<option value="([^"]*)"\s+selected=[\'"]selected[\'"]#', $select[1], $option ) ? $option[1] : null;
+	private function save_the_fee_as_the_gateway_page_did() {
+		foreach ( array( 'name', 'amount', 'max_cart_value', 'calc_taxes', 'tax_class' ) as $key ) {
+			delete_option( 'wc4jp-extra_charge_' . $key );
+		}
+		update_option(
+			'woocommerce_cod_settings',
+			array(
+				'enabled'                     => 'yes',
+				'title'                       => 'Before',
+				'enable_for_virtual'          => 'yes',
+				'extra_charge_name'           => '代引き手数料',
+				'extra_charge_amount'         => '330',
+				'extra_charge_max_cart_value' => '50000',
+				'extra_charge_calc_taxes'     => 'tax-incl',
+			)
+		);
+		update_option( 'jp4wc_tax_class_for_cod', $this->slugs['reduced'] );
+		// The fee table, which JP4WC PRO offers to import.
+		update_option(
+			'woocommerce_cod_fees',
+			array(
+				array(
+					'cod_fee' => '440',
+					'cod_max' => '5000',
+				),
+			)
+		);
+		WC()->payment_gateways()->init();
+
+		return $this->gateway_page_fee_settings();
 	}
 
 	/**
-	 * The COD gateway page shows the class the fee is charged at when it has
-	 * none of its own, such as 「軽減税」 chosen on the settings screen, so
-	 * saving the page keeps it. It showed the standard rate, and saving it
-	 * charged the fee at the standard rate.
+	 * The fee settings the COD gateway page saved.
+	 *
+	 * @return array<string, mixed>
 	 */
-	public function test_saving_the_cod_gateway_page_keeps_a_class_chosen_on_the_settings_screen() {
-		update_option( 'wc4jp-extra_charge_tax_class', $this->slugs['reduced'] );
+	private function gateway_page_fee_settings() {
+		$settings = get_option( 'woocommerce_cod_settings' );
+		return array(
+			'settings'  => array_filter(
+				$settings,
+				static function ( $key ) {
+					return 0 === strpos( $key, 'extra_charge_' );
+				},
+				ARRAY_FILTER_USE_KEY
+			),
+			'tax_class' => get_option( 'jp4wc_tax_class_for_cod' ),
+			'table'     => get_option( 'woocommerce_cod_fees' ),
+		);
+	}
 
-		$selected = $this->cod_gateway_page_selected_tax_class();
-		$this->assertSame( $this->slugs['reduced'], $selected );
+	/**
+	 * The fee saved on the COD gateway page is still charged, with its name.
+	 */
+	private function assert_the_gateway_page_fee_is_charged() {
+		$fee = $this->fee();
+		$this->assertSame( '代引き手数料', $fee->name );
+		$this->assert_fee( $fee, 'reduced', 24 );
+	}
+
+	/**
+	 * Saving the classic COD gateway page (WooCommerce 9.8 and earlier), which
+	 * posts WooCommerce's own fields only since 3.6.0, keeps the fee saved
+	 * there before and the fee table (#431).
+	 */
+	public function test_saving_the_classic_cod_gateway_page_keeps_the_fee_saved_there() {
+		$saved = $this->save_the_fee_as_the_gateway_page_did();
+		$this->assertCount( 4, $saved['settings'] );
+		$this->assert_the_gateway_page_fee_is_charged();
 
 		$this->post_gateway_form(
 			array(
-				'cod_fee'                 => array( '330' ),
-				'cod_max'                 => array( '0' ),
-				'jp4wc_tax_class_for_cod' => $selected,
+				'woocommerce_cod_enabled'            => '1',
+				'woocommerce_cod_title'              => 'After',
+				'woocommerce_cod_description'        => '',
+				'woocommerce_cod_instructions'       => '',
+				'woocommerce_cod_enable_for_virtual' => '1',
 			)
 		);
-		$this->save_gateway_page( $this->cod_gateway(), 'save_account_details' );
+		$this->save_gateway_page( $this->cod_gateway(), 'process_admin_options' );
 
-		$this->assertSame( $this->slugs['reduced'], JP4WC_COD_Fee::get_tax_class_in_force( 'cod' ) );
-		$this->assert_fee( $this->fee(), 'reduced', 24 );
+		$this->assertSame( 'After', get_option( 'woocommerce_cod_settings' )['title'], 'The page was saved.' );
+		$this->assertSame( $saved, $this->gateway_page_fee_settings() );
+		$this->assert_the_gateway_page_fee_is_charged();
 	}
 
 	/**
-	 * The COD gateway page keeps its own choice selected, and shows the class
-	 * in force for a value it does not offer.
+	 * So does saving the React COD page (WooCommerce 9.9 and later), which
+	 * sends its fields to WooCommerce's REST API.
 	 */
-	public function test_the_cod_gateway_page_selects_its_own_choice() {
-		update_option( 'wc4jp-extra_charge_tax_class', $this->slugs['reduced'] );
+	public function test_saving_the_react_cod_gateway_page_keeps_the_fee_saved_there() {
+		$saved = $this->save_the_fee_as_the_gateway_page_did();
 
-		update_option( 'jp4wc_tax_class_for_cod', 'not-required' );
-		$this->assertSame( 'not-required', $this->cod_gateway_page_selected_tax_class() );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		wp_get_current_user()->add_cap( 'manage_woocommerce' );
 
-		update_option( 'jp4wc_tax_class_for_cod', $this->slugs['zero'] );
-		$this->assertSame( $this->slugs['zero'], $this->cod_gateway_page_selected_tax_class() );
+		$request = new WP_REST_Request( 'PUT', '/wc/v3/payment_gateways/cod' );
+		$request->set_body_params(
+			array(
+				'enabled'  => true,
+				'title'    => 'After',
+				'settings' => array( 'enable_for_virtual' => 'yes' ),
+			)
+		);
+		$response = jp4wc_tests_dispatch_rest_request( $request );
 
-		// Charged at the standard rate, which the page showed as no option.
-		update_option( 'jp4wc_tax_class_for_cod', 'no-such-class' );
-		$this->assertSame( 'standard', $this->cod_gateway_page_selected_tax_class() );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'After', get_option( 'woocommerce_cod_settings' )['title'], 'The page was saved.' );
+		$this->assertSame( $saved, $this->gateway_page_fee_settings() );
+		$this->assert_the_gateway_page_fee_is_charged();
+	}
 
-		// What the page saved for 「軽減税」 through sanitize_text_field().
-		update_option( 'jp4wc_tax_class_for_cod', '' );
-		$this->assertSame( 'standard', $this->cod_gateway_page_selected_tax_class() );
+	/**
+	 * The COD gateway page has no fee setting of this plugin's, only a
+	 * pointer to the tab that has them.
+	 */
+	public function test_the_cod_gateway_page_points_to_the_settings_screen() {
+		set_current_screen( 'dashboard' );
+		try {
+			$gateway = new JP4WC_COD_Fee();
+		} finally {
+			$GLOBALS['current_screen'] = null;
+		}
+
+		$own = array_diff( array_keys( $gateway->get_form_fields() ), array_keys( ( new WC_Gateway_COD() )->get_form_fields() ) );
+		$this->assertSame( array( 'extra_cod_title' ), array_values( $own ) );
+
+		$html = $gateway->generate_settings_html( $gateway->get_form_fields(), false );
+		$this->assertStringNotContainsString( 'extra_charge', $html );
+		$this->assertStringNotContainsString( 'jp4wc_tax_class_for_cod', $html );
+		$this->assertSame( 1, preg_match( '#<h3[^>]*>Extra charge for COD method</h3>\s*<p>.*?<a href="([^"]*)">[^<]+</a>.*?</p>#s', $html, $link ) );
+		$this->assertSame( admin_url( 'admin.php?page=jp4wc-settings&tab=payment' ), wp_specialchars_decode( $link[1] ) );
+	}
+
+	/**
+	 * The pointer is in Japanese before the language pack has it.
+	 */
+	public function test_the_pointer_uses_the_bundled_translation() {
+		$locale = static function () {
+			return 'ja';
+		};
+		set_current_screen( 'dashboard' );
+		add_filter( 'pre_determine_locale', $locale );
+		try {
+			$fields = ( new JP4WC_COD_Fee() )->get_form_fields();
+		} finally {
+			remove_filter( 'pre_determine_locale', $locale );
+			$GLOBALS['current_screen'] = null;
+		}
+
+		$this->assertSame( '代引き手数料設定', $fields['extra_cod_title']['title'] );
+		$this->assertStringContainsString( '「支払方法設定」タブ</a>で設定します。', $fields['extra_cod_title']['description'] );
+	}
+
+	/**
+	 * Shoppers' requests, which load the gateways too, do not build the pointer.
+	 */
+	public function test_the_pointer_is_built_in_the_admin_only() {
+		$this->assertFalse( is_admin() );
+		$this->assertArrayNotHasKey( 'extra_cod_title', ( new JP4WC_COD_Fee() )->get_form_fields() );
 	}
 
 	/**
@@ -848,35 +926,25 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A jp4wc_tax_classes filter that returns no array leaves both gateway
-	 * pages the default list. Showing and saving them was a fatal error (#430).
+	 * A jp4wc_tax_classes filter that returns no array leaves the COD2 gateway
+	 * page the default list. Showing and saving it was a fatal error (#430).
 	 */
-	public function test_the_gateway_pages_work_when_the_filter_returns_no_array() {
+	public function test_the_cod2_gateway_page_works_when_the_filter_returns_no_array() {
 		add_filter( 'jp4wc_tax_classes', '__return_null' );
 
-		$this->assertSame( 'standard', $this->cod_gateway_page_selected_tax_class() );
 		$this->assertSame( 'standard', $this->cod2_gateway_page_selected_tax_class() );
 
-		$this->post_gateway_form(
-			array(
-				'cod_fee'                  => array( '330' ),
-				'cod_max'                  => array( '0' ),
-				'jp4wc_tax_class_for_cod'  => 'not-required',
-				'jp4wc_tax_class_for_cod2' => $this->slugs['reduced'],
-			)
-		);
-		$this->save_gateway_page( $this->cod_gateway(), 'save_account_details' );
+		$this->post_gateway_form( array( 'jp4wc_tax_class_for_cod2' => $this->slugs['reduced'] ) );
 		$this->save_gateway_page( new WC_Gateway_COD2(), 'save_cod2_fee_details' );
 
-		$this->assertSame( 'not-required', get_option( 'jp4wc_tax_class_for_cod' ) );
 		$this->assertSame( $this->slugs['reduced'], get_option( 'jp4wc_tax_class_for_cod2' ) );
 	}
 
 	/**
-	 * The gateway pages offer each class by the slug WooCommerce keeps, which
+	 * The COD2 gateway page offers each class by the slug WooCommerce keeps, which
 	 * need not be its sanitized name.
 	 */
-	public function test_the_gateway_pages_offer_the_slugs_woocommerce_keeps() {
+	public function test_the_cod2_gateway_page_offers_the_slugs_woocommerce_keeps() {
 		$class = WC_Tax::create_tax_class( 'Takeout', 'takeout-8' );
 		$this->assertIsArray( $class );
 

@@ -144,10 +144,10 @@ class JP4WC_Settings_API extends WP_REST_Controller {
 	 * on this screen.
 	 *
 	 * The COD fee reads each of these settings from the `wc4jp-` option when
-	 * that option exists and from the COD gateway's own settings page
-	 * otherwise (JP4WC_COD_Fee::get_cod_fee_settings(); the tax class is kept
-	 * in `jp4wc_tax_class_for_cod` by that page). A store configured on the
-	 * gateway page therefore has no `wc4jp-` options, and this endpoint used
+	 * that option exists and from what the COD gateway's own settings page
+	 * saved until 3.5.1 otherwise (JP4WC_COD_Fee::get_cod_fee_settings(); that
+	 * page kept the tax class in `jp4wc_tax_class_for_cod`). A store configured
+	 * on the gateway page can have no `wc4jp-` options, and this endpoint used
 	 * to report its settings as empty. The settings screen saves every value
 	 * it was given, so saving any tab wrote those empty values back, and the
 	 * empty `wc4jp-` options then took precedence over the gateway page:
