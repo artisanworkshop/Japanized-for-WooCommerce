@@ -533,6 +533,21 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 			return;
 		}
 
+		// The selection can still be cod or cod2 right after a switch to local
+		// pickup, for which the store does not offer them: no fee then (#425).
+		// WooCommerce chooses the shipping before it calculates the fees, and empties
+		// the cart's fees first, so there is none to remove. This cart need not be
+		// WC()->cart: WooCommerce Subscriptions calculates each recurring cart while
+		// the main one, whose fees are already in its total, is being calculated.
+		// During a plugin update the handler can be an earlier version's.
+		if (
+			in_array( $current_gateway_id, array( 'cod', 'cod2' ), true )
+			&& method_exists( 'JP4WC_COD_Fee_Handler', 'is_hidden_for_local_pickup' )
+			&& JP4WC_COD_Fee_Handler::is_hidden_for_local_pickup( $cart )
+		) {
+			return;
+		}
+
 		// Load settings for cod or cod2; remove any fee and bail for other gateways.
 		if ( 'cod' === $current_gateway_id ) {
 			$cod_setting = self::get_cod_fee_settings();

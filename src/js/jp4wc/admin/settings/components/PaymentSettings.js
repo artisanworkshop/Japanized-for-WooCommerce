@@ -129,6 +129,27 @@ const PaymentSettings = ( {
 					/>
 				</PanelRow>
 
+				<PanelRow>
+					<ToggleControl
+						__nextHasNoMarginBottom={ true }
+						label={ __(
+							'Hide cash on delivery for local pickup',
+							'woocommerce-for-japan'
+						) }
+						help={ __(
+							'Orders picked up at the store do not offer Cash on Delivery or COD for Subscriptions, and have no COD fee. Enable another payment method, such as Pay at store, for those orders.',
+							'woocommerce-for-japan'
+						) }
+						checked={ settings?.[ 'cod-hide-for-pickup' ] === '1' }
+						onChange={ ( value ) =>
+							updateSetting(
+								'cod-hide-for-pickup',
+								value ? '1' : ''
+							)
+						}
+					/>
+				</PanelRow>
+
 			</PanelBody>
 
 			<PanelBody

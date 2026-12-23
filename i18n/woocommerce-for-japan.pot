@@ -2152,6 +2152,14 @@ msgstr ""
 msgid "Enable COD for subscription orders"
 msgstr ""
 
+#: assets/js/build/admin/settings.js:3
+msgid "Hide cash on delivery for local pickup"
+msgstr ""
+
+#: assets/js/build/admin/settings.js:3
+msgid "Orders picked up at the store do not offer Cash on Delivery or COD for Subscriptions, and have no COD fee. Enable another payment method, such as Pay at store, for those orders."
+msgstr ""
+
 #: assets/js/build/admin/settings.js:1
 msgid "These settings apply to the standard WooCommerce \"Cash on Delivery\" payment method."
 msgstr ""

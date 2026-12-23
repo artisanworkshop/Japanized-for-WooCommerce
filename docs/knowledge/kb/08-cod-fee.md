@@ -5,7 +5,7 @@ title: 代金引換の手数料を設定する
 category: jp4wc-payment
 order: 20
 products: [1848]
-source: readme.txt (Payment Methods), src/js/jp4wc/admin/settings/components/PaymentSettings.js, includes/class-jp4wc-cod-fee.php, includes/gateways/cod/class-wc-gateway-cod2.php, includes/gateways/cod/class-wc-addons-gateway-cod2.php
+source: readme.txt (Payment Methods), src/js/jp4wc/admin/settings/components/PaymentSettings.js, includes/class-jp4wc-cod-fee.php, includes/class-jp4wc-cod-fee-handler.php, includes/gateways/cod/class-wc-gateway-cod2.php, includes/gateways/cod/class-wc-addons-gateway-cod2.php
 ---
 
 代金引換の注文に、手数料を加えます。WooCommerce 標準の「代金引換」に使えるほか、WooCommerce Subscriptions の定期購入に対応した「定期購入対応代金引換」を加えられます。
@@ -38,6 +38,19 @@ WooCommerce Subscriptions の定期購入の注文でも、代金引換を使え
 定期購入対応代金引換の手数料は、「支払方法設定」タブではなく、この決済方法の設定画面の「定期購入対応代金引換の手数料設定」で設定します。
 
 この設定画面の「税区分」には「不要」もあります。「不要」を選ぶと、手数料に消費税はかかりません（バージョン 3.5.1 から。3.5.0 までは標準税率がかかっていました）。「支払方法設定」タブの「税区分」に「不要」が出るのは、標準の代金引換の税区分として「不要」が保存されている店舗だけです。標準の代金引換で手数料に消費税をかけないときは、「手数料の消費税処理」で「非課税」を選んでください。
+
+## 店舗受け取りの注文で代金引換を出さない
+
+代金引換は配送業者が代金を受け取る決済方法なので、店舗受け取りの注文には向きません。バージョン 3.5.1 から、店舗受け取りの注文で「代金引換」と「定期購入対応代金引換」を選べなくし、代引き手数料もかけない設定があります。初期設定はオフです。
+
+1. 「WooCommerce > JP4WC 設定」の「支払方法設定」タブを開きます。
+2. 「支払い方法」の「店舗受け取りでは代金引換を表示しない」を ON にして、「設定を保存」をクリックします。
+
+荷物が複数に分かれる注文では、1 つでも店舗受け取りがあれば代金引換を出しません。
+
+定期購入の申し込みでは、最初の注文の配送方法で決まります。無料お試しなどで最初の注文に店舗受け取りの荷物が無く、2 回目以降だけが店舗受け取りになる定期購入では、代金引換を選べます。お客様が更新の注文を自分で支払うときは、その注文の配送方法で決まります。
+
+代金引換のほかに決済方法が無いと、店舗受け取りの注文を受けられません。「店頭支払い」など、ほかの決済方法も有効にしてください。設定は[銀行振込・郵便振替・店頭支払いを使う](/kb/jp4wc-bank-transfer/)をご覧ください。
 
 ## 金額に応じて手数料を変えるとき
 
