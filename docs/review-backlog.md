@@ -530,3 +530,5 @@
 | 2026-12-22 | R1-L2 | Low | 同上 `is_hidden_for_local_pickup()`(feat/425-hide-cod-for-pickup R1) | 設定がオフでも、注文の支払いページと `/checkout/<id>` で `wc_get_order()` を 1 回呼ぶ。結果は変わらない | 未起票 |
 | 2026-12-22 | R1-L3 | Low | 同上 `$request_order_id`(feat/425-hide-cod-for-pickup R1) | 拡張が `/checkout/<id>` の処理中に `/cart` を内部で呼ぶと、そのカートの `payment_methods` を支払い中の注文で判定する(理論上。バッチと入れ子の checkout は正しく戻る) | 未起票 |
 | 2026-12-22 | R1-L4 | Low | docs/knowledge/images/jp4wc-payment-methods.png(KB 07)(feat/425-hide-cod-for-pickup R1) | 「支払い方法」のパネルに新しいトグルが写っていない。サイトのメディアと URL を一緒に差し替えるので、3.5.1 の公開後に KB を送り直すときに撮り直す | 対応済み(2026-12-23、3d0502f7) |
+| 2026-12-23 | R1-X1 | Low | docs/payment-cod.md(fix/431-cod-fee-settings-page R1)、差分の範囲外 | JP4WC 設定のタブを「決済設定 (Payment)」と書いているが、画面と KB では「支払方法設定」。docs のほかのページも同じか確かめて、まとめて直す | 未起票 |
+| 2026-12-23 | R1-X2 | Low | jp4wc-pro の readme.txt(FAQ)・.claude/rules/cod-fee.md・docs/knowledge/faq/cod-where-to-set-tiers.md(fix/431-cod-fee-settings-page R1)、別リポジトリ | 3.6.0 で無くなる「代金引換の決済設定画面にある段階表」を、今ある表として書いている。「無料版 3.5.1 まであった表」に直す | 未起票(3.6.0 の公開に合わせて直す) |
