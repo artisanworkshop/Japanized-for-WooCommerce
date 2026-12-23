@@ -20,13 +20,23 @@ import {
 	getJp4wcSettings,
 	setJp4wcSettings,
 	addProductToCart,
+	getCheckoutPageId,
+	setCheckoutPageId,
 	wpFetch,
 } from './utils/helpers';
 
 const BASE_URL = process.env.WP_BASE_URL ?? 'http://localhost:8891';
 
 /** Settings of this plugin the spec changes. */
-const SETTING_KEYS = [ 'atstore', 'atstore-hide-for-delivery' ];
+const SETTING_KEYS = [
+	'atstore',
+	'atstore-hide-for-delivery',
+	'extra_charge_name',
+	'extra_charge_amount',
+	'extra_charge_max_cart_value',
+];
+
+const FEE_NAME = 'COD fee (e2e)';
 
 const PICKUP_OPTIONS = [ 'pickup_location_settings', 'pickup_locations' ];
 
@@ -71,8 +81,11 @@ test.beforeAll( async ( { request } ) => {
 	await setJp4wcSettings( request, BASE_URL, {
 		atstore: '1',
 		'atstore-hide-for-delivery': '1',
+		extra_charge_name: FEE_NAME,
+		extra_charge_amount: '330',
+		extra_charge_max_cart_value: '0',
 	} );
-	for ( const id of [ 'atstore', 'bacs' ] ) {
+	for ( const id of [ 'atstore', 'bacs', 'cod' ] ) {
 		savedGateways[ id ] = (
 			await rest( request, 'GET', `wc/v3/payment_gateways/${ id }` )
 		 ).enabled;
@@ -259,6 +272,48 @@ test( 'classic checkout: Pay at store follows the switch between delivery and lo
 
 	await rate( 'local_pickup' ).check();
 	await expect( method( 'atstore' ) ).toHaveCount( 1 );
+} );
+
+test( 'classic checkout: the COD fee shows once COD takes the place of Pay at store', async ( {
+	page,
+	request,
+} ) => {
+	// The fee script loads only where the checkout page is not the block.
+	const checkoutPageId = await getCheckoutPageId( request, BASE_URL );
+	await setCheckoutPageId( request, BASE_URL, classicPage.id );
+	// COD is then the first method left for a delivery.
+	await rest( request, 'PUT', 'wc/v3/payment_gateways/bacs', {
+		enabled: false,
+	} );
+	try {
+		await addProductToCart( page, BASE_URL, productId );
+		await page.goto( classicPage.link );
+		await page.waitForLoadState( 'networkidle' );
+		const fee = page.locator( '#order_review tr.fee' );
+
+		await page
+			.locator( 'input[name^="shipping_method"][value^="local_pickup:"]' )
+			.check();
+		await page.locator( '#payment_method_atstore' ).check();
+		await page.waitForLoadState( 'networkidle' );
+		await expect( fee ).toHaveCount( 0 );
+
+		await page
+			.locator(
+				'input[name^="shipping_method"][value^="free_shipping:"]'
+			)
+			.check();
+		await expect( page.locator( '#payment_method_atstore' ) ).toHaveCount(
+			0
+		);
+		await expect( page.locator( '#payment_method_cod' ) ).toBeChecked();
+		await expect( fee ).toContainText( FEE_NAME );
+	} finally {
+		await rest( request, 'PUT', 'wc/v3/payment_gateways/bacs', {
+			enabled: true,
+		} );
+		await setCheckoutPageId( request, BASE_URL, checkoutPageId );
+	}
 } );
 
 test( 'the setting on the Payment tab is saved and read back', async ( {

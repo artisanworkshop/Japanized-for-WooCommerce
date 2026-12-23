@@ -468,6 +468,21 @@ class JP4WC_AtStore_Hide_For_Delivery_Test extends WP_UnitTestCase {
 		$this->assertTrue( WC()->payment_gateways()->payment_gateways()['atstore']->is_available() );
 	}
 
+	/**
+	 * Both copies of the classic checkout script update the totals when
+	 * WooCommerce selects another method itself, as it does when Pay at store
+	 * goes: a store serves one or the other, and the E2E test sees only one.
+	 */
+	public function test_the_classic_scripts_follow_a_method_woocommerce_selects() {
+		foreach ( array( 'checkout.js', 'checkout.min.js' ) as $file ) {
+			$this->assertMatchesRegularExpression(
+				"/on\\( 'payment_method_selected', function \\(\\) \\{\\s*\\w*\\$?\\( document\\.body \\)\\.trigger\\( 'update_checkout' \\);/",
+				file_get_contents( JP4WC_ABSPATH . 'assets/js/' . $file ),
+				$file
+			);
+		}
+	}
+
 	// ---------------------------------------------------------------------
 	// Which shipping methods are a pickup.
 	// ---------------------------------------------------------------------
