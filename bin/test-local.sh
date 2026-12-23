@@ -9,6 +9,10 @@
 #
 # Usage: composer test-local [-- <phpunit arguments>]
 #        bash bin/test-local.sh [<phpunit arguments>]
+#        composer test-parallel   (= bash bin/test-local.sh --parallel)
+#
+# With --parallel, bin/test-parallel.sh runs the whole suite in several
+# processes (JP4WC_TEST_SHARDS) in copies of this environment.
 #
 # Environment:
 #   JP4WC_TEST_DB_PORT  Host port of the MySQL container (default: 10104,
@@ -33,6 +37,13 @@ die() {
 	echo "test-local: $*" >&2
 	exit 1
 }
+
+PARALLEL=""
+if [ "${1:-}" = "--parallel" ]; then
+	PARALLEL=1
+	shift
+	[ "$#" -eq 0 ] || die "--parallel runs the whole suite and takes no phpunit arguments. Use 'composer test-local -- $*'."
+fi
 
 if ! [[ "$DB_PORT" =~ ^[0-9]+$ ]] || [ "$DB_PORT" -lt 1 ] || [ "$DB_PORT" -gt 65535 ]; then
 	die "JP4WC_TEST_DB_PORT must be a port number, got '$DB_PORT'."
@@ -163,4 +174,8 @@ done
 export WC_PLUGIN_DIR="$WP_CORE_DIR/wp-content/plugins/woocommerce/woocommerce.php"
 
 cd "$ROOT_DIR"
+if [ -n "$PARALLEL" ]; then
+	JP4WC_TEST_CONTAINER="$CONTAINER_NAME" JP4WC_TEST_DB_USER="$DB_USER" JP4WC_TEST_DB_PASS="$DB_PASS" \
+		exec bash "$ROOT_DIR/bin/test-parallel.sh"
+fi
 exec vendor/bin/phpunit "$@"
