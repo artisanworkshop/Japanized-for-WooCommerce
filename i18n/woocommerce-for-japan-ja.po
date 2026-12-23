@@ -478,92 +478,85 @@ msgid "Your selected payment method changed. Please refresh and try again."
 msgstr ""
 "お支払い方法が変更されました。ページを再読み込みしてやり直してください。"
 
-#: includes/class-jp4wc-cod-fee.php:105 assets/js/build/admin/settings.js:1
+#: includes/class-jp4wc-cod-fee.php:106 assets/js/build/admin/settings.js:1
 msgid "Extra charge for COD method"
 msgstr "代引き手数料設定"
 
-#: includes/class-jp4wc-cod-fee.php:109
+#. translators: %s: URL of the Payment Settings tab of Japanized for WooCommerce.
+#: includes/class-jp4wc-cod-fee.php:110
+#, php-format
+msgid ""
+"Set the COD fee on the <a href=\"%s\">Payment Settings tab of Japanized for "
+"WooCommerce</a>. That tab also shows the COD fee settings your store uses "
+"now."
+msgstr ""
+"代引き手数料は、<a href=\"%s\">Japanized for WooCommerce の「支払方法設定」タ"
+"ブ</a>で設定します。今お店で使われている手数料の設定も、そのタブで確認できま"
+"す。"
+
 #: includes/gateways/cod/class-wc-gateway-cod2.php:152
 #: assets/js/build/admin/settings.js:1
 msgid "Fee name"
 msgstr "手数料表記名"
 
-#: includes/class-jp4wc-cod-fee.php:112
 #: includes/gateways/cod/class-wc-gateway-cod2.php:154
 msgid "COD Payment method fee"
 msgstr "代引き手数料"
 
-#: includes/class-jp4wc-cod-fee.php:115
 #: includes/gateways/cod/class-wc-gateway-cod2.php:157
 #: assets/js/build/admin/settings.js:1
 msgid "Extra charge amount"
 msgstr "手数料金額"
 
-#: includes/class-jp4wc-cod-fee.php:120
 #: includes/gateways/cod/class-wc-gateway-cod2.php:162
 #: assets/js/build/admin/settings.js:1
 msgid "Maximum cart value to which adding fee"
 msgstr "手数料無料設定金額"
 
-#: includes/class-jp4wc-cod-fee.php:123
-msgid "If you dont need this setting, please set empty, 0."
-msgstr "もし、無料設定が必要でない場合は、0に設定してください。"
-
-#: includes/class-jp4wc-cod-fee.php:126
 #: includes/gateways/cod/class-wc-gateway-cod2.php:168
 #: assets/js/build/admin/settings.js:1
 msgid "Includes taxes"
 msgstr "手数料の消費税処理"
 
-#: includes/class-jp4wc-cod-fee.php:129
 #: includes/gateways/cod/class-wc-gateway-cod2.php:171
 #: assets/js/build/admin/settings.js:1
 msgid "Do not calculate taxes"
 msgstr "非課税"
 
-#: includes/class-jp4wc-cod-fee.php:130
 #: includes/gateways/cod/class-wc-gateway-cod2.php:172
 #: assets/js/build/admin/settings.js:1
 msgid "The fee is taxes included"
 msgstr "税込"
 
-#: includes/class-jp4wc-cod-fee.php:131
 #: includes/gateways/cod/class-wc-gateway-cod2.php:173
 #: assets/js/build/admin/settings.js:1
 msgid "The fee is taxes excluded"
 msgstr "税抜き"
 
-#: includes/class-jp4wc-cod-fee.php:153
 #: includes/gateways/cod/class-wc-gateway-cod2.php:421
 msgid "Tax Class:"
 msgstr "税クラス:"
 
-#: includes/class-jp4wc-cod-fee.php:163
 #: includes/gateways/cod/class-wc-gateway-cod2.php:431
 msgid "Charge amount of details:"
 msgstr "詳細の請求額:"
 
-#: includes/class-jp4wc-cod-fee.php:170
 #: includes/gateways/cod/class-wc-gateway-cod2.php:438
 msgid "Min order amount (¥)"
 msgstr "注文金額の下限（円）"
 
-#: includes/class-jp4wc-cod-fee.php:171
 #: includes/gateways/cod/class-wc-gateway-cod2.php:439
 msgid "COD fee (¥)"
 msgstr "代金引換手数料（円）"
 
-#: includes/class-jp4wc-cod-fee.php:192
 #: includes/gateways/cod/class-wc-gateway-cod2.php:457
 msgid "+ Add Charge amount"
 msgstr "+ 手数料を追加"
 
-#: includes/class-jp4wc-cod-fee.php:192
 #: includes/gateways/cod/class-wc-gateway-cod2.php:457
 msgid "Remove selected Charge amount(s)"
 msgstr "選択した手数料を削除"
 
-#: includes/class-jp4wc-cod-fee.php:213
 #: includes/gateways/cod/class-wc-gateway-cod2.php:475
 msgid "Note : This function is only available to PRO purchasers."
 msgstr "注意: この機能は PRO 版で利用可能です。"
@@ -1834,7 +1827,7 @@ msgstr "郵便貯金口座詳細"
 msgid "Awaiting Post Office BANK payment"
 msgstr "郵便振替入金待ち"
 
-#: includes/class-jp4wc-cod-fee.php:375
+#: includes/class-jp4wc-cod-fee.php:230
 #: includes/jp4wc-common-functions.php:26
 msgid "Not Required"
 msgstr "不要"

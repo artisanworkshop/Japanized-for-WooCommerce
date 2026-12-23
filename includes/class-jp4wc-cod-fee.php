@@ -49,13 +49,6 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 	public $current_extra_charge_amount;
 
 	/**
-	 * COD fee settings
-	 *
-	 * @var array
-	 */
-	public $extra_charge_terms_of_use;
-
-	/**
 	 * Constructor.
 	 */
 	public function __construct() {
@@ -65,20 +58,8 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 		parent::__construct();
 		$this->add_form_fields();
 
-		// BACS account fields shown on the thanks page and in emails.
-		$this->extra_charge_terms_of_use = get_option(
-			'woocommerce_cod_fees',
-			array(
-				array(
-					'cod_fee' => $this->get_option( 'cod_fee' ),
-					'cod_max' => $this->get_option( 'cod_max' ),
-				),
-			)
-		);
-
 		// Hooks & Filters.
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_scripts_frontend' ) );
-		add_action( 'woocommerce_update_options_payment_gateways_cod', array( $this, 'save_account_details' ) );
 		add_filter( 'woocommerce_cart_calculate_fees', array( $this, 'jp4wc_calculate_order_totals' ), 1001 );
 		add_filter( 'woocommerce_cart_totals_fee_html', array( $this, 'jp4wc_add_tax_label_to_fee_html' ), 10, 2 );
 	}
@@ -105,167 +86,41 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 	}
 
 	/**
-	 * Initialize Gateway Settings Form Fields.
+	 * Point from the COD gateway page to the fee settings of the settings screen.
+	 *
+	 * The page had the fee settings itself until 3.5.1. WooCommerce shows its
+	 * own React page without them since 9.9, and on earlier versions every one
+	 * but the tax class did nothing once the settings screen had been saved
+	 * (#431). What the page saved is still read (get_cod_fee_settings(),
+	 * get_saved_tax_class()), and WooCommerce keeps it when the page is saved.
 	 */
 	public function add_form_fields() {
-		foreach ( $this->form_fields as $key => $value ) {
-			$current_fields[ $key ] = $value;
+		// During an update, the main file can be an earlier version's.
+		if ( ! is_admin() || ! function_exists( 'jp4wc_with_bundled_translation' ) ) {
+			return;
 		}
-		$current_fields['extra_cod_title']             = array(
-			'title' => __( 'Extra charge for COD method', 'woocommerce-for-japan' ),
-			'type'  => 'title',
-		);
-		$current_fields['extra_charge_name']           = array(
-			'title'       => __( 'Fee name', 'woocommerce-for-japan' ),
-			'type'        => 'text',
-			'description' => '',
-			'default'     => __( 'COD Payment method fee', 'woocommerce-for-japan' ),
-		);
-		$current_fields['extra_charge_amount']         = array(
-			'title' => __( 'Extra charge amount', 'woocommerce-for-japan' ),
-			'type'  => 'number',
-			'css'   => 'width:70px;',
-		);
-		$current_fields['extra_charge_max_cart_value'] = array(
-			'title'       => __( 'Maximum cart value to which adding fee', 'woocommerce-for-japan' ),
-			'type'        => 'number',
-			'css'         => 'width:70px;',
-			'description' => __( 'If you dont need this setting, please set empty, 0.', 'woocommerce-for-japan' ),
-		);
-		$current_fields['extra_charge_calc_taxes']     = array(
-			'title'   => __( 'Includes taxes', 'woocommerce-for-japan' ),
-			'type'    => 'select',
-			'options' => array(
-				'no-tax'   => __( 'Do not calculate taxes', 'woocommerce-for-japan' ),
-				'tax-incl' => __( 'The fee is taxes included', 'woocommerce-for-japan' ),
-				'tax-excl' => __( 'The fee is taxes excluded', 'woocommerce-for-japan' ),
-			),
-		);
-		$current_fields['extra_charge_terms_of_use']   = array(
-			'type' => 'terms_of_use_details',
-		);
-		$this->form_fields                             = $current_fields;
-	}
 
-	/**
-	 * Generate account details html.
-	 *
-	 * @return string The HTML markup for tax class setting
-	 */
-	public function generate_terms_of_use_details_html() {
-		$tax_class = self::get_gateway_page_tax_class( 'cod' );
-
-		ob_start();
-
-		?>
-		<tr valign="top" id="tax_class_setting">
-			<th scope="row" class="titledesc"><?php esc_html_e( 'Tax Class:', 'woocommerce-for-japan' ); ?></th>
-			<td class="forminp" id="tax_class_setting">
-			<select name="jp4wc_tax_class_for_cod">
-			<?php foreach ( jp4wc_get_fee_tax_classes() as $tax_class_id => $tax_class_name ) : ?>
-					<option value="<?php echo esc_attr( $tax_class_id ); ?>" <?php echo selected( $tax_class, $tax_class_id, true ); ?>><?php echo esc_html( $tax_class_name ); ?></option>
-			<?php endforeach; ?>
-			</select>
-			</td>
-		</tr>
-		<tr valign="top" id="terms_of_use_details">
-			<th scope="row" class="titledesc"><?php esc_html_e( 'Charge amount of details:', 'woocommerce-for-japan' ); ?></th>
-			<td class="forminp" id="bacs_accounts">
-				<div class="wc_input_table_wrapper">
-					<table class="widefat wc_input_table sortable" cellspacing="0">
-						<thead>
-						<tr>
-							<th class="sort">&nbsp;</th>
-							<th><?php esc_html_e( 'Min order amount (¥)', 'woocommerce-for-japan' ); ?></th>
-							<th><?php esc_html_e( 'COD fee (¥)', 'woocommerce-for-japan' ); ?></th>
-						</tr>
-						</thead>
-						<tbody class="accounts">
-						<?php
-						$i = -1;
-						if ( $this->extra_charge_terms_of_use ) {
-							foreach ( $this->extra_charge_terms_of_use as $cod_fee ) {
-								++$i;
-
-								echo '<tr class="account">
-										<td class="sort"></td>
-										<td><input type="text" value="' . esc_attr( wp_unslash( $cod_fee['cod_max'] ) ) . '" name="cod_max[' . esc_attr( $i ) . ']" /></td>
-										<td><input type="text" value="' . esc_attr( wp_unslash( $cod_fee['cod_fee'] ) ) . '" name="cod_fee[' . esc_attr( $i ) . ']" /></td>
-									</tr>';
-							}
-						}
-						?>
-						</tbody>
-						<tfoot>
-						<tr>
-							<th colspan="7"><a href="#" class="add button"><?php esc_html_e( '+ Add Charge amount', 'woocommerce-for-japan' ); ?></a> <a href="#" class="remove_rows button"><?php esc_html_e( 'Remove selected Charge amount(s)', 'woocommerce-for-japan' ); ?></a></th>
-						</tr>
-						</tfoot>
-					</table>
-				</div>
-				<script type="text/javascript">
-					jQuery(function() {
-						jQuery('#bacs_accounts').on( 'click', 'a.add', function(){
-
-							var size = jQuery('#bacs_accounts').find('tbody .account').length;
-
-							jQuery('<tr class="account">\
-									<td class="sort"></td>\
-									<td><input type="text" name="cod_max[' + size + ']" /></td>\
-									<td><input type="text" name="cod_fee[' + size + ']" /></td>\
-								</tr>').appendTo('#bacs_accounts table tbody');
-
-							return false;
-						});
-					});
-				</script>
-				<p class="cod-charge-note"><?php esc_html_e( 'Note : This function is only available to PRO purchasers.', 'woocommerce-for-japan' ); ?></p>
-			</td>
-		</tr>
-		<?php
-		return ob_get_clean();
-	}
-
-	/**
-	 * Save account details table.
-	 */
-	public function save_account_details() {
-
-		$fees = array();
-
-		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
-		if ( isset( $_POST['cod_fee'] ) && isset( $_POST['cod_max'] ) && wp_verify_nonce( $nonce, 'woocommerce-settings' ) ) {
-			$cod_fees = wc_clean( array_map( 'sanitize_text_field', wp_unslash( $_POST['cod_fee'] ) ) );
-			$cod_maxs = wc_clean( array_map( 'sanitize_text_field', wp_unslash( $_POST['cod_max'] ) ) );
-
-			foreach ( $cod_fees as $i => $name ) {
-				if ( ! isset( $cod_fees[ $i ] ) ) {
-					continue;
-				}
-
-				$fees[] = array(
-					'cod_fee' => $cod_fees[ $i ],
-					'cod_max' => $cod_maxs[ $i ],
+		$this->form_fields['extra_cod_title'] = jp4wc_with_bundled_translation(
+			static function () {
+				return array(
+					'title'       => __( 'Extra charge for COD method', 'woocommerce-for-japan' ),
+					'type'        => 'title',
+					'description' => sprintf(
+						/* translators: %s: URL of the Payment Settings tab of Japanized for WooCommerce. */
+						__( 'Set the COD fee on the <a href="%s">Payment Settings tab of Japanized for WooCommerce</a>. That tab also shows the COD fee settings your store uses now.', 'woocommerce-for-japan' ),
+						esc_url( admin_url( 'admin.php?page=jp4wc-settings&tab=payment' ) )
+					),
 				);
 			}
-
-			// Only one of the select's own values. sanitize_text_field() removes
-			// percent-encoded octets, so it saved the slug of 「軽減税」 as '' (#424).
-			$tax_class = isset( $_POST['jp4wc_tax_class_for_cod'] ) ? wp_unslash( $_POST['jp4wc_tax_class_for_cod'] ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Checked against the select's values below.
-			if ( is_string( $tax_class ) && array_key_exists( $tax_class, jp4wc_get_fee_tax_classes() ) ) {
-				update_option( 'jp4wc_tax_class_for_cod', $tax_class );
-			}
-		}
-		update_option( 'woocommerce_cod_fees', $fees );
+		);
 	}
-
 
 	/**
 	 * Get merged COD fee settings.
 	 *
 	 * JP4WC admin UI stores values under the wc4jp- prefix via the REST API.
-	 * These take precedence over anything in woocommerce_cod_settings so that
-	 * the two setting pages stay in sync regardless of which one was last saved.
+	 * These take precedence over anything in woocommerce_cod_settings, where
+	 * the COD gateway page saved them until 3.5.1.
 	 *
 	 * @return array
 	 */
@@ -400,7 +255,8 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 	}
 
 	/**
-	 * The value a gateway page's tax class select shows as selected.
+	 * The value a gateway page's tax class select shows as selected. Only
+	 * COD2's page has the select since 3.6.0 (#431).
 	 *
 	 * The page's own choice when it saved one of the select's values, else the
 	 * tax class the fee is charged at, such as one chosen on the settings
@@ -409,7 +265,7 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 	 *
 	 * @since 3.5.1
 	 *
-	 * @param string $gateway_id 'cod' or 'cod2'.
+	 * @param string $gateway_id 'cod2'; 'cod' is no longer used.
 	 * @return string
 	 */
 	public static function get_gateway_page_tax_class( $gateway_id ) {
@@ -424,8 +280,9 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 	/**
 	 * The tax class a gateway's COD fee is saved with, as it was saved.
 	 *
-	 * COD reads the COD gateway page's setting first and the settings screen's
-	 * when the gateway page has none, COD2 its gateway page's.
+	 * COD reads what the COD gateway page saved until 3.5.1 first, which the
+	 * settings screen saves too when it exists, and the settings screen's own
+	 * when it does not. COD2 reads its gateway page's.
 	 *
 	 * @param string $gateway_id 'cod' or 'cod2'.
 	 * @return mixed The saved value, false when there is none.

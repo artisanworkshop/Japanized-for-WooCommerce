@@ -451,93 +451,80 @@ msgstr ""
 msgid "Your selected payment method changed. Please refresh and try again."
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:105
+#: includes/class-jp4wc-cod-fee.php:106
 #: assets/js/build/admin/settings.js:1
 msgid "Extra charge for COD method"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:109
+#. translators: %s: URL of the Payment Settings tab of Japanized for WooCommerce.
+#: includes/class-jp4wc-cod-fee.php:110
+#, php-format
+msgid "Set the COD fee on the <a href=\"%s\">Payment Settings tab of Japanized for WooCommerce</a>. That tab also shows the COD fee settings your store uses now."
+msgstr ""
+
 #: includes/gateways/cod/class-wc-gateway-cod2.php:152
 #: assets/js/build/admin/settings.js:1
 msgid "Fee name"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:112
 #: includes/gateways/cod/class-wc-gateway-cod2.php:154
 msgid "COD Payment method fee"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:115
 #: includes/gateways/cod/class-wc-gateway-cod2.php:157
 #: assets/js/build/admin/settings.js:1
 msgid "Extra charge amount"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:120
 #: includes/gateways/cod/class-wc-gateway-cod2.php:162
 #: assets/js/build/admin/settings.js:1
 msgid "Maximum cart value to which adding fee"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:123
-msgid "If you dont need this setting, please set empty, 0."
-msgstr ""
-
-#: includes/class-jp4wc-cod-fee.php:126
 #: includes/gateways/cod/class-wc-gateway-cod2.php:168
 #: assets/js/build/admin/settings.js:1
 msgid "Includes taxes"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:129
 #: includes/gateways/cod/class-wc-gateway-cod2.php:171
 #: assets/js/build/admin/settings.js:1
 msgid "Do not calculate taxes"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:130
 #: includes/gateways/cod/class-wc-gateway-cod2.php:172
 #: assets/js/build/admin/settings.js:1
 msgid "The fee is taxes included"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:131
 #: includes/gateways/cod/class-wc-gateway-cod2.php:173
 #: assets/js/build/admin/settings.js:1
 msgid "The fee is taxes excluded"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:153
 #: includes/gateways/cod/class-wc-gateway-cod2.php:421
 msgid "Tax Class:"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:163
 #: includes/gateways/cod/class-wc-gateway-cod2.php:431
 msgid "Charge amount of details:"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:170
 #: includes/gateways/cod/class-wc-gateway-cod2.php:438
 msgid "Min order amount (¥)"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:171
 #: includes/gateways/cod/class-wc-gateway-cod2.php:439
 msgid "COD fee (¥)"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:192
 #: includes/gateways/cod/class-wc-gateway-cod2.php:457
 msgid "+ Add Charge amount"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:192
 #: includes/gateways/cod/class-wc-gateway-cod2.php:457
 msgid "Remove selected Charge amount(s)"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:213
 #: includes/gateways/cod/class-wc-gateway-cod2.php:475
 msgid "Note : This function is only available to PRO purchasers."
 msgstr ""
@@ -1647,7 +1634,7 @@ msgstr ""
 msgid "Awaiting Post Office BANK payment"
 msgstr ""
 
-#: includes/class-jp4wc-cod-fee.php:375
+#: includes/class-jp4wc-cod-fee.php:230
 #: includes/jp4wc-common-functions.php:26
 msgid "Not Required"
 msgstr ""
