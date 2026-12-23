@@ -675,14 +675,17 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The COD gateway page.
+	 * The COD gateway as an admin page creates it.
 	 *
 	 * @return JP4WC_COD_Fee
 	 */
-	private function cod_gateway() {
-		$gateways = WC()->payment_gateways()->payment_gateways();
-		$this->assertInstanceOf( 'JP4WC_COD_Fee', $gateways['cod'] );
-		return $gateways['cod'];
+	private function cod_gateway_in_the_admin() {
+		set_current_screen( 'dashboard' );
+		try {
+			return new JP4WC_COD_Fee();
+		} finally {
+			$GLOBALS['current_screen'] = null;
+		}
 	}
 
 	/**
@@ -792,9 +795,13 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 				'woocommerce_cod_enable_for_virtual' => '1',
 			)
 		);
-		$this->save_gateway_page( $this->cod_gateway(), 'process_admin_options' );
+		// The page's own form, which has the pointer in the admin only.
+		$gateway = $this->cod_gateway_in_the_admin();
+		$this->assertArrayHasKey( 'extra_cod_title', $gateway->get_form_fields() );
+		$this->save_gateway_page( $gateway, 'process_admin_options' );
 
 		$this->assertSame( 'After', get_option( 'woocommerce_cod_settings' )['title'], 'The page was saved.' );
+		$this->assertArrayNotHasKey( 'extra_cod_title', get_option( 'woocommerce_cod_settings' ), 'The pointer is not a setting.' );
 		$this->assertSame( $saved, $this->gateway_page_fee_settings() );
 		$this->assert_the_gateway_page_fee_is_charged();
 	}
@@ -830,12 +837,7 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 	 * pointer to the tab that has them.
 	 */
 	public function test_the_cod_gateway_page_points_to_the_settings_screen() {
-		set_current_screen( 'dashboard' );
-		try {
-			$gateway = new JP4WC_COD_Fee();
-		} finally {
-			$GLOBALS['current_screen'] = null;
-		}
+		$gateway = $this->cod_gateway_in_the_admin();
 
 		$own = array_diff( array_keys( $gateway->get_form_fields() ), array_keys( ( new WC_Gateway_COD() )->get_form_fields() ) );
 		$this->assertSame( array( 'extra_cod_title' ), array_values( $own ) );
@@ -854,13 +856,11 @@ class JP4WC_COD_Fee_Tax_Class_Test extends WP_UnitTestCase {
 		$locale = static function () {
 			return 'ja';
 		};
-		set_current_screen( 'dashboard' );
 		add_filter( 'pre_determine_locale', $locale );
 		try {
-			$fields = ( new JP4WC_COD_Fee() )->get_form_fields();
+			$fields = $this->cod_gateway_in_the_admin()->get_form_fields();
 		} finally {
 			remove_filter( 'pre_determine_locale', $locale );
-			$GLOBALS['current_screen'] = null;
 		}
 
 		$this->assertSame( '代引き手数料設定', $fields['extra_cod_title']['title'] );

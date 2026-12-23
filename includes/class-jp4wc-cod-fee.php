@@ -265,7 +265,7 @@ class JP4WC_COD_Fee extends WC_Gateway_COD {
 	 *
 	 * @since 3.5.1
 	 *
-	 * @param string $gateway_id 'cod' or 'cod2'.
+	 * @param string $gateway_id 'cod2'; 'cod' is no longer used.
 	 * @return string
 	 */
 	public static function get_gateway_page_tax_class( $gateway_id ) {
