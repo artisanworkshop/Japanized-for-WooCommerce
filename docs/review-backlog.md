@@ -532,3 +532,4 @@
 | 2026-12-22 | R1-L4 | Low | docs/knowledge/images/jp4wc-payment-methods.png(KB 07)(feat/425-hide-cod-for-pickup R1) | 「支払い方法」のパネルに新しいトグルが写っていない。サイトのメディアと URL を一緒に差し替えるので、3.5.1 の公開後に KB を送り直すときに撮り直す | 対応済み(2026-12-23、3d0502f7) |
 | 2026-12-23 | R1-X1 | Low | docs/payment-cod.md(fix/431-cod-fee-settings-page R1)、差分の範囲外 | JP4WC 設定のタブを「決済設定 (Payment)」と書いているが、画面と KB では「支払方法設定」。docs のほかのページも同じか確かめて、まとめて直す | 未起票 |
 | 2026-12-23 | R1-X2 | Low | jp4wc-pro の readme.txt(FAQ)・.claude/rules/cod-fee.md・docs/knowledge/faq/cod-where-to-set-tiers.md(fix/431-cod-fee-settings-page R1)、別リポジトリ | 3.6.0 で無くなる「代金引換の決済設定画面にある段階表」を、今ある表として書いている。「無料版 3.5.1 まであった表」に直す | 未起票(3.6.0 の公開に合わせて直す) |
+| 2026-12-23 | G1-1 | Low(誤検知) | i18n/woocommerce-for-japan-ja.mo(fix/431-cod-fee-settings-page G1、Copilot) | `.mo` が古く、消した文言が残っているとの指摘。コミット済みの `.mo` に古い文言は無く、新しい訳があり、`.po` から作り直したものとバイト単位で一致する。翻訳ファイルのテストも CI で成功 | 対応不要 |
