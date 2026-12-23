@@ -12,7 +12,7 @@
   - 12c48815 docs: record review round 2 (#436)
   - 475af0bc docs: name the Payment tab as the screen does (#436)
   - e317c405 docs: record dev-cycle gate round 1
-- 計画からの逸脱: クラシックの購入手続きの `assets/js/checkout.js` も直した(R1-1)。`readme.txt` の変更履歴は 3.6.0 の bump PR で足す
+- 計画からの逸脱: クラシックの購入手続きの `assets/js/checkout.js` も直した(R1-1、R2-1、R2-2)。**この修正は新しい設定がオフの店舗にも効く**: 選んでいた支払い方法が一覧から消え、WooCommerce が別の方法を自動で選ぶと、合計を計算し直す(続けて 2 回まで)。`readme.txt` の変更履歴は 3.6.0 の bump PR で、設定の追加とこの修正の 2 行を足す
 
 ## review-loop(PR 前)
 | ラウンド | 指摘 | 修正 | backlog |
@@ -38,7 +38,7 @@
 なし
 
 ## 品質ゲート
-- CI: https://github.com/artisanworkshop/Japanized-for-WooCommerce/actions/runs/51448534346 green(e317c405)
+- CI: https://github.com/artisanworkshop/Japanized-for-WooCommerce/actions/runs/51448513740 green(e317c405)
 - PHPUnit 1,718 件・`composer lint` green(32b3e811。以後は文書だけの変更)。WC 11.3.1 で代引きと店頭支払いの 168 件が green(34cbfb1d と同じコード。その後に足したスクリプトの検査 1 件は含まない)
 - 変異: 判定と設定の 9 通りをすべて検出
 - E2E: 購入手続きとマイアカウントの 27 件が green(32b3e811)
