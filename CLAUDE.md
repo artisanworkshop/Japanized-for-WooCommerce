@@ -161,6 +161,7 @@ This plugin declares HPOS (High-Performance Order Storage) compatibility. When a
 ```bash
 composer test-local                     # sets up on first run, then runs PHPUnit
 composer test-local -- --filter Paidy   # arguments after -- go to phpunit
+composer test-parallel                 # the whole suite in 4 processes, about 1 minute
 ```
 
 `composer test-local` (`bin/test-local.sh`) keeps its own environment, so other projects' `install-wp-tests.sh` runs can't repoint it at their database:
@@ -168,6 +169,7 @@ composer test-local -- --filter Paidy   # arguments after -- go to phpunit
 - WordPress, the WP test library and WooCommerce live in `~/.cache/jp4wc-tests/` (`JP4WC_TEST_ENV_DIR`); `rm -rf` it to reinstall the latest versions. When CI's `WC latest` is newer than that copy, point `JP4WC_TEST_ENV_DIR` at another directory to reproduce, which installs the current releases beside it (`~/.cache/jp4wc-tests-wc113` holds WooCommerce 11.3.1, #342).
 - MySQL runs in the `jp4wc-phpunit-db` container on `127.0.0.1:10104` (`JP4WC_TEST_DB_PORT`; 10104 is the spare +4 of this repo's dev-env slot 10). It is left running between runs. If the port is taken, the script names the owner and stops before connecting; it also checks that the server answering is that container.
 - `wp-tests-config.php` is rewritten on every run.
+- `composer test-parallel` (`test-local.sh --parallel` → `bin/test-parallel.sh`; `JP4WC_TEST_SHARDS`, 1–16) divides the test files into shards. Each gets a database and a copy of WordPress and the test library of its own, deleted at the end: shards that shared `uploads` broke the security tests. It takes no phpunit arguments. A test that passes in only one of the two commands depends on what another file left behind; CI runs one process.
 
 `composer test-install` + `composer test` remain for the shared `$TMPDIR` layout on port 3306; CI uses neither (it runs `bin/install-wp-tests.sh`).
 

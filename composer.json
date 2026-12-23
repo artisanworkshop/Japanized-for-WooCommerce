@@ -31,6 +31,10 @@
 			"Composer\\Config::disableProcessTimeout",
 			"bash bin/test-local.sh"
 		],
+		"test-parallel": [
+			"Composer\\Config::disableProcessTimeout",
+			"bash bin/test-local.sh --parallel"
+		],
 		"test-stop": "docker stop jp4wc-mysql-test 2>/dev/null; docker rm jp4wc-mysql-test 2>/dev/null; true"
 	},
 	"config": {
