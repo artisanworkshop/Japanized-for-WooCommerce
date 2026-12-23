@@ -5,7 +5,7 @@ title: 銀行振込・郵便振替・店頭支払いを使う
 category: jp4wc-payment
 order: 10
 products: [1848]
-source: readme.txt (Payment Methods), src/js/jp4wc/admin/settings/components/PaymentSettings.js, includes/gateways/bank-jp/class-wc-gateway-bank-jp.php, includes/gateways/postofficebank/class-wc-gateway-postofficebank-jp.php, includes/gateways/atstore/class-wc-gateway-atstore-jp.php
+source: readme.txt (Payment Methods), src/js/jp4wc/admin/settings/components/PaymentSettings.js, includes/gateways/bank-jp/class-wc-gateway-bank-jp.php, includes/gateways/postofficebank/class-wc-gateway-postofficebank-jp.php, includes/gateways/atstore/class-wc-gateway-atstore-jp.php, includes/class-jp4wc-cod-fee-handler.php
 ---
 
 日本の銀行口座への振込、ゆうちょ銀行の郵便振替、お店での支払いを、WooCommerce の決済方法として加えます。どれも、お客様が後から支払う決済方法です。
@@ -42,6 +42,24 @@ ON にすると、WooCommerce の「設定 > 決済」の一覧に、その決�
 銀行振込は「振込銀行口座詳細」に、「銀行名」「支店名」「口座種別」「口座番号」「口座名義」を入力します。郵便振替は「ゆうちょ口座詳細」に、「記号」「口座番号」「口座名義」を入力します。「口座を追加」で複数の口座を登録できます。
 
 振込先の口座は、注文完了のページと、お客様への注文のメールに出ます。メールでの位置は「振替口座表示位置」（9 は注文の詳細の前、15 は後）で、指示と口座の順番は「指示と振替口座の表示順序」で変えられます。
+
+## 宅配の注文で店頭支払いを出さない
+
+店頭支払いは、初期設定では宅配の注文でも選べます。バージョン 3.6.0 から、お客様へ配送する注文では店頭支払いを選べなくする設定があります。初期設定はオフです。
+
+1. 「WooCommerce > JP4WC 設定」の「支払方法設定」タブを開きます。
+2. 「支払い方法」の「宅配の注文では店頭支払いを表示しない」を ON にして、「設定を保存」をクリックします。
+
+次の注文では、ON にしても店頭支払いを選べます。
+
+- 店舗受け取りの注文。荷物が複数に分かれる注文では、1 つでも店舗受け取りがあれば選べます
+- ダウンロード商品やバーチャル商品だけの、配送の要らない注文。無料お試しなどで、最初の注文に配送する荷物が無い定期購入も同じです
+
+配送方法がまだ決まっていない間は、店頭支払いが出ます。宅配が最初から選ばれているときは、店舗受け取りに切り替えると出ます。
+
+店頭支払いのほかに決済方法が無いと、宅配の注文を受けられません。銀行振込など、ほかの決済方法も有効にしてください。
+
+店舗受け取りの注文で代金引換を出さない設定は、[代金引換の手数料を設定する](/kb/jp4wc-cod-fee/)をご覧ください。
 
 ## 注文を受けた後
 

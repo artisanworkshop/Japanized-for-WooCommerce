@@ -115,6 +115,29 @@ const PaymentSettings = ( {
 					<ToggleControl
 						__nextHasNoMarginBottom={ true }
 						label={ __(
+							'Hide pay at store for delivery orders',
+							'woocommerce-for-japan'
+						) }
+						help={ __(
+							'Orders shipped to the customer do not offer Pay at store. Orders with a shipment picked up at the store and orders that need no shipping still offer it.',
+							'woocommerce-for-japan'
+						) }
+						checked={
+							settings?.[ 'atstore-hide-for-delivery' ] === '1'
+						}
+						onChange={ ( value ) =>
+							updateSetting(
+								'atstore-hide-for-delivery',
+								value ? '1' : ''
+							)
+						}
+					/>
+				</PanelRow>
+
+				<PanelRow>
+					<ToggleControl
+						__nextHasNoMarginBottom={ true }
+						label={ __(
 							'COD for Subscriptions',
 							'woocommerce-for-japan'
 						) }

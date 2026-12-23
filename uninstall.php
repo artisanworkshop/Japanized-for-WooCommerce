@@ -19,6 +19,7 @@ delete_option( 'woocommerce_bankjp_settings' );
 delete_option( 'wc4jp-postofficebank' );
 delete_option( 'woocommerce_postofficebankjp_settings' );
 delete_option( 'wc4jp-atstore' );
+delete_option( 'wc4jp-atstore-hide-for-delivery' );
 delete_option( 'woocommerce_atstorejp_settings' );
 delete_option( 'wc4jp-cod2' );
 delete_option( 'wc4jp-cod-hide-for-pickup' );

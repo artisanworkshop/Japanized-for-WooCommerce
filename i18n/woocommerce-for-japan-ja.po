@@ -2453,6 +2453,19 @@ msgstr "店頭支払い"
 msgid "Enable pay at store payment method"
 msgstr "店頭支払い方法を有効にする"
 
+#: assets/js/build/admin/settings.js:3
+msgid "Hide pay at store for delivery orders"
+msgstr "宅配の注文では店頭支払いを表示しない"
+
+#: assets/js/build/admin/settings.js:3
+msgid ""
+"Orders shipped to the customer do not offer Pay at store. Orders with a "
+"shipment picked up at the store and orders that need no shipping still offer "
+"it."
+msgstr ""
+"お客様へ配送する注文では、「店頭支払い」を選べなくなります。店舗で受け取る荷"
+"物がある注文と、配送の要らない注文では、これまでどおり選べます。"
+
 #: assets/js/build/admin/settings.js:1
 msgid "COD for Subscriptions"
 msgstr "定期購入対応代金引換"
