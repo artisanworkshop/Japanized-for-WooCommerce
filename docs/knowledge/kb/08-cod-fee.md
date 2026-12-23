@@ -28,6 +28,8 @@ source: readme.txt (Payment Methods), src/js/jp4wc/admin/settings/components/Pay
 
 手数料は、お客様が購入手続きで代金引換を選んだときに、合計に加わります。
 
+バージョン 3.5.1 までは、WooCommerce 9.8 以前の「WooCommerce > 設定 > 決済 > 代金引換」にも手数料の欄がありました。バージョン 3.6.0 からは、「支払方法設定」タブだけで設定します。前にその欄で手数料を設定した店舗も、設定し直す必要はありません。今使われている手数料の設定が、「支払方法設定」タブに表示されます。
+
 ## 定期購入対応代金引換
 
 WooCommerce Subscriptions の定期購入の注文でも、代金引換を使えるようにする決済方法です。
