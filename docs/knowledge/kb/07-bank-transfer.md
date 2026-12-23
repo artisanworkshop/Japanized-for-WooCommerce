@@ -15,7 +15,7 @@ source: readme.txt (Payment Methods), src/js/jp4wc/admin/settings/components/Pay
 1. 「WooCommerce > JP4WC 設定」の「支払方法設定」タブを開きます。
 2. 「支払い方法」で、使う決済方法を ON にして、「設定を保存」をクリックします。
 
-![「支払方法設定」タブの「支払い方法」。「銀行振込 (日本国内向け)」が ON](https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-payment-methods.png)
+![「支払方法設定」タブの「支払い方法」。「銀行振込 (日本国内向け)」が ON](https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-payment-methods-1.png)
 
 | 決済方法 | ON にする設定 |
 |---|---|
@@ -24,6 +24,8 @@ source: readme.txt (Payment Methods), src/js/jp4wc/admin/settings/components/Pay
 | 店頭支払い | 「店頭支払い方法を有効にする」 |
 
 ON にすると、WooCommerce の「設定 > 決済」の一覧に、その決済方法が加わります。購入手続きに出すには、次に WooCommerce の決済の設定で有効にします。
+
+同じ場所にある「定期購入対応代金引換」と「店舗受け取りでは代金引換を表示しない」は、代金引換の設定です。[代金引換の手数料を設定する](/kb/jp4wc-cod-fee/)をご覧ください。
 
 ## 決済の設定で有効にする
 

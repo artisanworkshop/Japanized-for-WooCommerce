@@ -122,25 +122,25 @@
       "post_type": "saai_kb",
       "id": 10951,
       "status": "publish",
-      "synced": "2026-12-06",
+      "synced": "2026-12-23",
       "slug": "jp4wc-bank-transfer",
-      "sha256": "eee2b31caadbe45cbfcca15cf0449ae64ff35dd6bd85d46adf5fe811cdcb6c7a"
+      "sha256": "ce636ff323e0398f04fa2408166cb4b70f0cdae8aa92a20d22538411f7a1fa94"
     },
     "kb/08-cod-fee.md": {
       "post_type": "saai_kb",
       "id": 10952,
       "status": "publish",
-      "synced": "2026-12-06",
+      "synced": "2026-12-23",
       "slug": "jp4wc-cod-fee",
-      "sha256": "55b2f40693974d80907683b0d4a82ab9d1bfaf01f7b1838048f007efda1b7f33"
+      "sha256": "510e56cec5886b84a6042b4443b773177ed40d54dc1e906bff4b5f9d1d33b384"
     },
     "kb/09-paidy.md": {
       "post_type": "saai_kb",
       "id": 10953,
       "status": "publish",
-      "synced": "2026-12-17",
+      "synced": "2026-12-23",
       "slug": "jp4wc-paidy",
-      "sha256": "4d2ac75f7ae1aeb06e16aa10399d4376f04129fbe7127d9e65cabe51118aa9bf"
+      "sha256": "4a5d0e607851b17b7ad08d197382cd35162cf4a1b3f42cf049e4d41608d9d08f"
     },
     "kb/10-commercial-law.md": {
       "post_type": "saai_kb",
@@ -397,12 +397,12 @@
       "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-time-1.png"
     },
     "images/jp4wc-payment-methods.png": {
-      "id": 10986,
-      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-payment-methods.png"
+      "id": 11194,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-payment-methods-1.png"
     },
     "images/jp4wc-cod-fee.png": {
-      "id": 10987,
-      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-cod-fee.png"
+      "id": 11195,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-cod-fee-1.png"
     },
     "images/jp4wc-affiliate-a8.png": {
       "id": 10988,
@@ -419,6 +419,10 @@
     "images/jp4wc-free-security-check.png": {
       "id": 10991,
       "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-free-security-check.png"
+    },
+    "images/jp4wc-paidy-under-review.png": {
+      "id": 11196,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-paidy-under-review.png"
     }
   }
 }

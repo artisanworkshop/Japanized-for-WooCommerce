@@ -5,7 +5,7 @@ title: Paidy（あと払い）を申し込む・設定する
 category: jp4wc-payment
 order: 30
 products: [1848]
-source: readme.txt (Payment Methods, Recommendations, External Services, Changelog 3.3.0, 3.5.0), src/js/jp4wc/admin/settings/components/PaidyCard.js, includes/gateways/paidy/class-wc-gateway-paidy.php, includes/gateways/paidy/class-wc-paidy-admin-wizard.php, includes/gateways/paidy/class-wc-paidy-apply-receiver.php, src/js/paidy/main-hooks/on-boarding-settings.js, src/js/paidy/admin/onboarding-step/index.js
+source: readme.txt (Payment Methods, Recommendations, External Services, Changelog 3.3.0, 3.5.0, 3.5.1), src/js/jp4wc/admin/settings/components/PaidyCard.js, includes/gateways/paidy/class-wc-gateway-paidy.php, includes/gateways/paidy/class-wc-paidy-admin-wizard.php, includes/gateways/paidy/class-wc-paidy-apply-receiver.php, src/js/paidy/main-hooks/on-boarding-settings.js, src/js/paidy/admin/onboarding-step/index.js, src/js/paidy/main-hooks/form-info.jsx
 ---
 
 Paidy は、お客様がメールアドレスと携帯電話番号だけで、お買い物の代金を翌月にまとめて支払える決済方法です。このプラグインから Paidy に申し込み、決済方法として設定できます。Paidy の決済は、単体のプラグインとしても提供されています。
@@ -16,18 +16,31 @@ Paidy は、お客様がメールアドレスと携帯電話番号だけで、�
 
 申し込みの内容は、職人工房が運営する paidy.artws.info を通して Paidy に届きます。送るのは、サイトの名前と URL、連絡先（メールアドレス・電話番号）、代表者の氏名と生年月日、審査のアンケートの回答と、サイトを確かめるためのハッシュです。
 
-申し込みを送信できなかったときは、入力した内容のまま申し込みの画面に残り、エラーが表示されます。時間をおいて、もう一度送信してください。送信できたときは、審査中の画面に申し込みIDが表示されます。
+申し込みを送信できなかったときは、入力した内容のまま申し込みの画面に残り、エラーが表示されます。時間をおいて、もう一度送信してください。送信できたときは、「ステータス: 審査中です」の画面に変わり、申し込みIDが表示されます。
 
-## API キーを入力する
+審査には、最大 5 営業日かかることがあります。審査の結果は、メールで届きます。
 
-審査の結果と API キーは、今はサイトに自動では届きません（バージョン 3.5.0 から）。審査に通ったら、Paidy から受け取った API キーを、Paidy の設定画面に入力します。申し込みの画面は、審査が終わっても「ステータス: 審査中です」のままです。
+## 審査に通ったら API キーを入力する
 
-申し込んだ後は、「WooCommerce > 設定 > 決済 > あと払い（ペイディ）」を開いても、申し込みの状態だけが出て、API キーの欄は出ません。次の手順で入力します。
+審査に通ったら、Paidy から受け取った API キーを、Paidy の設定画面に入力します。
 
-1. 管理画面のアドレス（`https://<サイトのドメイン>/wp-admin/`）の後ろに `admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false` を付けて開きます。Paidy の設定画面が、入力欄のある形で開きます。
-2. 「API 公開鍵」「API シークレットキー」と、ほかの項目（下の「決済の設定」）を入力して保存します。
+審査の結果と API キーは、今はサイトに自動では届きません（バージョン 3.5.0 から）。審査が終わっても、画面は「ステータス: 審査中です」のままです。表示が変わるのを待たずに、次の手順で入力してください。
 
-API キーを保存した後は、「WooCommerce > 設定 > 決済 > あと払い（ペイディ）」から、いつもこの入力欄のある画面が開きます。
+1. 「WooCommerce > 設定 > 決済 > あと払い（ペイディ）」を開きます。
+2. 「ステータス: 審査中です」の下にある「API キーを入力する」をクリックします。入力欄のある設定画面が開きます。
+3. 「API 公開鍵」と「API シークレットキー」に、本番用のキーを入力します。
+4. 「環境」で「ライブ」を選び、「Paidy 決済を有効にする」にチェックを入れて、「変更を保存」をクリックします。
+5. 「Webhook について」に表示されている URL を、Paidy の管理画面に設定します。
+
+![「ステータス: 審査中です」の画面。申し込みID の下に「API キーを入力する」のリンクがある](https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-paidy-under-review.png)
+
+「API キーを入力する」のリンクは、ダッシュボードのお知らせと、申し込みの画面にも出ます。リンクはバージョン 3.5.1 で加わりました。見つからないときは、プラグインを更新してください。
+
+入力欄は、リンクをクリックしてから 15 分間表示されます。保存する前に「ステータス: 審査中です」の画面に戻ったときは、もう一度リンクをクリックしてください。API キーを保存した後は、いつも入力欄のある画面が開きます。
+
+## 申し込みの画面を使わずに設定する
+
+Paidy の API キーをすでに持っているときは、このプラグインから申し込む必要はありません。「WooCommerce > 設定 > 決済 > あと払い（ペイディ）」を開き、「ウィザードを使用せず、手動で情報を入力する。」をクリックすると、入力欄のある設定画面が開きます。
 
 ## カードを出さないようにする
 
@@ -47,7 +60,8 @@ API キーを保存した後は、「WooCommerce > 設定 > 決済 > あと払�
 | 有効／無効 | 「Paidy 決済を有効にする」で、購入手続きに出します |
 | タイトル・説明 | 購入手続きで、お客様に見せる名前と説明 |
 | 環境 | 「ライブ」（本番の決済）か「サンドボックス」（テスト） |
-| API 公開鍵・API シークレットキー | Paidy の管理画面で確認できる本番用のキー。テスト用のキーは別の欄に入れます |
+| API 公開鍵・API シークレットキー | Paidy の管理画面で確認できる本番用のキー。「ライブ」で使います |
+| API 公開キーのテスト・API シークレット キーのテスト | テスト用のキー。「サンドボックス」で使います |
 | 店舗名・ロゴイメージ | Paidy の決済画面に出す店舗名とロゴ（ロゴは任意。168×168 推奨） |
 | 通知メール | Paidy との接続でエラーが起きたときに、メールで知らせる先 |
 | Webhook について | Paidy の管理画面に設定する Webhook の URL |

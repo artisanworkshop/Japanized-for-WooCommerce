@@ -16,7 +16,7 @@ source: readme.txt (Payment Methods), src/js/jp4wc/admin/settings/components/Pay
 2. 「WooCommerce > JP4WC 設定」の「支払方法設定」タブを開きます。
 3. 「代引き手数料設定」の項目を入力して、「設定を保存」をクリックします。
 
-![「代引き手数料設定」の入力欄](https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-cod-fee.png)
+![「代引き手数料設定」の入力欄](https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-cod-fee-1.png)
 
 | 設定 | 内容 |
 |---|---|
