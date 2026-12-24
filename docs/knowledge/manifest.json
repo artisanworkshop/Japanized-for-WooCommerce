@@ -122,17 +122,17 @@
       "post_type": "saai_kb",
       "id": 10951,
       "status": "publish",
-      "synced": "2026-12-23",
+      "synced": "2026-12-24",
       "slug": "jp4wc-bank-transfer",
-      "sha256": "ce636ff323e0398f04fa2408166cb4b70f0cdae8aa92a20d22538411f7a1fa94"
+      "sha256": "c37b3167e36ac4c593f9cc632e31d8461b39fac22a0f27af8c8caedac88fddf8"
     },
     "kb/08-cod-fee.md": {
       "post_type": "saai_kb",
       "id": 10952,
       "status": "publish",
-      "synced": "2026-12-23",
+      "synced": "2026-12-24",
       "slug": "jp4wc-cod-fee",
-      "sha256": "510e56cec5886b84a6042b4443b773177ed40d54dc1e906bff4b5f9d1d33b384"
+      "sha256": "ba15fc7a96ec62b4cd9c26cc349e9383868e4712c8a72c2781b1bef468b072d9"
     },
     "kb/09-paidy.md": {
       "post_type": "saai_kb",
@@ -397,8 +397,8 @@
       "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-delivery-time-1.png"
     },
     "images/jp4wc-payment-methods.png": {
-      "id": 11194,
-      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-payment-methods-1.png"
+      "id": 11201,
+      "url": "https://wc4jp-pro.work/wp-content/uploads/2026/12/jp4wc-payment-methods.png"
     },
     "images/jp4wc-cod-fee.png": {
       "id": 11195,
