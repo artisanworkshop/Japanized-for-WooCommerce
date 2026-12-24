@@ -578,9 +578,11 @@ class WC_Gateway_Paidy extends WC_Payment_Gateway {
 				'default'     => get_option( 'admin_email' ),
 			),
 			'webhook'             => array(
+				// rest_url() follows the permalink setting: with plain permalinks /wp-json/ answers 404,
+				// or the home page with a 200 that Paidy takes as delivered (#443).
 				'title'       => __( 'About Webhook', 'woocommerce-for-japan' ),
 				'type'        => 'title',
-				'description' => __( 'The webhooks set in the Paidy management screen are as follows. <br />', 'woocommerce-for-japan' ) . '<strong>' . home_url() . '/wp-json/paidy/v1/order/</strong>',
+				'description' => __( 'The webhooks set in the Paidy management screen are as follows. <br />', 'woocommerce-for-japan' ) . '<strong>' . esc_html( rest_url( 'paidy/v1/order/' ) ) . '</strong>',
 			),
 		);
 	}
