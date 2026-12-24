@@ -28,7 +28,7 @@ Report defects that change behaviour: security holes, data loss, wrong results, 
 - `$wpdb->get_results()` / `get_row()` / `get_var()` return the same value for "no rows" and for a failed query. Where "no rows" lets a request through or answers "not found" / "unauthorized", a read error must not be taken for it. Safe path: check `$wpdb->last_error`, and treat `false === $wpdb->query()` as a failure; fail closed.
 - Client input used as an array offset needs `is_string()` / `is_int()`. A format guard that keeps input out of a URL or path ends with `$/D` or `\z`.
 - Check `is_wp_error()` before using a `wp_remote_*()` result. A gateway's `process_refund()` returns true only for a confirmed success.
-- Data printed into an inline `<script>` is one `wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT )`, never JavaScript concatenated by hand.
+- Data printed into an inline `<script>` is one `wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT )`, never JavaScript concatenated by hand. A URL in it goes through `esc_url_raw()`, never `esc_url()`, whose `&#038;` cuts the query string there (#441).
 - The repository is public: no keys, secrets or credentials in code, tests or fixtures (server secrets come from `wp-config.php` constants).
 
 ### WordPress and WooCommerce
