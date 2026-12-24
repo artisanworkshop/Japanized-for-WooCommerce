@@ -30,7 +30,7 @@ const ApplyButton = ( { onClick } ) => {
 };
 
 const ReviewApprovedMessage = () => {
-	const restUrl = window.paidyForWcSettings?.restUrl || '';
+	const webhookUrl = window.paidyForWcSettings?.webhookUrl || '';
 	return (
 		<div className="paidy-completed-message">
 			<Heading level={ 3 }>
@@ -60,7 +60,7 @@ const ReviewApprovedMessage = () => {
 						'[Common for test and production]',
 						'woocommerce-for-japan'
 					) }{ ' ' }
-					{ restUrl }wp-json/paidy/v1/order/
+					{ webhookUrl }
 				</li>
 				<li>
 					{ __(

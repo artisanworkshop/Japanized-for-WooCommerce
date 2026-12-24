@@ -108,6 +108,8 @@ class WC_Paidy_Settings_Controller {
 				'paidyForWcSettings',
 				array(
 					'restUrl'      => $rest_url,
+					// The URL to register at Paidy, shown as it is (#443).
+					'webhookUrl'   => rest_url( 'paidy/v1/order/' ),
 					// The under-review display links to the manual key entry (#423).
 					'nonWizardUrl' => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false' ),
 				)

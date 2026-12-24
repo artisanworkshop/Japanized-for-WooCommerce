@@ -275,7 +275,7 @@ const ReviewApprovedMessage = () => {
 	const [ environment, setEnvironment ] = useState();
 	const { createErrorNotice, createSuccessNotice } =
 		useDispatch( noticesStore );
-	const restUrl = window.paidyForWcSettings?.restUrl || '';
+	const webhookUrl = window.paidyForWcSettings?.webhookUrl || '';
 
 	useEffect( () => {
 		apiFetch( { path: '/wc/v3/payment_gateways/paidy' } )
@@ -447,7 +447,7 @@ const ReviewApprovedMessage = () => {
 							'woocommerce-for-japan'
 						) }
 					</li>
-					<li>{ restUrl }/wp-json/paidy/v1/order/</li>
+					<li className="paidy-webhook-url">{ webhookUrl }</li>
 					<li>
 						{ __(
 							'Please refer to the manual for information on the Paidy merchant management screen.',

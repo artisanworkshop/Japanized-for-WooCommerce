@@ -265,6 +265,8 @@ class WC_Paidy_Admin_Wizard {
 			'paidyForWcSettings',
 			array(
 				'restUrl'      => $rest_url,
+				// The URL to register at Paidy, shown as it is (#443).
+				'webhookUrl'   => rest_url( 'paidy/v1/order/' ),
 				'paidyAdUrl'   => $paidy_ad_url,
 				'nonWizardUrl' => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false' ),
 				'pluginName'   => $plugin_name,
