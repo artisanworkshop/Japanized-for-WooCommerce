@@ -5,7 +5,7 @@ Tags: woocommerce, ecommerce, e-commerce, Japanese
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.5.1
+Stable tag: 3.6.0
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -203,6 +203,13 @@ For support, please visit the [plugin support forum](https://wordpress.org/suppo
 Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license, and none of its features is locked behind a license key or a paid upgrade. Japanized for WooCommerce PRO is a separate paid add-on by the same author for stores that want more (see "Japanized for WooCommerce PRO (paid add-on)" in the Description).
 
 == Changelog ==
+
+= 3.6.0 - 2026-12-24 =
+* **Fixed** - An order paid with Paidy is now confirmed when the buyer returns to the store even if the address of the order received page has other parameters, such as the one Google Analytics for WooCommerce adds, and on stores with "Plain" permalinks. The Paidy payment ID was lost on the way back, so the order stayed "Pending payment" unless the Paidy webhook reached the store, and WooCommerce could then cancel an order that was paid. Check your pending and cancelled Paidy orders against the Paidy merchant dashboard. With plain permalinks, the checkout now also shows the notice when Paidy declines a payment (#441)
+* **Fixed** - The Paidy screens now show a webhook URL that reaches the store. With "Plain" permalinks, "About Webhook" on the Paidy settings screen showed an address that did not reach the plugin, and the message shown after the Paidy review was approved had a wrong address on every store. If your store uses plain permalinks, or you registered the address from that message, copy the URL under "About Webhook" and register it in the Paidy merchant dashboard again (#443)
+* **Added** - "Hide pay at store for delivery orders" on the Payment Settings tab: orders shipped to the customer do not offer Pay at store, on the classic checkout, the Checkout block and the order payment page. Orders with a shipment picked up at the store, and orders that need no shipping, still offer it. The setting is off by default (#436)
+* **Fixed** - On the classic checkout, the totals are now recalculated when the chosen payment method is no longer offered and WooCommerce selects another one. When it selected Cash on Delivery, the order was placed with a COD fee that the page had not shown (#436)
+* **Changed** - The COD fee is now set only on the Payment Settings tab of the settings screen. On WooCommerce 9.8 and earlier, the Cash on delivery settings page of WooCommerce now links to that tab instead of showing its own fee fields; WooCommerce 9.9 and later already did not show them. The fee your customers pay does not change: settings saved on that page stay in use and are shown on the Payment Settings tab (#431)
 
 = 3.5.1 - 2026-12-23 =
 * **Added** - "Hide cash on delivery for local pickup" on the Payment Settings tab: orders picked up at the store do not offer Cash on Delivery or Cash on Delivery for Subscriptions and have no COD fee, on the classic checkout, the Checkout block and the order payment page. An order with several shipments counts as a pickup when one of them is. The setting is off by default, so nothing changes until you turn it on; enable another payment method, such as Pay at store, for those orders first (#425)
