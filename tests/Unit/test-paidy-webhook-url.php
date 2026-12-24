@@ -142,6 +142,44 @@ class WC_Paidy_Webhook_Url_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Permalink structures and the URL shown when the gateway is created before $wp_rewrite.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public function early_permalink_structures() {
+		$structures = $this->permalink_structures();
+		// The address without index.php is wrong here, but no worse than up to 3.5.1.
+		$structures['index'][1] = '/wp-json/paidy/v1/order/';
+
+		return $structures;
+	}
+
+	/**
+	 * Code that loads the gateways at plugins_loaded, before WordPress creates $wp_rewrite,
+	 * gets no fatal error from rest_url().
+	 *
+	 * @dataProvider early_permalink_structures
+	 *
+	 * @param string $structure Permalink structure.
+	 * @param string $expected  Expected URL, after the home URL.
+	 */
+	public function test_the_gateway_can_be_created_before_wp_rewrite( $structure, $expected ) {
+		$this->set_permalink_structure( $structure );
+		$wp_rewrite = $GLOBALS['wp_rewrite'];
+
+		// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited -- Put back in finally.
+		try {
+			$GLOBALS['wp_rewrite'] = null;
+			$description           = $this->description();
+		} finally {
+			$GLOBALS['wp_rewrite'] = $wp_rewrite;
+		}
+		// phpcs:enable WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		$this->assertStringContainsString( '<strong>' . esc_html( home_url( $expected ) ) . '</strong>', $description );
+	}
+
+	/**
 	 * A plugin can add to the URL (rest_url filter): the settings screen prints it escaped.
 	 */
 	public function test_the_settings_screen_escapes_the_url() {

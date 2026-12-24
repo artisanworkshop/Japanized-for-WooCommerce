@@ -578,13 +578,33 @@ class WC_Gateway_Paidy extends WC_Payment_Gateway {
 				'default'     => get_option( 'admin_email' ),
 			),
 			'webhook'             => array(
-				// rest_url() follows the permalink setting: with plain permalinks /wp-json/ answers 404,
-				// or the home page with a 200 that Paidy takes as delivered (#443).
 				'title'       => __( 'About Webhook', 'woocommerce-for-japan' ),
 				'type'        => 'title',
-				'description' => __( 'The webhooks set in the Paidy management screen are as follows. <br />', 'woocommerce-for-japan' ) . '<strong>' . esc_html( rest_url( 'paidy/v1/order/' ) ) . '</strong>',
+				'description' => __( 'The webhooks set in the Paidy management screen are as follows. <br />', 'woocommerce-for-japan' ) . '<strong>' . esc_html( $this->get_webhook_url() ) . '</strong>',
 			),
 		);
+	}
+
+	/**
+	 * The webhook URL to register at Paidy.
+	 *
+	 * With plain permalinks /wp-json/ answers 404, or the home page with a 200 that Paidy
+	 * takes as delivered, so the URL follows the permalink setting (#443).
+	 *
+	 * The constructor needs it, and other code may load WooCommerce's gateways before
+	 * WordPress creates $wp_rewrite (after plugins_loaded), which rest_url() reads with any
+	 * other permalinks: a fatal error there would take the whole site down.
+	 *
+	 * @since 3.6.0
+	 *
+	 * @return string
+	 */
+	private function get_webhook_url() {
+		if ( empty( $GLOBALS['wp_rewrite'] ) && get_option( 'permalink_structure' ) ) {
+			return home_url( '/' . rest_get_url_prefix() . '/paidy/v1/order/' );
+		}
+
+		return rest_url( 'paidy/v1/order/' );
 	}
 
 	/**
