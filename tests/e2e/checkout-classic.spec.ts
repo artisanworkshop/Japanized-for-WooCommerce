@@ -14,6 +14,8 @@ import {
 	setupFreeShippingZone,
 	deleteAllOrders,
 	setJp4wcSettings,
+	getCheckoutPageId,
+	setCheckoutPageId,
 	addProductToCart,
 	fillClassicCheckoutBilling,
 	placeClassicOrder,
@@ -181,6 +183,10 @@ test( 'checkout succeeds without a field when the delivery time zone is required
 		name: 'Delivery request date and time',
 	} );
 
+	// The classic fields show only while the checkout page is not the block.
+	const checkoutPageId = await getCheckoutPageId( request, BASE_URL );
+	await setCheckoutPageId( request, BASE_URL, classicCheckoutPageId );
+
 	try {
 		// With a time zone the field shows, so its absence below means something.
 		await setJp4wcSettings( request, BASE_URL, {
@@ -207,6 +213,7 @@ test( 'checkout succeeds without a field when the delivery time zone is required
 		const url = await placeClassicOrder( page );
 		expect( url ).toMatch( /order-received/ );
 	} finally {
+		await setCheckoutPageId( request, BASE_URL, checkoutPageId );
 		await setJp4wcSettings( request, BASE_URL, {
 			'delivery-time-zone': '',
 			'delivery-time-zone-required': '',
