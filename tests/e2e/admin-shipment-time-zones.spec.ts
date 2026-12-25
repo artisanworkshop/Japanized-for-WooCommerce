@@ -1,8 +1,8 @@
 /**
  * E2E tests: the Shipment tab says when customers have no delivery time zone to choose (#380)
  *
- * With "Delivery time zone" on, the Checkout block shows its field only when
- * there is an option, which is "Morning" when it is on and one per row of
+ * With "Delivery time zone" on, both checkouts show the field only when there
+ * is an option (#447), which is "Morning" when it is on and one per row of
  * "Delivery time zone management". The tab warns, from the values being
  * edited, when there is no row and "Morning" is off, and also when every row
  * has neither a start nor an end time (both checkouts offer such a row as an
@@ -20,8 +20,8 @@ const SHIPMENT_TAB = `${ BASE_URL }/wp-admin/admin.php?page=jp4wc-settings&tab=s
 const SETTINGS_ROUTE = '/jp4wc/v1/settings';
 
 const NO_TIME_ZONE = 'There is no delivery time zone, and "Morning" is off.';
-const NO_ORDER =
-	'As "Delivery time zone required" is also on, no order that needs shipping can be placed at the classic checkout.';
+const NOT_REQUIRED =
+	'neither checkout shows the delivery time zone field, and orders are placed without a time zone even when "Delivery time zone required" is on.';
 const EMPTY_ROWS =
 	'The time zone rows have neither a start time nor an end time.';
 
@@ -143,7 +143,7 @@ test.describe( 'No delivery time zone to choose (#380)', () => {
 			NO_TIME_ZONE
 		);
 		await expect( paragraphs( page ).first() ).toContainText(
-			'the Checkout block does not show the delivery time zone field'
+			NOT_REQUIRED
 		);
 		// Right under the switch that turns the field on.
 		const toggle = await page
@@ -157,7 +157,7 @@ test.describe( 'No delivery time zone to choose (#380)', () => {
 		expect( errors ).toEqual( [] );
 	} );
 
-	test( 'with the time zone required, it also says the classic checkout takes no order', async ( {
+	test( 'the notice is the same with the time zone required (#447)', async ( {
 		page,
 	} ) => {
 		await answerWith( page, {
@@ -166,13 +166,10 @@ test.describe( 'No delivery time zone to choose (#380)', () => {
 		} );
 		await openShipmentTab( page );
 
-		await expect( paragraphs( page ) ).toHaveCount( 2 );
-		await expect( paragraphs( page ).nth( 1 ) ).toHaveText( NO_ORDER );
-
-		// It follows the values being edited.
-		await page.getByLabel( 'Delivery time zone required' ).click();
 		await expect( paragraphs( page ) ).toHaveCount( 1 );
-		await expect( notice( page ) ).not.toContainText( NO_ORDER );
+		await expect( paragraphs( page ).first() ).toContainText(
+			NOT_REQUIRED
+		);
 	} );
 
 	test( '"Morning" gives customers a time zone to choose', async ( {
@@ -212,7 +209,7 @@ test.describe( 'No delivery time zone to choose (#380)', () => {
 		await expect( notice( page ) ).toHaveCount( 0 );
 
 		await page.getByRole( 'button', { name: 'Remove' } ).click();
-		await expect( paragraphs( page ) ).toHaveCount( 2 );
+		await expect( paragraphs( page ) ).toHaveCount( 1 );
 		await expect( paragraphs( page ).first() ).toContainText(
 			NO_TIME_ZONE
 		);

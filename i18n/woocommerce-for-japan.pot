@@ -364,8 +364,7 @@ msgstr ""
 msgid "(%s)"
 msgstr ""
 
-#: includes/blocks/class-jp4wc-delivery-blocks-integration.php:359
-#: includes/class-jp4wc-delivery.php:306
+#: includes/jp4wc-common-functions.php:212
 msgid "-"
 msgstr ""
 
@@ -2036,11 +2035,7 @@ msgid "Check it if you want to use delivery time zone."
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1
-msgid "There is no delivery time zone, and \"Morning\" is off. With these settings, the Checkout block does not show the delivery time zone field, and the classic checkout shows it with no time zone to choose. Add a time zone under \"Delivery time zone management\" below, or turn on the option that shows \"Morning\" as the first time zone."
-msgstr ""
-
-#: assets/js/build/admin/settings.js:1
-msgid "As \"Delivery time zone required\" is also on, no order that needs shipping can be placed at the classic checkout."
+msgid "There is no delivery time zone, and \"Morning\" is off. With these settings, neither checkout shows the delivery time zone field, and orders are placed without a time zone even when \"Delivery time zone required\" is on. Add a time zone under \"Delivery time zone management\" below, or turn on the option that shows \"Morning\" as the first time zone."
 msgstr ""
 
 #: assets/js/build/admin/settings.js:1

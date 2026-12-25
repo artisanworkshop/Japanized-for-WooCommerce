@@ -387,8 +387,7 @@ msgstr "Y年n月j日"
 msgid "(%s)"
 msgstr "(%s)"
 
-#: includes/blocks/class-jp4wc-delivery-blocks-integration.php:359
-#: includes/class-jp4wc-delivery.php:306
+#: includes/jp4wc-common-functions.php:212
 msgid "-"
 msgstr "-"
 
@@ -2336,23 +2335,15 @@ msgstr "配達時間帯を利用したい場合はチェックしてください
 #: assets/js/build/admin/settings.js:1
 msgid ""
 "There is no delivery time zone, and \"Morning\" is off. With these settings, "
-"the Checkout block does not show the delivery time zone field, and the "
-"classic checkout shows it with no time zone to choose. Add a time zone under "
-"\"Delivery time zone management\" below, or turn on the option that shows "
-"\"Morning\" as the first time zone."
+"neither checkout shows the delivery time zone field, and orders are placed "
+"without a time zone even when \"Delivery time zone required\" is on. Add a "
+"time zone under \"Delivery time zone management\" below, or turn on the "
+"option that shows \"Morning\" as the first time zone."
 msgstr ""
 "配達時間帯が1つも無く、「午前中」もオフです。この設定では、チェックアウトブ"
-"ロックに配達時間帯の欄が出ず、クラシックチェックアウトには選べる時間帯の無い"
-"欄が出ます。下の「配達時間帯管理」で時間帯を追加するか、『「午前中」を最初の"
-"時間帯として表示』をオンにしてください。"
-
-#: assets/js/build/admin/settings.js:1
-msgid ""
-"As \"Delivery time zone required\" is also on, no order that needs shipping "
-"can be placed at the classic checkout."
-msgstr ""
-"「配達時間指定必須」もオンのため、クラシックチェックアウトでは配送の要る注文"
-"を確定できません。"
+"ロックにもクラシックチェックアウトにも配達時間帯の欄が出ず、「配達時間指定必"
+"須」がオンでも時間帯の無い注文を受け付けます。下の「配達時間帯管理」で時間帯"
+"を追加するか、『「午前中」を最初の時間帯として表示』をオンにしてください。"
 
 #: assets/js/build/admin/settings.js:1
 msgid ""

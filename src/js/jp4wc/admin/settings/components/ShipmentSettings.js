@@ -68,8 +68,8 @@ const hasTime = ( zone ) =>
 /**
  * Tells why customers have no delivery time zone to choose (#380).
  *
- * The Checkout block registers its field only with at least one option, and
- * the classic checkout shows a select without any; the options are "Morning"
+ * Both checkouts show the field, and require it, only with at least one option
+ * (jp4wc_get_delivery_time_zone_options(), #447); the options are "Morning"
  * when it is on and one per row.
  *
  * @param {Object} settings  The settings being edited.
@@ -591,24 +591,12 @@ const ShipmentSettings = ( {
 						className="jp4wc-time-zone-missing-notice"
 					>
 						{ missing === 'none' ? (
-							<>
-								<p>
-									{ __(
-										'There is no delivery time zone, and "Morning" is off. With these settings, the Checkout block does not show the delivery time zone field, and the classic checkout shows it with no time zone to choose. Add a time zone under "Delivery time zone management" below, or turn on the option that shows "Morning" as the first time zone.',
-										'woocommerce-for-japan'
-									) }
-								</p>
-								{ settings?.[
-									'delivery-time-zone-required'
-								] === '1' && (
-									<p>
-										{ __(
-											'As "Delivery time zone required" is also on, no order that needs shipping can be placed at the classic checkout.',
-											'woocommerce-for-japan'
-										) }
-									</p>
+							<p>
+								{ __(
+									'There is no delivery time zone, and "Morning" is off. With these settings, neither checkout shows the delivery time zone field, and orders are placed without a time zone even when "Delivery time zone required" is on. Add a time zone under "Delivery time zone management" below, or turn on the option that shows "Morning" as the first time zone.',
+									'woocommerce-for-japan'
 								) }
-							</>
+							</p>
 						) : (
 							<p>
 								{ __(
