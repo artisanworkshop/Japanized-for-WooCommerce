@@ -4,10 +4,10 @@
 - タスク: issue #447(選べる時間帯が無いとき、クラシックでも欄を出さず必須にしない)
 - 開始: 2026-12-25
 - 指定: auto-commit
-- PR: 未作成
-- 現在のステップ: 4(push・PR)
-- Copilot: 依頼 0 回
-- Codex: 依頼 0 回
+- PR: #449 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/449
+- 現在のステップ: 8(完了)
+- Copilot: 依頼 1 回 / 収束(G1)
+- Codex: 依頼 1 回 / 収束(G1)
 
 ## 判断(ユーザー、2026-12-25)
 1. 選べる時間帯が無いとき、時間帯の無い注文を受ける
@@ -20,6 +20,7 @@
 | 2026-12-25 | 2 | 実装コミット 4 件(542c101d・0db74573・514a3236・328838da)。`composer lint` green、PHPUnit 1,750 件 green |
 | 2026-12-25 | 2-5 | 見た目を 328838da で測定(下) |
 | 2026-12-25 | 3 | review-loop APPROVE(R2)。R1: Medium 1 件・Low 4 件を修正(78718c74)、backlog 3 件。支払いページの必須の確認は #448 |
+| 2026-12-25 | 4〜7 | PR #449、CI green、G1 で両 bot とも指摘 0 件 |
 
 ## 見た目の確認(328838da。以後のコミットはテスト・コメント・文書だけなので最終のビルドの結果)
 変更前は `swap-run.sh --ref upstream/main`。管理画面を含むので `measure.js` でなく Playwright のスクリーンショットを比べた。
