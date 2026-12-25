@@ -14,6 +14,8 @@ import {
 	setupFreeShippingZone,
 	deleteAllOrders,
 	setJp4wcSettings,
+	getCheckoutPageId,
+	setCheckoutPageId,
 	addProductToCart,
 	fillClassicCheckoutBilling,
 	placeClassicOrder,
@@ -161,4 +163,61 @@ test( 'checkout shows error when required delivery date is missing', async ( { p
 		'delivery-date': '',
 		'delivery-date-required': '',
 	} );
+} );
+
+// ---------------------------------------------------------------------------
+// Delivery time zone required, none to choose — must not block checkout (#447)
+// ---------------------------------------------------------------------------
+
+test( 'checkout succeeds without a field when the delivery time zone is required but there is none to choose', async ( {
+	page,
+	request,
+} ) => {
+	const time = {
+		'delivery-time-zone': '1',
+		'delivery-time-zone-required': '1',
+		'delivery-time-morning': '',
+	};
+	const timeZone = page.locator( 'select[name="wc4jp_delivery_time_zone"]' );
+	const heading = page.getByRole( 'heading', {
+		name: 'Delivery request date and time',
+	} );
+
+	// The classic fields show only while the checkout page is not the block.
+	const checkoutPageId = await getCheckoutPageId( request, BASE_URL );
+	await setCheckoutPageId( request, BASE_URL, classicCheckoutPageId );
+
+	try {
+		// With a time zone the field shows, so its absence below means something.
+		await setJp4wcSettings( request, BASE_URL, {
+			...time,
+			timeZones: [ { start_time: '14:00', end_time: '16:00' } ],
+		} );
+		await addProductToCart( page, BASE_URL, productId );
+		await page.goto( classicCheckoutUrl );
+		await expect( heading ).toBeVisible();
+		await expect( timeZone.locator( 'option' ) ).toHaveCount( 1 );
+
+		await setJp4wcSettings( request, BASE_URL, { ...time, timeZones: [] } );
+		await page.goto( classicCheckoutUrl );
+		await page.waitForLoadState( 'domcontentloaded' );
+		await expect( page.locator( '#place_order' ) ).toBeVisible();
+		await expect( heading ).toHaveCount( 0 );
+		await expect( timeZone ).toHaveCount( 0 );
+
+		await page.selectOption( '#billing_country', 'JP' ).catch( () => {} );
+		await page.waitForLoadState( 'networkidle' );
+		await fillClassicCheckoutBilling( page );
+		await page.check( 'input[name="payment_method"][value="cod"]' );
+
+		const url = await placeClassicOrder( page );
+		expect( url ).toMatch( /order-received/ );
+	} finally {
+		await setCheckoutPageId( request, BASE_URL, checkoutPageId );
+		await setJp4wcSettings( request, BASE_URL, {
+			'delivery-time-zone': '',
+			'delivery-time-zone-required': '',
+			timeZones: [],
+		} );
+	}
 } );

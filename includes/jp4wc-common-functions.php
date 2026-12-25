@@ -164,6 +164,59 @@ if ( ! function_exists( 'jp4wc_get_delivery_time_morning_label' ) ) {
 	}
 }
 
+if ( ! function_exists( 'jp4wc_get_delivery_time_zone_options' ) ) {
+	/**
+	 * Get the delivery time zones customers can choose.
+	 *
+	 * "Morning" comes first when it is on, then one option per row of
+	 * "Delivery time zone management". A row with an empty start and end time
+	 * is offered as "-" (the settings screen warns about it); an entry without
+	 * the two times is no row and is left out.
+	 *
+	 * Both checkouts offer this list. When it is empty there is nothing to
+	 * choose, so neither shows the field and no order is asked for a time
+	 * zone, "Delivery time zone required" or not. Up to 3.6.0 the classic
+	 * checkout then showed a select without options and refused every order
+	 * that needed shipping (#447).
+	 *
+	 * The "Not specified" choice is not part of the list: each checkout adds
+	 * it in its own way.
+	 *
+	 * @since 3.6.1
+	 *
+	 * @return array<int, array{value: string, label: string}>
+	 */
+	function jp4wc_get_delivery_time_zone_options() {
+		$options = array();
+
+		$morning_label = jp4wc_get_delivery_time_morning_label();
+		if ( '' !== $morning_label ) {
+			$options[] = array(
+				'value' => $morning_label,
+				'label' => $morning_label,
+			);
+		}
+
+		$time_zones = get_option( 'wc4jp_time_zone_details' );
+		if ( ! is_array( $time_zones ) ) {
+			return $options;
+		}
+
+		foreach ( $time_zones as $time_zone ) {
+			if ( ! isset( $time_zone['start_time'], $time_zone['end_time'] ) ) {
+				continue;
+			}
+
+			$options[] = array(
+				'value' => $time_zone['start_time'] . '-' . $time_zone['end_time'],
+				'label' => $time_zone['start_time'] . __( '-', 'woocommerce-for-japan' ) . $time_zone['end_time'],
+			);
+		}
+
+		return $options;
+	}
+}
+
 if ( ! function_exists( 'jp4wc_get_delivery_reception_period' ) ) {
 	/**
 	 * Get the delivery term (配達予約可能期間) in force.
@@ -267,12 +320,12 @@ if ( ! function_exists( 'jp4wc_normalize_delivery_time_zones' ) ) {
 	 * Normalize the rows of "Delivery time zone management".
 	 *
 	 * Each row keeps its start and end time, normalized by
-	 * jp4wc_normalize_delivery_time(), and the rows are numbered from 0, as the
-	 * classic checkout reads them. Only an entry that is not a row is dropped:
-	 * neither checkout can offer it. A row with a time that does not read as
-	 * one, with one time or with none is kept, since every tab of the settings
-	 * screen posts the rows, and dropping them would lose a store's rows on
-	 * the first save of any tab (the settings screen warns about such rows).
+	 * jp4wc_normalize_delivery_time(), and the rows are numbered from 0. Only
+	 * an entry that is not a row is dropped: neither checkout can offer it. A
+	 * row with a time that does not read as one, with one time or with none is
+	 * kept, since every tab of the settings screen posts the rows, and dropping
+	 * them would lose a store's rows on the first save of any tab (the settings
+	 * screen warns about such rows).
 	 *
 	 * @since 3.5.0
 	 *

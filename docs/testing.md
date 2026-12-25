@@ -140,7 +140,7 @@ woocommerce_formatted_address_replacements  ← 層3: プレースホルダー�
 | `test_returns_result_when_order_id_is_zero` | `order_id = 0`（未定義キー由来）→ エラーなく早期リターン |
 | `test_passes_when_required_date_is_present` | 配送日必須・日付あり → `success` |
 | `test_fails_when_required_date_missing` | 配送日必須・日付なし → `failure`、注文ステータスが `failed` になる |
-| `test_fails_when_required_time_missing` | 配送時間帯必須・時間なし → `failure` |
+| `test_fails_when_required_time_missing` | 配送時間帯必須（登録1件）・時間なし → `failure` |
 | `test_passes_when_delivery_date_option_is_disabled` | 配送日オプション無効（`''`）、必須フラグあり → `success`（オプション設定が優先） |
 | `test_fails_once_when_both_date_and_time_required_and_missing` | 日付・時間帯とも必須・両方なし → `failure`、注文 `failed` が1回だけセットされる |
 
@@ -160,9 +160,26 @@ Classic Checkout での `JP4WC_Delivery::validate_date_time_checkout_field()` �
 | `test_adds_error_when_required_date_missing` | 配送日必須・値なし → `wc4jp_delivery_date_required` エラー追加 |
 | `test_adds_error_when_date_value_is_zero` | 配送日必須・値が `'0'`（未選択）→ エラー追加 |
 | `test_no_error_when_date_is_optional_and_missing` | 配送日任意・値なし → エラーなし |
-| `test_adds_error_when_required_time_missing` | 配送時間帯必須・値なし → `wc4jp_delivery_time_zone_required` エラー追加 |
+| `test_adds_error_when_required_time_missing` | 配送時間帯必須（登録1件）・値なし → `wc4jp_delivery_time_zone_required` エラー追加 |
 | `test_no_error_when_required_time_present` | 配送時間帯必須・値あり → エラーなし |
 | `test_adds_both_errors_when_both_required_and_both_missing` | 日付・時間帯とも必須・両方なし → 両エラーが追加される |
+
+---
+
+### test-jp4wc-delivery-no-time-zone.php の詳細
+
+時間帯指定が有効なのに選べる時間帯が無い（登録が0件で「午前中」も無効）ときの Classic Checkout を検証します（#447）。選択肢は両方のチェックアウトが `jp4wc_get_delivery_time_zone_options()` から読みます。
+
+| テストメソッド | 検証内容 |
+| --- | --- |
+| `test_the_classic_checkout_shows_no_field` | 選択肢なし → 必須・任意とも欄を出さない |
+| `test_the_classic_checkout_shows_no_heading_without_a_field` | 出す欄が無い → 見出しも出さない。配送日だけ有効 → 見出しと配送日の欄だけを出す |
+| `test_a_time_zone_is_not_required_while_the_field_is_off` | 時間帯があり必須でも、時間帯指定が無効 → 欄を出さず、必須にもしない |
+| `test_the_classic_checkout_does_not_require_a_time_zone` | 選択肢なし・必須 → エラーなし |
+| `test_a_paid_order_without_a_time_zone_stays_as_it_is` | 選択肢なし・必須で時間帯の無い注文の決済後 → `failed` にせず、通知メールも送らない |
+| `test_a_time_zone_is_required_while_there_is_one` | 時間帯1件・「午前中」だけ・空の行だけ → 今までどおり必須 |
+| `test_a_delivery_date_is_still_required` | 選択肢なしでも配送日の必須はそのまま |
+| `test_both_checkouts_offer_the_same_time_zones` | 同じ設定で両方のチェックアウトの選択肢が一致する |
 
 ---
 

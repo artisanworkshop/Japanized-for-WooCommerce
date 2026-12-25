@@ -30,6 +30,7 @@ class JP4WC_Delivery_Payment_Test extends WP_UnitTestCase {
 		delete_option( 'wc4jp-delivery-date-required' );
 		delete_option( 'wc4jp-delivery-time-zone' );
 		delete_option( 'wc4jp-delivery-time-zone-required' );
+		delete_option( 'wc4jp_time_zone_details' );
 	}
 
 	/**
@@ -52,6 +53,22 @@ class JP4WC_Delivery_Payment_Test extends WP_UnitTestCase {
 		}
 		$order->save();
 		return $order;
+	}
+
+	/**
+	 * Save a delivery time zone: one is asked for only while there is one to
+	 * choose (#447).
+	 */
+	private function save_a_time_zone(): void {
+		update_option(
+			'wc4jp_time_zone_details',
+			array(
+				array(
+					'start_time' => '14:00',
+					'end_time'   => '16:00',
+				),
+			)
+		);
 	}
 
 	/**
@@ -188,6 +205,7 @@ class JP4WC_Delivery_Payment_Test extends WP_UnitTestCase {
 
 		update_option( 'wc4jp-delivery-time-zone', '1' );
 		update_option( 'wc4jp-delivery-time-zone-required', '1' );
+		$this->save_a_time_zone();
 
 		$result   = $this->make_result();
 		$returned = $this->delivery->jp4wc_delivery_check_data( $result, $order->get_id() );
@@ -225,6 +243,7 @@ class JP4WC_Delivery_Payment_Test extends WP_UnitTestCase {
 		update_option( 'wc4jp-delivery-date-required', '1' );
 		update_option( 'wc4jp-delivery-time-zone', '1' );
 		update_option( 'wc4jp-delivery-time-zone-required', '1' );
+		$this->save_a_time_zone();
 
 		$result   = $this->make_result();
 		$returned = $this->delivery->jp4wc_delivery_check_data( $result, $order->get_id() );
@@ -299,6 +318,7 @@ class JP4WC_Delivery_Payment_Test extends WP_UnitTestCase {
 		update_option( 'wc4jp-delivery-date-required', '1' );
 		update_option( 'wc4jp-delivery-time-zone', '1' );
 		update_option( 'wc4jp-delivery-time-zone-required', '1' );
+		$this->save_a_time_zone();
 
 		try {
 			$result   = $this->make_result();
