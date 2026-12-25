@@ -32,6 +32,7 @@ class JP4WC_Delivery_Validation_Test extends WP_UnitTestCase {
 		delete_option( 'wc4jp-delivery-date-required' );
 		delete_option( 'wc4jp-delivery-time-zone' );
 		delete_option( 'wc4jp-delivery-time-zone-required' );
+		delete_option( 'wc4jp_time_zone_details' );
 
 		// Clear POST data.
 		$_POST = array();
@@ -49,6 +50,22 @@ class JP4WC_Delivery_Validation_Test extends WP_UnitTestCase {
 		$product->set_virtual( false );
 		$product_id = $product->save();
 		WC()->cart->add_to_cart( $product_id );
+	}
+
+	/**
+	 * Save a delivery time zone: one is asked for only while there is one to
+	 * choose (#447).
+	 */
+	private function save_a_time_zone(): void {
+		update_option(
+			'wc4jp_time_zone_details',
+			array(
+				array(
+					'start_time' => '14:00',
+					'end_time'   => '16:00',
+				),
+			)
+		);
 	}
 
 	/**
@@ -199,6 +216,7 @@ class JP4WC_Delivery_Validation_Test extends WP_UnitTestCase {
 
 		update_option( 'wc4jp-delivery-time-zone', '1' );
 		update_option( 'wc4jp-delivery-time-zone-required', '1' );
+		$this->save_a_time_zone();
 
 		$errors = new WP_Error();
 		$this->delivery->validate_date_time_checkout_field( array(), $errors );
@@ -215,6 +233,7 @@ class JP4WC_Delivery_Validation_Test extends WP_UnitTestCase {
 
 		update_option( 'wc4jp-delivery-time-zone', '1' );
 		update_option( 'wc4jp-delivery-time-zone-required', '1' );
+		$this->save_a_time_zone();
 
 		$fields = array( 'wc4jp_delivery_time_zone' => '10:00-12:00' );
 		$errors = new WP_Error();
@@ -234,6 +253,7 @@ class JP4WC_Delivery_Validation_Test extends WP_UnitTestCase {
 		update_option( 'wc4jp-delivery-date-required', '1' );
 		update_option( 'wc4jp-delivery-time-zone', '1' );
 		update_option( 'wc4jp-delivery-time-zone-required', '1' );
+		$this->save_a_time_zone();
 
 		$errors = new WP_Error();
 		$this->delivery->validate_date_time_checkout_field( array(), $errors );

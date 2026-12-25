@@ -521,41 +521,9 @@ class JP4WC_Delivery_Blocks_Integration implements IntegrationInterface {
 	 * @return array Array of options with 'value' and 'label' keys.
 	 */
 	private function get_time_zone_options() {
-		$options           = array();
-		$time_zone_setting = get_option( 'wc4jp_time_zone_details' );
-
-		// Note: the "unspecified" option is NOT added here.
+		// Note: the "unspecified" option is NOT in the list.
 		// It is passed as the `placeholder` parameter to woocommerce_register_additional_checkout_field.
-
-		// The "Morning" option comes first, ahead of the configured time zones.
-		$morning_label = jp4wc_get_delivery_time_morning_label();
-		if ( '' !== $morning_label ) {
-			$options[] = array(
-				'value' => $morning_label,
-				'label' => $morning_label,
-			);
-		}
-
-		if ( empty( $time_zone_setting ) || ! is_array( $time_zone_setting ) ) {
-			return $options;
-		}
-
-		// Add time zone options.
-		foreach ( $time_zone_setting as $time_zone ) {
-			if ( ! isset( $time_zone['start_time'] ) || ! isset( $time_zone['end_time'] ) ) {
-				continue;
-			}
-
-			$value = $time_zone['start_time'] . '-' . $time_zone['end_time'];
-			$label = $time_zone['start_time'] . __( '-', 'woocommerce-for-japan' ) . $time_zone['end_time'];
-
-			$options[] = array(
-				'value' => $value,
-				'label' => $label,
-			);
-		}
-
-		return $options;
+		return jp4wc_get_delivery_time_zone_options();
 	}
 
 	/**

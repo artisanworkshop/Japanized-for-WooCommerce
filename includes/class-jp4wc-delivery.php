@@ -131,6 +131,12 @@ class JP4WC_Delivery {
 			return;
 		}
 
+		// Without a field to show there is no heading either: a time zone field
+		// with nothing to choose is not shown (#447).
+		if ( ! get_option( 'wc4jp-delivery-date' ) && ! $this->offers_time_zones() ) {
+			return;
+		}
+
 		// Display delivery date designation.
 		$setting_methods = array(
 			'delivery-date',
@@ -155,9 +161,7 @@ class JP4WC_Delivery {
 		foreach ( $setting_methods as $setting_method ) {
 			$setting[ $setting_method ] = get_option( 'wc4jp-' . $setting_method );
 		}
-		if ( $setting['delivery-date'] || $setting['delivery-time-zone'] ) {
-			echo '<h3>' . esc_html__( 'Delivery request date and time', 'woocommerce-for-japan' ) . '</h3>';
-		}
+		echo '<h3>' . esc_html__( 'Delivery request date and time', 'woocommerce-for-japan' ) . '</h3>';
 		$this->delivery_date_display( $setting );
 		$this->delivery_time_display( $setting );
 
@@ -493,33 +497,54 @@ class JP4WC_Delivery {
 	}
 
 	/**
+	 * Whether the delivery time zone is on and there is one to choose.
+	 *
+	 * Without one, the classic checkout shows no field and no order is asked
+	 * for a time zone, as at the Checkout block, which registers its field
+	 * only with an option (#447).
+	 *
+	 * @since 3.6.1
+	 *
+	 * @return bool
+	 */
+	private function offers_time_zones() {
+		return get_option( 'wc4jp-delivery-time-zone' ) && ! empty( jp4wc_get_delivery_time_zone_options() );
+	}
+
+	/**
+	 * Whether an order that needs shipping must have a delivery time zone.
+	 *
+	 * @since 3.6.1
+	 *
+	 * @return bool
+	 */
+	private function is_time_zone_required() {
+		return '1' === get_option( 'wc4jp-delivery-time-zone-required' ) && $this->offers_time_zones();
+	}
+
+	/**
 	 * Display Delivery time select at checkout
+	 *
+	 * Nothing is shown when there is no time zone to choose (#447).
 	 *
 	 * @param array $setting Delivery time setting.
 	 */
 	public function delivery_time_display( $setting ) {
-		$time_zone_setting = get_option( 'wc4jp_time_zone_details' );
-		if ( ! is_array( $time_zone_setting ) ) {
-			$time_zone_setting = array();
+		if ( ! $this->offers_time_zones() ) {
+			return;
 		}
-		if ( get_option( 'wc4jp-delivery-time-zone' ) ) {
-			echo '<p class="form-row delivery-time" id="order_wc4jp_delivery_time_field">';
-			echo '<label for="wc4jp_delivery_time_zone" class="">' . esc_html__( 'Delivery Time Zone', 'woocommerce-for-japan' ) . '</label>';
-			echo '<select name="wc4jp_delivery_time_zone" class="input-select" id="wc4jp_delivery_time_zone">';
-			if ( get_option( 'wc4jp-delivery-time-zone-required' ) !== '1' ) {
-				echo '<option value="0">' . esc_html( $setting['unspecified-time'] ) . '</option>';
-			}
-			$morning_label = jp4wc_get_delivery_time_morning_label();
-			if ( '' !== $morning_label ) {
-				echo '<option value="' . esc_attr( $morning_label ) . '">' . esc_html( $morning_label ) . '</option>';
-			}
-			$count_time_zone = count( $time_zone_setting );
-			for ( $i = 0; $i <= $count_time_zone - 1; $i++ ) {
-				echo '<option value="' . esc_attr( $time_zone_setting[ $i ]['start_time'] ) . '-' . esc_attr( $time_zone_setting[ $i ]['end_time'] ) . '">' . esc_html( $time_zone_setting[ $i ]['start_time'] ) . esc_html__( '-', 'woocommerce-for-japan' ) . esc_html( $time_zone_setting[ $i ]['end_time'] ) . '</option>';
-			}
-			echo '</select>';
-			echo '</p>';
+
+		echo '<p class="form-row delivery-time" id="order_wc4jp_delivery_time_field">';
+		echo '<label for="wc4jp_delivery_time_zone" class="">' . esc_html__( 'Delivery Time Zone', 'woocommerce-for-japan' ) . '</label>';
+		echo '<select name="wc4jp_delivery_time_zone" class="input-select" id="wc4jp_delivery_time_zone">';
+		if ( ! $this->is_time_zone_required() ) {
+			echo '<option value="0">' . esc_html( $setting['unspecified-time'] ) . '</option>';
 		}
+		foreach ( jp4wc_get_delivery_time_zone_options() as $option ) {
+			echo '<option value="' . esc_attr( $option['value'] ) . '">' . esc_html( $option['label'] ) . '</option>';
+		}
+		echo '</select>';
+		echo '</p>';
 	}
 
 	/**
@@ -735,7 +760,7 @@ class JP4WC_Delivery {
 			}
 		}
 
-		if ( get_option( 'wc4jp-delivery-time-zone' ) && '1' === get_option( 'wc4jp-delivery-time-zone-required' ) ) {
+		if ( $this->is_time_zone_required() ) {
 			// Check both $fields array and direct POST data.
 			$time_value = isset( $fields['wc4jp_delivery_time_zone'] ) ? $fields['wc4jp_delivery_time_zone'] : '';
 
@@ -1308,6 +1333,11 @@ class JP4WC_Delivery {
 	 * of physical products in a store without shipping is still checked
 	 * when it is placed (validate_date_time_checkout_field()).
 	 *
+	 * A time zone is asked for only while there is one to choose (since
+	 * 3.6.1): neither checkout shows the field otherwise, so an order placed
+	 * without one and paid on the order payment page was marked as failed
+	 * after the payment (#447).
+	 *
 	 * @param array $result   Payment successful result.
 	 * @param int   $order_id Order ID passed by WooCommerce as the second filter argument.
 	 * @return array Modified payment result.
@@ -1346,7 +1376,7 @@ class JP4WC_Delivery {
 			}
 		}
 
-		if ( get_option( 'wc4jp-delivery-time-zone' ) && '1' === get_option( 'wc4jp-delivery-time-zone-required' ) ) {
+		if ( $this->is_time_zone_required() ) {
 			if ( empty( $time ) ) {
 				// Send an email to the administrator.
 				$this->send_admin_notification_email( $order_id, 'delivery_time' );
