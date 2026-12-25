@@ -320,12 +320,12 @@ if ( ! function_exists( 'jp4wc_normalize_delivery_time_zones' ) ) {
 	 * Normalize the rows of "Delivery time zone management".
 	 *
 	 * Each row keeps its start and end time, normalized by
-	 * jp4wc_normalize_delivery_time(), and the rows are numbered from 0, as the
-	 * classic checkout reads them. Only an entry that is not a row is dropped:
-	 * neither checkout can offer it. A row with a time that does not read as
-	 * one, with one time or with none is kept, since every tab of the settings
-	 * screen posts the rows, and dropping them would lose a store's rows on
-	 * the first save of any tab (the settings screen warns about such rows).
+	 * jp4wc_normalize_delivery_time(), and the rows are numbered from 0. Only
+	 * an entry that is not a row is dropped: neither checkout can offer it. A
+	 * row with a time that does not read as one, with one time or with none is
+	 * kept, since every tab of the settings screen posts the rows, and dropping
+	 * them would lose a store's rows on the first save of any tab (the settings
+	 * screen warns about such rows).
 	 *
 	 * @since 3.5.0
 	 *

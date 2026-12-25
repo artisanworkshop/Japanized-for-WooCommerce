@@ -318,6 +318,7 @@ class JP4WC_Delivery_Payment_Test extends WP_UnitTestCase {
 		update_option( 'wc4jp-delivery-date-required', '1' );
 		update_option( 'wc4jp-delivery-time-zone', '1' );
 		update_option( 'wc4jp-delivery-time-zone-required', '1' );
+		$this->save_a_time_zone();
 
 		try {
 			$result   = $this->make_result();

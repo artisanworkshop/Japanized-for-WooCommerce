@@ -173,7 +173,8 @@ Classic Checkout での `JP4WC_Delivery::validate_date_time_checkout_field()` �
 | テストメソッド | 検証内容 |
 | --- | --- |
 | `test_the_classic_checkout_shows_no_field` | 選択肢なし → 必須・任意とも欄を出さない |
-| `test_the_classic_checkout_shows_no_heading_without_a_field` | 出す欄が無い → 見出しも出さない |
+| `test_the_classic_checkout_shows_no_heading_without_a_field` | 出す欄が無い → 見出しも出さない。配送日だけ有効 → 見出しと配送日の欄だけを出す |
+| `test_a_time_zone_is_not_required_while_the_field_is_off` | 時間帯があり必須でも、時間帯指定が無効 → 欄を出さず、必須にもしない |
 | `test_the_classic_checkout_does_not_require_a_time_zone` | 選択肢なし・必須 → エラーなし |
 | `test_a_paid_order_without_a_time_zone_stays_as_it_is` | 選択肢なし・必須で時間帯の無い注文の決済後 → `failed` にせず、通知メールも送らない |
 | `test_a_time_zone_is_required_while_there_is_one` | 時間帯1件・「午前中」だけ・空の行だけ → 今までどおり必須 |

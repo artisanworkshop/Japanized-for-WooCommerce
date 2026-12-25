@@ -233,19 +233,49 @@ class JP4WC_Delivery_No_Time_Zone_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * No heading over nothing, and the section comes back with a time zone.
+	 * No heading over nothing, and the section with a delivery date alone.
 	 *
-	 * The section is printed once per request, so the second half also shows
-	 * that the first call was not empty for that reason.
+	 * The section is printed once per process (a static variable of the
+	 * method), so this is the only test that may print it, in its last step:
+	 * after it every call returns nothing. That step also shows that the calls
+	 * before it were not empty for that reason. The section with a time zone
+	 * alone is checked by checkout-classic.spec.ts.
 	 */
 	public function test_the_classic_checkout_shows_no_heading_without_a_field() {
 		$this->assertSame( '', $this->classic_section() );
 
+		// A time zone to choose, but the field is off.
 		$this->save_settings( $this->settings_with_a_choice()['one time zone'][0] );
+		update_option( 'wc4jp-delivery-time-zone', '' );
+		$this->assertSame( '', $this->classic_section() );
+
+		update_option( 'wc4jp-delivery-date', '1' );
 		$section = $this->classic_section();
 
 		$this->assertStringContainsString( '<h3>', $section );
-		$this->assertStringContainsString( '<option value="14:00-16:00">', $section );
+		$this->assertStringContainsString( 'name="wc4jp_delivery_date"', $section );
+		$this->assertStringNotContainsString( 'name="wc4jp_delivery_time_zone"', $section );
+	}
+
+	/**
+	 * With the time zone field off nothing is shown or required, whatever is
+	 * left in the settings below it.
+	 *
+	 * @dataProvider settings_with_a_choice
+	 *
+	 * @param array<string, mixed> $settings Option values by name.
+	 */
+	public function test_a_time_zone_is_not_required_while_the_field_is_off( array $settings ) {
+		$this->save_settings( $settings );
+		update_option( 'wc4jp-delivery-time-zone', '' );
+
+		$this->assertSame( '', $this->classic_field() );
+		$this->assertSame( array(), $this->classic_errors() );
+
+		$paid = $this->pay_order();
+		$this->assertSame( array( 'result' => 'success' ), $paid['result'] );
+		$this->assertSame( 'pending', $paid['status'] );
+		$this->assertSame( array(), $paid['notices'] );
 	}
 
 	/**
