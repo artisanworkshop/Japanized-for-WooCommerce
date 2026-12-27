@@ -280,6 +280,8 @@ class WC_Paidy_Admin_Wizard {
 				'hasApiKeys'         => $has_api_keys,
 				// Reads '1' or '' in the script; '' shows that applications are paused (#454).
 				'applicationEnabled' => self::application_enabled(),
+				// Where the screen starts while they are.
+				'storedStep'         => self::stored_step(),
 			)
 		);
 	}
@@ -841,9 +843,19 @@ class WC_Paidy_Admin_Wizard {
 		if ( self::application_enabled() ) {
 			return false;
 		}
+		return ! in_array( self::stored_step(), array( self::STEP_APPLIED, self::STEP_APPROVED, self::STEP_REJECTED ), true );
+	}
+
+	/**
+	 * Wizard step stored for this store, 0 when there is none.
+	 *
+	 * @since 3.6.1
+	 *
+	 * @return int
+	 */
+	public static function stored_step() {
 		$onboarding = get_option( self::ONBOARDING_OPTION );
-		$step       = is_array( $onboarding ) && isset( $onboarding['currentStep'] ) ? absint( $onboarding['currentStep'] ) : 0;
-		return ! in_array( $step, array( self::STEP_APPLIED, self::STEP_APPROVED, self::STEP_REJECTED ), true );
+		return is_array( $onboarding ) && isset( $onboarding['currentStep'] ) ? absint( $onboarding['currentStep'] ) : 0;
 	}
 
 	/**
@@ -1452,7 +1464,12 @@ class WC_Paidy_Admin_Wizard {
 		self::check_notice_request( self::DISMISS_ACTION );
 		$record = get_option( self::RESEND_OPTION, array() );
 		$record = is_array( $record ) ? $record : array();
-		self::finish_resend( array_merge( $record, array( 'status' => 'dismissed' ) ) );
+		// While applications are paused, only the result of a send that
+		// succeeded shows. Closing another one, shown before the pause, must
+		// not use up the automatic send.
+		if ( self::application_enabled() || ( isset( $record['status'] ) && 'sent' === $record['status'] ) ) {
+			self::finish_resend( array_merge( $record, array( 'status' => 'dismissed' ) ) );
+		}
 		$referer = wp_get_referer();
 		wp_safe_redirect( $referer ? $referer : admin_url() );
 		exit;

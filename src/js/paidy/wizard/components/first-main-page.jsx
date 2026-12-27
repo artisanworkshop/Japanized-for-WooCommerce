@@ -90,7 +90,6 @@ const SaveButton = ( { onClick, isBusy = false } ) => {
 const FirstMainPage = () => {
 	const {
 		currentStep,
-		isLoaded,
 		isApplicationPaused,
 		setCurrentStep,
 		applicationId,
@@ -140,6 +139,22 @@ const FirstMainPage = () => {
 	} = useOnBoardingSettings();
 	const { settingPaidy, setSettingPaidy, errorMessage } = usePaidySettings();
 
+	// Before the gateway settings, which it does not need.
+	if ( isApplicationPaused ) {
+		return (
+			<>
+				<PaidyTitle />
+				<div className="paidy-on-boarding">
+					<ApplicationPausedMessage
+						keyEntryUrl={
+							window.paidyForWcSettings?.nonWizardUrl ||
+							'/wp-admin/admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false'
+						}
+					/>
+				</div>
+			</>
+		);
+	}
 	if ( errorMessage ) {
 		console.debug( errorMessage );
 		return <div>loading...</div>;
@@ -149,23 +164,7 @@ const FirstMainPage = () => {
 		window.paidyForWcSettings?.paidyAdUrl || 'https://paidy.com/merchant/';
 	const pluginName =
 		window.paidyForWcSettings?.pluginName || 'Paidy for WooCommerce';
-	if ( isApplicationPaused ) {
-		return (
-			<>
-				<PaidyTitle />
-				<div className="paidy-on-boarding">
-					{ isLoaded && (
-						<ApplicationPausedMessage
-							keyEntryUrl={
-								window.paidyForWcSettings?.nonWizardUrl ||
-								'/wp-admin/admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false'
-							}
-						/>
-					) }
-				</div>
-			</>
-		);
-	} else if ( currentStep === 1 ) {
+	if ( currentStep === 1 ) {
 		return (
 			<>
 				<PaidyTitle />

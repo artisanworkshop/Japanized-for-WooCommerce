@@ -114,6 +114,8 @@ class WC_Paidy_Settings_Controller {
 					'nonWizardUrl'       => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false' ),
 					// Reads '1' or '' in the script; '' shows that applications are paused (#454).
 					'applicationEnabled' => function_exists( 'jp4wc_is_paidy_application_enabled' ) && jp4wc_is_paidy_application_enabled(),
+					// Where the screen starts while they are.
+					'storedStep'         => method_exists( 'WC_Paidy_Admin_Wizard', 'stored_step' ) ? WC_Paidy_Admin_Wizard::stored_step() : 0,
 				)
 			);
 		}

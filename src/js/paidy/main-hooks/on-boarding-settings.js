@@ -8,8 +8,14 @@ import { useDispatch } from '@wordpress/data';
 const APPLIED_STEPS = [ 2, 3, 99 ];
 
 const useOnBoardingSettings = () => {
-	const [ currentStep, setCurrentStep ] = useState( 0 );
-	const [ isLoaded, setIsLoaded ] = useState( false );
+	const isPaused = ! window.paidyForWcSettings?.applicationEnabled;
+	// While applications are paused (#454), start from the step the server
+	// stored: a store that has applied must not be told to apply elsewhere
+	// before the settings below are read, or when they cannot be (they need
+	// manage_options, the screens manage_woocommerce).
+	const [ currentStep, setCurrentStep ] = useState(
+		isPaused ? Number( window.paidyForWcSettings?.storedStep || 0 ) : 0
+	);
 	const [ applicationId, setApplicationId ] = useState( '' );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 	const [ storeName, setStoreName ] = useState();
@@ -52,8 +58,7 @@ const useOnBoardingSettings = () => {
 		useDispatch( noticesStore );
 
 	useEffect( () => {
-		const loading = apiFetch( { path: '/wp/v2/settings' } );
-		loading.then( ( settings ) => {
+		apiFetch( { path: '/wp/v2/settings' } ).then( ( settings ) => {
 			const onBoardingSettings =
 				settings.woocommerce_paidy_on_boarding_settings;
 
@@ -111,9 +116,6 @@ const useOnBoardingSettings = () => {
 				onBoardingSettings.securitySurvey09RadioControl || 'yes'
 			);
 		} );
-		// Read or not: a store manager without manage_options cannot read them.
-		const loaded = () => setIsLoaded( true );
-		loading.then( loaded, loaded );
 	}, [] );
 
 	const saveSettings = () => {
@@ -355,17 +357,14 @@ const useOnBoardingSettings = () => {
 			} );
 	};
 
-	// Applications are paused and this store has not applied yet (#454); an
-	// application that was sent keeps its own display. The step reads 0 until
-	// the settings are read, so show it only once isLoaded.
+	// This store has not applied yet; an application that was sent keeps its
+	// own display.
 	const isApplicationPaused =
-		! window.paidyForWcSettings?.applicationEnabled &&
-		! APPLIED_STEPS.includes( currentStep );
+		isPaused && ! APPLIED_STEPS.includes( currentStep );
 
 	return {
 		currentStep,
 		setCurrentStep,
-		isLoaded,
 		isApplicationPaused,
 		applicationId,
 		isSubmitting,

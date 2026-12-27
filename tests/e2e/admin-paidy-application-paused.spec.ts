@@ -13,7 +13,12 @@
  */
 import { execSync } from 'child_process';
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { ADMIN_USER, login } from './utils/helpers';
+import {
+	ADMIN_USER,
+	deletePaidyApplication,
+	login,
+	storePaidyApplication,
+} from './utils/helpers';
 
 const BASE_URL = process.env.WP_BASE_URL ?? 'http://localhost:8891';
 const PAIDY_SETTINGS = `${ BASE_URL }/wp-admin/admin.php?page=wc-settings&tab=checkout&section=paidy`;
@@ -24,10 +29,9 @@ const GATEWAY = '/wc/v3/payment_gateways/paidy';
 const PUBLIC_KEY = 'pk_live_e2e_0123456789';
 const SECRET_KEY = 'sk_live_e2e_0123456789';
 
-// Name, address and the heading that shows before the step is known.
-const SCREENS: [ string, string, string ][] = [
-	[ 'the wizard', WIZARD, 'Paidy application' ],
-	[ 'the Paidy settings screen', PAIDY_SETTINGS, 'Easy Paidy payment setup' ],
+const SCREENS: [ string, string ][] = [
+	[ 'the wizard', WIZARD ],
+	[ 'the Paidy settings screen', PAIDY_SETTINGS ],
 ];
 
 /**
@@ -137,7 +141,7 @@ test.describe( 'Paidy applications are paused', () => {
 		test.skip( '' !== enabled, 'The site takes applications.' );
 	} );
 
-	for ( const [ screen, url, heading ] of SCREENS ) {
+	for ( const [ screen, url ] of SCREENS ) {
 		for ( const step of [ 0, 1 ] ) {
 			test( `${ screen } says so on step ${ step }`, async ( {
 				page,
@@ -161,28 +165,22 @@ test.describe( 'Paidy applications are paused', () => {
 			} );
 		}
 
-		test( `${ screen } says nothing until the step is known, and keeps the under-review display`, async ( {
+		test( `${ screen } says so before the settings are read`, async ( {
 			page,
 		} ) => {
-			const { release, errors } = await answerWith( page, 2, {
+			const { release, errors } = await answerWith( page, 0, {
 				hold: true,
 			} );
 			await page.goto( url );
-			await expect(
-				page.getByRole( 'heading', { name: heading, exact: true } )
-			).toBeVisible();
-			await expect( paused( page ) ).toHaveCount( 0 );
+
+			await expect( paused( page ) ).toBeVisible();
 			await expect( offers( page ) ).toHaveCount( 0 );
 			release();
-
-			await expect(
-				page.locator( '.paidy-completed-message' )
-			).toBeVisible();
-			await expect( paused( page ) ).toHaveCount( 0 );
 			expect( errors ).toEqual( [] );
 		} );
 
 		for ( const [ step, name, marker ] of [
+			[ 2, 'under-review', '.paidy-completed-message' ],
 			[ 3, 'approved', '.paidy-approved-message' ],
 			[ 99, 'rejected', '.paidy-rejected-message' ],
 		] as [ number, string, string ][] ) {
@@ -208,6 +206,36 @@ test.describe( 'Paidy applications are paused', () => {
 		} );
 	}
 
+	test( 'the wizard says so when the gateway settings cannot be read', async ( {
+		page,
+	} ) => {
+		await answerWith( page, 0 );
+		await page.route( isRoute( GATEWAY ), ( route: Route ) =>
+			route.fulfill( {
+				status: 500,
+				json: { code: 'error', message: 'Error.' },
+			} )
+		);
+		const failed = page.waitForResponse(
+			( response ) =>
+				isRoute( GATEWAY )( new URL( response.url() ) ) &&
+				500 === response.status()
+		);
+		await page.goto( WIZARD );
+		// The message can show before the answer: look once the screen has it.
+		await failed;
+		await page.evaluate(
+			() =>
+				new Promise( ( resolve ) =>
+					window.requestAnimationFrame( () =>
+						window.requestAnimationFrame( resolve )
+					)
+				)
+		);
+
+		await expect( paused( page ) ).toBeVisible();
+	} );
+
 	test( 'the wizard links to the API key entry', async ( { page } ) => {
 		await answerWith( page, 0 );
 		await page.goto( WIZARD );
@@ -229,8 +257,13 @@ test.describe( 'Paidy applications are paused', () => {
 		await expect(
 			paused( page ).locator( 'a.paidy-enter-api-keys' )
 		).toHaveCount( 0 );
-		// The tests site has no Paidy settings; the test deletes what it saves.
-		await expect( publicKey( page ) ).toHaveValue( '' );
+		// The test deletes what it saves, so the site must have no row.
+		expect(
+			execSync(
+				'npx wp-env run tests-cli wp eval \'echo false === get_option( "woocommerce_paidy_settings", false ) ? "no row" : "exists";\'',
+				{ cwd: process.cwd(), encoding: 'utf8' }
+			)
+		).toContain( 'no row' );
 
 		await publicKey( page ).fill( PUBLIC_KEY );
 		// Without it the gateway answers the save with an error of its own.
@@ -250,5 +283,50 @@ test.describe( 'Paidy applications are paused', () => {
 				{ cwd: process.cwd(), encoding: 'utf8' }
 			);
 		}
+	} );
+
+	test.describe( 'on a store that has applied', () => {
+		test.beforeAll( () => storePaidyApplication( 2, 'WC000000731' ) );
+		test.afterAll( deletePaidyApplication );
+
+		for ( const [ screen, url ] of [
+			...SCREENS,
+			[ 'the dashboard notice', `${ BASE_URL }/wp-admin/index.php` ],
+		] ) {
+			test( `${ screen } shows the review to a user who may not read the settings`, async ( {
+				page,
+			} ) => {
+				await answerWith( page, null );
+				// By its status: the page beforeEach() left can still be reading them.
+				const refused = page.waitForResponse(
+					( response ) =>
+						isRoute( SETTINGS )( new URL( response.url() ) ) &&
+						403 === response.status()
+				);
+				await page.goto( url );
+				await refused;
+
+				const review = page.locator( '.paidy-completed-message' );
+				await expect( review ).toBeVisible();
+				await expect(
+					review.locator( 'a.paidy-enter-api-keys' )
+				).toHaveAttribute( 'href', MANUAL_ENTRY );
+				await expect( paused( page ) ).toHaveCount( 0 );
+			} );
+		}
+
+		test( 'the Paidy settings screen does not say so while the settings are read', async ( {
+			page,
+		} ) => {
+			const { release } = await answerWith( page, 2, { hold: true } );
+			await page.goto( PAIDY_SETTINGS );
+
+			await expect(
+				page.locator( '.paidy-completed-message' )
+			).toBeVisible();
+			await expect( paused( page ) ).toHaveCount( 0 );
+			await expect( publicKey( page ) ).toBeHidden();
+			release();
+		} );
 	} );
 } );

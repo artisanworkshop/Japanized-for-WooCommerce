@@ -637,9 +637,38 @@ class WC_Paidy_Application_Paused_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Both screens are told whether applications are paused.
+	 * Closing a notice shown before the pause does not use up the automatic send; closing the result of a send does close it.
+	 */
+	public function test_closing_a_notice_keeps_the_automatic_send() {
+		$this->store_onboarding( $this->application( 2 ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( WC_Paidy_Admin_Wizard::DISMISS_ACTION );
+		$close                = array( 'WC_Paidy_Admin_Wizard', 'handle_dismiss_resend_notice' );
+		$before               = $this->application_rows();
+
+		$this->assertSame( admin_url(), $this->redirect_of( $close ) );
+		$this->assertSame( $before, $this->application_rows() );
+
+		$this->enabled = true;
+		$this->redirect_of( $close );
+		$this->assertSame( 'dismissed', get_option( WC_Paidy_Admin_Wizard::RESEND_OPTION )['status'] );
+
+		$this->enabled = false;
+		foreach ( array(
+			'failed' => 'failed',
+			'ask'    => 'ask',
+			'sent'   => 'dismissed',
+		) as $status => $after ) {
+			update_option( WC_Paidy_Admin_Wizard::RESEND_OPTION, array( 'status' => $status ), false );
+			$this->redirect_of( $close );
+			$this->assertSame( $after, get_option( WC_Paidy_Admin_Wizard::RESEND_OPTION )['status'], $status );
+		}
+	}
+
+	/**
+	 * Both screens are told whether applications are paused, and the stored step they start from meanwhile.
 	 */
 	public function test_screens_get_the_switch() {
+		$this->store_onboarding( $this->application( 2 ) );
 		foreach ( array( '' => false, '1' => true ) as $expected => $enabled ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One pair per state.
 			$this->enabled = $enabled;
 			$this->forget_scripts();
@@ -653,7 +682,9 @@ class WC_Paidy_Application_Paused_Test extends WP_UnitTestCase {
 			foreach ( array( 'paidy-admin-setting-script', 'paidy-on-boarding-script' ) as $handle ) {
 				$data = (string) wp_scripts()->get_data( $handle, 'data' );
 				$this->assertSame( 1, preg_match( '#var paidyForWcSettings = (\{.*\});#', $data, $matches ), $handle );
-				$this->assertSame( (string) $expected, json_decode( $matches[1], true )['applicationEnabled'], $handle );
+				$settings = json_decode( $matches[1], true );
+				$this->assertSame( (string) $expected, $settings['applicationEnabled'], $handle );
+				$this->assertSame( '2', $settings['storedStep'], $handle );
 			}
 		}
 	}

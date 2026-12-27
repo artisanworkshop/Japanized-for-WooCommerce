@@ -281,9 +281,10 @@ Block Checkout 向けの `JP4WC_Yomigana_Blocks_Integration` を検証します�
 | `test_store_is_not_asked_to_send_it_again` | 「もう一度送信してください」のお知らせを出さず、再開後に出す |
 | `test_notice_of_a_successful_send_shows` | 送信できたことのお知らせは出す |
 | `test_reopen_link_only_opens_the_wizard` / `test_reopen_link_needs_the_nonce` | お知らせのボタンは何も書かずにウィザードを開く。nonce は停止中も要る |
+| `test_closing_a_notice_keeps_the_automatic_send` | 停止前に出たお知らせを停止中に閉じても、再開後の自動送信は残る。送信できたことのお知らせは閉じられる |
 | `test_wizard_does_not_open_after_the_first_install` | 最初のインストールの後にウィザードを開かず、フラグは使い切る |
 | `test_card_does_not_show_and_keeps_its_state` | 「支払方法設定」タブのカードを出さず、状態の行を変えない |
-| `test_screens_get_the_switch` | ウィザードと Paidy の設定画面のスクリプトに、切り替えの値を渡す |
+| `test_screens_get_the_switch` | ウィザードと Paidy の設定画面のスクリプトに、切り替えの値と保存済みのステップを渡す（停止中の画面は、設定を読めなくてもそのステップから始まる） |
 | `test_key_fields_show_until_the_store_applies` / `test_stylesheet_shows_the_key_fields` | まだ申し込んでいないストアの設定画面に API キーの入力欄を出す。審査中・承認・否決の表示は変えない |
 
 ---
@@ -339,7 +340,7 @@ tests/e2e/
 | `checkout-classic.spec.ts` | COD決済でのサンクスページ遷移（バグ #166 回帰テスト）、配送日時バリデーション、配送日時の無い注文の支払いリンクからの支払い（#448） |
 | `checkout-blocks.spec.ts` | 読み仮名フィールドの表示・非表示、CSS順序（位置）、必須バリデーションエラー |
 | `admin-settings.spec.ts` | 設定ページの読み込み、トグル保存の永続化、REST API レスポンス |
-| `admin-paidy-application-paused.spec.ts` | 申し込みの停止中の案内（ウィザード・Paidy の設定画面）、API キーの入力と保存、審査中・承認・否決の表示が変わらないこと（#454）。サイトが申し込みを受け付けているときは飛ばす |
+| `admin-paidy-application-paused.spec.ts` | 申し込みの停止中の案内（ウィザード・Paidy の設定画面）、API キーの入力と保存、審査中・承認・否決の表示が変わらないこと、設定を読めないユーザーにも審査中の表示が出ること（#454）。サイトが申し込みを受け付けているときは飛ばす |
 | `admin-order.spec.ts` | 注文一覧の配送日カラム表示、注文編集画面のメタボックス、注文メタデータ |
 
 ### 環境変数

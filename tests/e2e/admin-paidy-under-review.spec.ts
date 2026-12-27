@@ -14,7 +14,12 @@
  */
 import { execSync } from 'child_process';
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { ADMIN_USER, login } from './utils/helpers';
+import {
+	ADMIN_USER,
+	deletePaidyApplication,
+	login,
+	storePaidyApplication,
+} from './utils/helpers';
 
 const BASE_URL = process.env.WP_BASE_URL ?? 'http://localhost:8891';
 const PAIDY_SETTINGS = `${ BASE_URL }/wp-admin/admin.php?page=wc-settings&tab=checkout&section=paidy`;
@@ -80,52 +85,6 @@ const forgetManualEntry = () => {
 };
 
 /**
- * Runs PHP on the tests site.
- *
- * @param php Code without single quotes.
- * @return What it printed.
- */
-const wpEval = ( php: string ) =>
-	execSync( `npx wp-env run tests-cli wp eval '${ php }'`, {
-		cwd: process.cwd(),
-		encoding: 'utf8',
-	} );
-
-/**
- * Rows of an application under review, which the tests site must not have.
- */
-const ROWS = '"woocommerce_paidy_on_boarding_settings", "paidy_application_id"';
-
-let applicationStored = false;
-
-/**
- * Stores an application under review, straight into the database.
- */
-const storeApplication = () => {
-	const printed = wpEval(
-		`global $wpdb; foreach ( array( ${ ROWS } ) as $name ) { if ( false !== get_option( $name, false ) ) { echo "exists:" . $name; return; } } ` +
-			`$wpdb->insert( $wpdb->options, array( "option_name" => "woocommerce_paidy_on_boarding_settings", "option_value" => serialize( array( "currentStep" => 2 ) ), "autoload" => "on" ) ); ` +
-			`$wpdb->insert( $wpdb->options, array( "option_name" => "paidy_application_id", "option_value" => "${ APPLICATION_ID }", "autoload" => "on" ) ); wp_cache_flush(); echo "stored";`
-	);
-	if ( ! printed.includes( 'stored' ) ) {
-		throw new Error(
-			`The tests site already has a Paidy application: ${ printed }`
-		);
-	}
-	applicationStored = true;
-};
-
-/**
- * Deletes the rows storeApplication() stored, and only those.
- */
-const deleteApplication = () => {
-	if ( applicationStored ) {
-		wpEval( `array_map( "delete_option", array( ${ ROWS } ) );` );
-		applicationStored = false;
-	}
-};
-
-/**
  * Checks the under-review display and its link.
  *
  * @param page Page.
@@ -150,9 +109,9 @@ const expectKeyEntryLink = async ( page: Page ) => {
 };
 
 test.describe( 'Paidy under review: API key entry', () => {
-	test.beforeAll( storeApplication );
+	test.beforeAll( () => storePaidyApplication( 2, APPLICATION_ID ) );
 	test.afterAll( () => {
-		deleteApplication();
+		deletePaidyApplication();
 		forgetManualEntry();
 	} );
 

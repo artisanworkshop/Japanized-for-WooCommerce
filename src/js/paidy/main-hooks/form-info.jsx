@@ -131,16 +131,6 @@ const AgreementInfo = () => {
 };
 
 /**
- * The application under review (step 2), on the Paidy settings screen, in the
- * dashboard notice and in the wizard.
- *
- * Since 3.5.0 the review result does not reach the site (#412), so the step
- * stays 2 after the review and the store enters the keys by hand (#423).
- *
- * @param {Object} props               Props.
- * @param {string} props.applicationId Application ID.
- */
-/**
  * Shown in place of the application while applications are paused (#454).
  *
  * @param {Object} props
@@ -196,6 +186,16 @@ const ApplicationPausedMessage = ( { keyEntryUrl = '' } ) => {
 	);
 };
 
+/**
+ * The application under review (step 2), on the Paidy settings screen, in the
+ * dashboard notice and in the wizard.
+ *
+ * Since 3.5.0 the review result does not reach the site (#412), so the step
+ * stays 2 after the review and the store enters the keys by hand (#423).
+ *
+ * @param {Object} props               Props.
+ * @param {string} props.applicationId Application ID.
+ */
 const ApplyCompletedMessage = ( { applicationId = '' } ) => {
 	const nonWizardUrl =
 		window.paidyForWcSettings?.nonWizardUrl ||

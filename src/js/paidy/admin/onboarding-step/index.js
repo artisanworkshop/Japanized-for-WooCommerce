@@ -9,7 +9,7 @@ import {
 import { useOnBoardingSettings } from '../../main-hooks/on-boarding-settings';
 
 export const OnBoardingStep = () => {
-	const { currentStep, isLoaded, isApplicationPaused, applicationId } =
+	const { currentStep, isApplicationPaused, applicationId } =
 		useOnBoardingSettings();
 	const paidyAdUrl =
 		window.paidyForWcSettings?.paidyAdUrl ||
@@ -23,7 +23,7 @@ export const OnBoardingStep = () => {
 		return (
 			<div>
 				<PaidyTitle />
-				{ isLoaded && <ApplicationPausedMessage /> }
+				<ApplicationPausedMessage />
 			</div>
 		);
 	} else if ( currentStep === 2 ) {
