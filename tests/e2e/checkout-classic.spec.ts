@@ -8,6 +8,7 @@
  */
 import { test, expect } from '@playwright/test';
 import {
+	createPendingOrder,
 	createProduct,
 	deleteProduct,
 	enablePaymentGateway,
@@ -19,6 +20,7 @@ import {
 	addProductToCart,
 	fillClassicCheckoutBilling,
 	placeClassicOrder,
+	wcGet,
 	wpFetch,
 } from './utils/helpers';
 
@@ -215,6 +217,55 @@ test( 'checkout succeeds without a field when the delivery time zone is required
 	} finally {
 		await setCheckoutPageId( request, BASE_URL, checkoutPageId );
 		await setJp4wcSettings( request, BASE_URL, {
+			'delivery-time-zone': '',
+			'delivery-time-zone-required': '',
+			timeZones: [],
+		} );
+	}
+} );
+
+// ---------------------------------------------------------------------------
+// Payment link of an order without the required date and time — must not fail (#448)
+// ---------------------------------------------------------------------------
+
+test( 'an order without the required delivery date and time is not failed when its payment link is paid', async ( {
+	page,
+	request,
+} ) => {
+	const order = await createPendingOrder( request, BASE_URL, productId );
+	const status = async () =>
+		(
+			( await wcGet( request, BASE_URL, `orders/${ order.id }` ) ) as {
+				status: string;
+			}
+		 ).status;
+
+	try {
+		await setJp4wcSettings( request, BASE_URL, {
+			'delivery-date': '1',
+			'delivery-date-required': '1',
+			'delivery-time-zone': '1',
+			'delivery-time-zone-required': '1',
+			timeZones: [ { start_time: '14:00', end_time: '16:00' } ],
+		} );
+		expect( await status() ).toBe( 'pending' );
+
+		await page.goto( order.paymentUrl );
+		await page.check( 'input[name="payment_method"][value="cod"]' );
+		await page.click( '#place_order' );
+
+		await expect( page ).toHaveURL(
+			new RegExp( `order-received/${ order.id }/` )
+		);
+		// It was "Order failed" with a "Try again" link, for an order just paid.
+		await expect(
+			page.getByRole( 'heading', { name: 'Order received' } )
+		).toBeVisible();
+		expect( await status() ).toBe( 'processing' );
+	} finally {
+		await setJp4wcSettings( request, BASE_URL, {
+			'delivery-date': '',
+			'delivery-date-required': '',
 			'delivery-time-zone': '',
 			'delivery-time-zone-required': '',
 			timeZones: [],
