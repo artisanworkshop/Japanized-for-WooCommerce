@@ -43,6 +43,10 @@
 }
 #paidy-payment-settings{
   display: none;
+  // Applications are paused: the store enters its API keys here (#454).
+  &.paidy-application-paused{
+    display: block;
+  }
 }
 .wrap.woocommerce{
   background-color: #f0f0f1;

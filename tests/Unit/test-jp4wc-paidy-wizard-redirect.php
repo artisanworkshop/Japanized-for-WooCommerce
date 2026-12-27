@@ -62,6 +62,8 @@ class JP4WC_Paidy_Wizard_Redirect_Test extends WP_UnitTestCase {
 
 		$this->requests = array();
 		add_filter( 'pre_http_request', array( $this, 'record_request' ), 10, 3 );
+		// Paused by default (#454); test-paidy-application-paused.php covers the pause.
+		add_filter( 'wc4jp_paidy_application_enabled', '__return_true' );
 		delete_transient( 'jp4wc_installing' );
 		delete_option( self::FLAG );
 		delete_option( 'woocommerce_paidy_settings' );

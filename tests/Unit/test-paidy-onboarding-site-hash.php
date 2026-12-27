@@ -57,6 +57,8 @@ class WC_Paidy_Onboarding_Site_Hash_Test extends WP_UnitTestCase {
 
 		$this->requests = array();
 		add_filter( 'pre_http_request', array( $this, 'mock_intermediary' ), 10, 3 );
+		// Paused by default (#454); test-paidy-application-paused.php covers the pause.
+		add_filter( 'wc4jp_paidy_application_enabled', '__return_true' );
 	}
 
 	/**

@@ -4,8 +4,12 @@ import { store as noticesStore } from '@wordpress/notices';
 import { useEffect, useState } from '@wordpress/element';
 import { useDispatch } from '@wordpress/data';
 
+// Steps of an application under review, approved or rejected.
+const APPLIED_STEPS = [ 2, 3, 99 ];
+
 const useOnBoardingSettings = () => {
 	const [ currentStep, setCurrentStep ] = useState( 0 );
+	const [ isLoaded, setIsLoaded ] = useState( false );
 	const [ applicationId, setApplicationId ] = useState( '' );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 	const [ storeName, setStoreName ] = useState();
@@ -48,7 +52,8 @@ const useOnBoardingSettings = () => {
 		useDispatch( noticesStore );
 
 	useEffect( () => {
-		apiFetch( { path: '/wp/v2/settings' } ).then( ( settings ) => {
+		const loading = apiFetch( { path: '/wp/v2/settings' } );
+		loading.then( ( settings ) => {
 			const onBoardingSettings =
 				settings.woocommerce_paidy_on_boarding_settings;
 
@@ -106,6 +111,9 @@ const useOnBoardingSettings = () => {
 				onBoardingSettings.securitySurvey09RadioControl || 'yes'
 			);
 		} );
+		// Read or not: a store manager without manage_options cannot read them.
+		const loaded = () => setIsLoaded( true );
+		loading.then( loaded, loaded );
 	}, [] );
 
 	const saveSettings = () => {
@@ -347,9 +355,18 @@ const useOnBoardingSettings = () => {
 			} );
 	};
 
+	// Applications are paused and this store has not applied yet (#454); an
+	// application that was sent keeps its own display. The step reads 0 until
+	// the settings are read, so show it only once isLoaded.
+	const isApplicationPaused =
+		! window.paidyForWcSettings?.applicationEnabled &&
+		! APPLIED_STEPS.includes( currentStep );
+
 	return {
 		currentStep,
 		setCurrentStep,
+		isLoaded,
+		isApplicationPaused,
 		applicationId,
 		isSubmitting,
 		storeName,

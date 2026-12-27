@@ -11,6 +11,7 @@ import { usePaidySettings } from '../../main-hooks/use-paidy-settings';
 import {
 	FlowExplanation,
 	AgreementInfo,
+	ApplicationPausedMessage,
 	ApplyCompletedMessage,
 	ReviewRejectedMessage,
 	ReviewApprovedMessage,
@@ -89,6 +90,8 @@ const SaveButton = ( { onClick, isBusy = false } ) => {
 const FirstMainPage = () => {
 	const {
 		currentStep,
+		isLoaded,
+		isApplicationPaused,
 		setCurrentStep,
 		applicationId,
 		isSubmitting,
@@ -146,7 +149,23 @@ const FirstMainPage = () => {
 		window.paidyForWcSettings?.paidyAdUrl || 'https://paidy.com/merchant/';
 	const pluginName =
 		window.paidyForWcSettings?.pluginName || 'Paidy for WooCommerce';
-	if ( currentStep === 1 ) {
+	if ( isApplicationPaused ) {
+		return (
+			<>
+				<PaidyTitle />
+				<div className="paidy-on-boarding">
+					{ isLoaded && (
+						<ApplicationPausedMessage
+							keyEntryUrl={
+								window.paidyForWcSettings?.nonWizardUrl ||
+								'/wp-admin/admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false'
+							}
+						/>
+					) }
+				</div>
+			</>
+		);
+	} else if ( currentStep === 1 ) {
 		return (
 			<>
 				<PaidyTitle />

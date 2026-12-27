@@ -66,6 +66,13 @@ class WC_Paidy_Admin_Wizard {
 	const STEP_APPROVED = 3;
 
 	/**
+	 * Wizard step of a rejected application.
+	 *
+	 * @since 3.6.1
+	 */
+	const STEP_REJECTED = 99;
+
+	/**
 	 * Record of the one-time send of an application that was never sent (issue #404).
 	 *
 	 * Holds `status` (sending, sent, failed, skipped, reopened or dismissed),
@@ -264,13 +271,15 @@ class WC_Paidy_Admin_Wizard {
 			$handle,
 			'paidyForWcSettings',
 			array(
-				'restUrl'      => $rest_url,
+				'restUrl'            => $rest_url,
 				// The URL to register at Paidy, shown as it is (#443).
-				'webhookUrl'   => rest_url( 'paidy/v1/order/' ),
-				'paidyAdUrl'   => $paidy_ad_url,
-				'nonWizardUrl' => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false' ),
-				'pluginName'   => $plugin_name,
-				'hasApiKeys'   => $has_api_keys,
+				'webhookUrl'         => rest_url( 'paidy/v1/order/' ),
+				'paidyAdUrl'         => $paidy_ad_url,
+				'nonWizardUrl'       => admin_url( 'admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false' ),
+				'pluginName'         => $plugin_name,
+				'hasApiKeys'         => $has_api_keys,
+				// Reads '1' or '' in the script; '' shows that applications are paused (#454).
+				'applicationEnabled' => self::application_enabled(),
 			)
 		);
 	}
@@ -498,6 +507,13 @@ class WC_Paidy_Admin_Wizard {
 			$value['currentStep'] = self::STEP_FORM;
 			return $value;
 		}
+		// Paused (#454): keep what was entered on the form, as for a failed
+		// send, and create no site hash, whose absence tells that nothing was
+		// ever sent. A tab opened before the pause can still post this.
+		if ( ! self::application_enabled() ) {
+			$value['currentStep'] = self::STEP_FORM;
+			return $value;
+		}
 		// Sanitized again so a value saved before the setting is registered
 		// still has every field the send reads.
 		$site_hash = self::get_or_create_site_hash();
@@ -543,13 +559,18 @@ class WC_Paidy_Admin_Wizard {
 	 *
 	 * Succeeds only when the intermediary answered 2xx with an application ID,
 	 * which is then stored: the ID is what marks an application as received
-	 * (since 3.4.3; a 2xx without one used to count as sent).
+	 * (since 3.4.3; a 2xx without one used to count as sent). Sends nothing
+	 * while applications are paused, whoever calls it (#454).
 	 *
 	 * @param array  $value The application data to be sent.
 	 * @param string $site_hash The site hash.
 	 * @return bool Returns true if data was sent successfully, false otherwise.
 	 */
 	public static function send_apply_data_to_wcartws( $value, $site_hash ) {
+		// Before the state token, which would wait for a result that never comes.
+		if ( ! self::application_enabled() ) {
+			return false;
+		}
 
 		$wcartws_api_url = 'https://paidy.artws.info/api/applications/';
 
@@ -777,7 +798,12 @@ class WC_Paidy_Admin_Wizard {
 				return $description;
 			}
 			$description .= '<div id="paidy-admin-settings"></div>';
-			$description .= '<div id="paidy-payment-settings">';
+			// The stylesheet hides the gateway fields in this element. While
+			// applications are paused, a store that has not applied enters its
+			// API keys here, so they show (#454).
+			$description .= $this->is_paused_before_applying()
+				? '<div id="paidy-payment-settings" class="paidy-application-paused">'
+				: '<div id="paidy-payment-settings">';
 		}
 		return $description;
 	}
@@ -798,6 +824,40 @@ class WC_Paidy_Admin_Wizard {
 				echo '</div>';
 			}
 		}
+	}
+
+	/**
+	 * Whether applications are paused and this store has not applied yet.
+	 *
+	 * The screens say so then; an application under review, approved or
+	 * rejected keeps its own display (isApplicationPaused in
+	 * on-boarding-settings.js decides the same way).
+	 *
+	 * @since 3.6.1
+	 *
+	 * @return bool
+	 */
+	private function is_paused_before_applying() {
+		if ( self::application_enabled() ) {
+			return false;
+		}
+		$onboarding = get_option( self::ONBOARDING_OPTION );
+		$step       = is_array( $onboarding ) && isset( $onboarding['currentStep'] ) ? absint( $onboarding['currentStep'] ) : 0;
+		return ! in_array( $step, array( self::STEP_APPLIED, self::STEP_APPROVED, self::STEP_REJECTED ), true );
+	}
+
+	/**
+	 * Whether applications are sent from this plugin.
+	 *
+	 * The function is in the main file, which can be an earlier version's
+	 * during an update; without it nothing is sent.
+	 *
+	 * @since 3.6.1
+	 *
+	 * @return bool
+	 */
+	private static function application_enabled() {
+		return function_exists( 'jp4wc_is_paidy_application_enabled' ) && jp4wc_is_paidy_application_enabled();
 	}
 
 	/**
@@ -1050,11 +1110,12 @@ class WC_Paidy_Admin_Wizard {
 	 *
 	 * Scheduled when a store manager opens the admin, so someone sees the
 	 * notice, and sent from WP-Cron, so no admin page waits for the request.
+	 * Not while applications are paused; it is scheduled once they resume.
 	 *
 	 * @since 3.4.3
 	 */
 	public static function maybe_schedule_resend() {
-		if ( ! self::woocommerce_loaded() || ! self::is_admin_page_view() || 'send' !== self::current_stuck_kind() ) {
+		if ( ! self::application_enabled() || ! self::woocommerce_loaded() || ! self::is_admin_page_view() || 'send' !== self::current_stuck_kind() ) {
 			return;
 		}
 		if ( false !== get_option( self::RESEND_OPTION, false ) || false !== wp_next_scheduled( self::RESEND_HOOK ) ) {
@@ -1082,8 +1143,10 @@ class WC_Paidy_Admin_Wizard {
 	 * @since 3.4.3
 	 */
 	public static function resend_stuck_application() {
-		// WooCommerce deactivated since it was scheduled: it is scheduled again once it is back.
-		if ( ! self::woocommerce_loaded() || ! self::claim_resend() ) {
+		// WooCommerce deactivated or applications paused since it was
+		// scheduled: it is scheduled again once they are back, as long as
+		// nothing is recorded here.
+		if ( ! self::woocommerce_loaded() || ! self::application_enabled() || ! self::claim_resend() ) {
 			return;
 		}
 		$onboarding = self::read_stored_option( self::ONBOARDING_OPTION );
@@ -1244,6 +1307,11 @@ class WC_Paidy_Admin_Wizard {
 			return null;
 		}
 		$record = get_option( self::RESEND_OPTION, false );
+		// While applications are paused, only the result of a send that
+		// succeeded shows: the others ask to send the application again.
+		if ( ! self::application_enabled() && ( ! is_array( $record ) || ! isset( $record['status'] ) || 'sent' !== $record['status'] ) ) {
+			return null;
+		}
 		if ( false === $record ) {
 			$kind = self::current_stuck_kind();
 			if ( 'ask' === $kind ) {
@@ -1349,10 +1417,17 @@ class WC_Paidy_Admin_Wizard {
 	 * Brings an application that was never sent back to the filled-in form
 	 * and opens the wizard, where the store manager sends it.
 	 *
+	 * While applications are paused it only opens the wizard: a link shown
+	 * before the pause must not use up the automatic send.
+	 *
 	 * @since 3.4.3
 	 */
 	public static function handle_reopen_application() {
 		self::check_notice_request( self::REOPEN_ACTION );
+		if ( ! self::application_enabled() ) {
+			wp_safe_redirect( admin_url( 'admin.php?page=wc-admin&path=%2Fpaidy-on-boarding' ) );
+			exit;
+		}
 		// Written only while the row still holds what was read: the review
 		// result can arrive meanwhile, and step 1 must not replace it.
 		$onboarding = self::read_stored_option( self::ONBOARDING_OPTION );

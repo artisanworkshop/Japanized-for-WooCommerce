@@ -34,6 +34,9 @@ require_once __DIR__ . '/class-jp4wc-recommendations.php';
  * recommendations" does not hide it, and it does not wait 7 days after the
  * install or show in Japanese only (R4).
  *
+ * It does not show while applications from this plugin are paused (#454). The
+ * pause leaves the state alone, so the card comes back as it was.
+ *
  * Loading this file adds no hooks: uninstall.php loads it as well.
  *
  * @since 3.3.0
@@ -107,6 +110,11 @@ class JP4WC_Paidy_Card {
 	 * @return bool
 	 */
 	public static function should_show() {
+		// The function is in the main file, which can be an earlier version's during an update.
+		if ( ! function_exists( 'jp4wc_is_paidy_application_enabled' ) || ! jp4wc_is_paidy_application_enabled() ) {
+			return false;
+		}
+
 		$state = self::state()['state'];
 		if ( '' !== $state && self::AGAIN !== $state ) {
 			return false;

@@ -3683,6 +3683,28 @@ msgstr ""
 msgid "%s is a required field. Please enter it."
 msgstr ""
 
+#: assets/js/build/paidy/wizard/paidy.js:2
+#: assets/js/build/paidy/admin/paidy.js:2
+msgid "Applying for Paidy from this plugin is paused for now."
+msgstr ""
+
+#: assets/js/build/paidy/wizard/paidy.js:2
+#: assets/js/build/paidy/admin/paidy.js:2
+msgid "If you have Paidy API keys, enter them on the Paidy settings screen to use Paidy."
+msgstr ""
+
+#. translators: %s: link to the merchant application page of Paidy
+#: assets/js/build/paidy/wizard/paidy.js:2
+#: assets/js/build/paidy/admin/paidy.js:2
+#, js-format
+msgid "To apply for Paidy now, please use the %s."
+msgstr ""
+
+#: assets/js/build/paidy/wizard/paidy.js:2
+#: assets/js/build/paidy/admin/paidy.js:2
+msgid "Paidy merchant application page"
+msgstr ""
+
 #. translators: %s: field label name
 #: assets/js/build/paidy/admin/paidy.js:3
 #: assets/js/build/paidy/wizard/paidy.js:3
