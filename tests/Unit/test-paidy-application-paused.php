@@ -654,9 +654,9 @@ class WC_Paidy_Application_Paused_Test extends WP_UnitTestCase {
 
 		$this->enabled = false;
 		foreach ( array(
-			'failed' => 'failed',
-			'ask'    => 'ask',
-			'sent'   => 'dismissed',
+			'failed'  => 'failed',
+			'skipped' => 'skipped',
+			'sent'    => 'dismissed',
 		) as $status => $after ) {
 			update_option( WC_Paidy_Admin_Wizard::RESEND_OPTION, array( 'status' => $status ), false );
 			$this->redirect_of( $close );
