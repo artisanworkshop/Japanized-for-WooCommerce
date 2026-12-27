@@ -1338,6 +1338,11 @@ class JP4WC_Delivery {
 	 * without one and paid on the order payment page was marked as failed
 	 * after the payment (#447).
 	 *
+	 * An order paid on the order payment page goes on without a required date
+	 * or time zone (since 3.6.1), and only the shop is told, by e-mail. That
+	 * page has no delivery fields, so the shopper could not add them, and was
+	 * asked to pay again for an order just paid (#448).
+	 *
 	 * @param array $result   Payment successful result.
 	 * @param int   $order_id Order ID passed by WooCommerce as the second filter argument.
 	 * @return array Modified payment result.
@@ -1364,15 +1369,18 @@ class JP4WC_Delivery {
 			$time = $order->get_meta( '_wc_other/jp4wc/delivery-time', true );
 		}
 
-		$has_error = false;
+		$is_order_pay = $this->is_paid_on_order_pay_page( $order );
+		$has_error    = false;
 
 		if ( get_option( 'wc4jp-delivery-date' ) && '1' === get_option( 'wc4jp-delivery-date-required' ) ) {
 			if ( empty( $date ) ) {
 				// Send an email to the administrator.
 				$this->send_admin_notification_email( $order_id, 'delivery_date' );
 				// Cancel the order and mark it as failed.
-				$order->update_status( 'failed', __( 'Order failed: Required delivery date was not provided.', 'woocommerce-for-japan' ) );
-				$has_error = true;
+				if ( ! $is_order_pay ) {
+					$order->update_status( 'failed', __( 'Order failed: Required delivery date was not provided.', 'woocommerce-for-japan' ) );
+					$has_error = true;
+				}
 			}
 		}
 
@@ -1381,10 +1389,12 @@ class JP4WC_Delivery {
 				// Send an email to the administrator.
 				$this->send_admin_notification_email( $order_id, 'delivery_time' );
 				// Cancel the order and mark it as failed if not already failed.
-				if ( ! $has_error ) {
-					$order->update_status( 'failed', __( 'Order failed: Required delivery time zone was not provided.', 'woocommerce-for-japan' ) );
+				if ( ! $is_order_pay ) {
+					if ( ! $has_error ) {
+						$order->update_status( 'failed', __( 'Order failed: Required delivery time zone was not provided.', 'woocommerce-for-japan' ) );
+					}
+					$has_error = true;
 				}
-				$has_error = true;
 			}
 		}
 
@@ -1395,6 +1405,26 @@ class JP4WC_Delivery {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Whether the current request pays for an order on the order payment page.
+	 *
+	 * Only WooCommerce's handler of that page (WC_Form_Handler::pay_action())
+	 * fires the action. The query var alone does not tell, since the client can
+	 * add it to a checkout request, but it says which order the page is for.
+	 *
+	 * @since 3.6.1
+	 *
+	 * @param WC_Order $order Order.
+	 * @return bool
+	 */
+	private function is_paid_on_order_pay_page( $order ) {
+		global $wp;
+
+		return did_action( 'woocommerce_before_pay_action' ) > 0
+			&& isset( $wp->query_vars['order-pay'] )
+			&& absint( $wp->query_vars['order-pay'] ) === $order->get_id();
 	}
 
 	/**
@@ -1466,6 +1496,7 @@ class JP4WC_Delivery {
 
 		// Checkout type detection.
 		$message          .= '--- ' . __( 'Checkout Type', 'woocommerce-for-japan' ) . ' ---' . "\n";
+		$is_order_pay      = $this->is_paid_on_order_pay_page( $order );
 		$is_block_checkout = false;
 		$block_date        = $order->get_meta( '_wc_other/jp4wc/delivery-date', true );
 		$block_time        = $order->get_meta( '_wc_other/jp4wc/delivery-time', true );
@@ -1476,9 +1507,13 @@ class JP4WC_Delivery {
 			$is_block_checkout = true;
 		}
 
-		$message .= 'Type: ' . ( $is_block_checkout ? 'Block Checkout' : 'Shortcode Checkout' ) . "\n";
-		if ( function_exists( 'jp4wc_is_using_checkout_blocks' ) ) {
-			$message .= 'Page Using Blocks: ' . ( jp4wc_is_using_checkout_blocks() ? 'Yes' : 'No' ) . "\n";
+		if ( $is_order_pay ) {
+			$message .= 'Type: Order payment page' . "\n";
+		} else {
+			$message .= 'Type: ' . ( $is_block_checkout ? 'Block Checkout' : 'Shortcode Checkout' ) . "\n";
+			if ( function_exists( 'jp4wc_is_using_checkout_blocks' ) ) {
+				$message .= 'Page Using Blocks: ' . ( jp4wc_is_using_checkout_blocks() ? 'Yes' : 'No' ) . "\n";
+			}
 		}
 		$message .= "\n";
 
@@ -1498,8 +1533,8 @@ class JP4WC_Delivery {
 		$message .= 'Delivery Time Required: ' . ( '1' === get_option( 'wc4jp-delivery-time-zone-required' ) ? 'Yes' : 'No' ) . "\n";
 		$message .= "\n";
 
-		// POST data (if available and not block checkout).
-		if ( ! $is_block_checkout && ! empty( $_POST ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		// POST data (if available and not block checkout or the order payment page, which have none of these fields).
+		if ( ! $is_order_pay && ! $is_block_checkout && ! empty( $_POST ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$message .= '--- ' . __( 'POST Data', 'woocommerce-for-japan' ) . ' ---' . "\n";
 			$message .= 'wc4jp_delivery_date: ';
 			if ( isset( $_POST['wc4jp_delivery_date'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
@@ -1517,8 +1552,8 @@ class JP4WC_Delivery {
 			$message .= "\n";
 		}
 
-		// Cart contents.
-		if ( WC()->cart ) {
+		// Cart contents. On the order payment page, the cart is not the order being paid.
+		if ( ! $is_order_pay && WC()->cart ) {
 			$message       .= '--- ' . __( 'Cart Information', 'woocommerce-for-japan' ) . ' ---' . "\n";
 			$virtual_count  = 0;
 			$physical_count = 0;
@@ -1554,8 +1589,8 @@ class JP4WC_Delivery {
 		}
 		$message .= "\n";
 
-		// Check recent logs for validation issues.
-		if ( function_exists( 'wc_get_logger' ) ) {
+		// Check recent logs for validation issues. Only the checkout's check writes them.
+		if ( ! $is_order_pay && function_exists( 'wc_get_logger' ) ) {
 			$message .= '--- ' . __( 'Note', 'woocommerce-for-japan' ) . ' ---' . "\n";
 			$message .= __( 'Please check WooCommerce logs (jp4wc_delivery_validation) for detailed validation information.', 'woocommerce-for-japan' ) . "\n";
 		}

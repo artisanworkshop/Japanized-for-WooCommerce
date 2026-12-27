@@ -168,6 +168,41 @@ export async function deleteProduct(
 	await wcFetch( request, baseURL, `products/${ productId }?force=true`, 'DELETE' );
 }
 
+/** Create a pending guest order to ship, as one made in the admin. Returns its ID and payment link. */
+export async function createPendingOrder(
+	request: APIRequestContext,
+	baseURL: string,
+	productId: number
+): Promise< { id: number; paymentUrl: string } > {
+	const address = {
+		first_name: '正平',
+		last_name: '田中',
+		address_1: '渋谷1-1-1',
+		city: '渋谷区',
+		state: 'JP13',
+		postcode: '150-0001',
+		country: 'JP',
+	};
+	const order = await wcFetch( request, baseURL, 'orders', 'POST', {
+		status: 'pending',
+		billing: {
+			...address,
+			email: 'test-e2e@example.com',
+			phone: '0312345678',
+		},
+		shipping: address,
+		line_items: [ { product_id: productId, quantity: 1 } ],
+		shipping_lines: [
+			{
+				method_id: 'free_shipping',
+				method_title: 'Free shipping',
+				total: '0',
+			},
+		],
+	} );
+	return { id: order.id as number, paymentUrl: order.payment_url as string };
+}
+
 /** Enable a payment gateway (e.g. 'cod', 'cheque'). */
 export async function enablePaymentGateway(
 	request: APIRequestContext,
