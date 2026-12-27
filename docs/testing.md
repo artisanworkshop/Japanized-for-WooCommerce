@@ -129,7 +129,7 @@ woocommerce_formatted_address_replacements  ← 層3: プレースホルダー�
 
 ### test-jp4wc-delivery-payment.php の詳細
 
-`JP4WC_Delivery::jp4wc_delivery_check_data()` を検証します。このメソッドは決済完了後に `woocommerce_payment_successful_result` フィルターで配送日時の入力漏れを検知し、注文ステータスを `failed` に変更する役割を担います。
+`JP4WC_Delivery::jp4wc_delivery_check_data()` を検証します。このメソッドは決済完了後に `woocommerce_payment_successful_result` フィルターで配送日時の入力漏れを検知し、注文ステータスを `failed` に変更する役割を担います（注文の支払いページで払った注文を除く。`test-jp4wc-delivery-order-pay.php`）。
 
 | テストメソッド | 検証内容 |
 | --- | --- |
@@ -191,7 +191,7 @@ Classic Checkout での `JP4WC_Delivery::validate_date_time_checkout_field()` �
 | --- | --- |
 | `test_an_order_paid_on_the_order_pay_page_is_not_failed` | 配送日・時間帯の片方または両方が無い注文 → `processing` になり、受付完了ページへ移る。通知メールは無い項目ごとに1通 |
 | `test_the_payment_result_is_not_changed` | 決済の結果をゲートウェイが返したまま次のコールバックへ渡す |
-| `test_the_notice_names_the_order_pay_page` | 通知メールの診断情報に支払いページと出し、チェックアウトの POST とカートの欄を出さない |
+| `test_the_notice_names_the_order_pay_page` | 通知メールの診断情報に支払いページと出し、チェックアウトだけの内容（ページの種類・POST・カート・検証のログの案内）を出さない |
 | `test_nobody_is_told_when_nothing_required_is_missing` | 両方ある注文、どちらも必須でない店舗 → 通知メールなし |
 | `test_an_order_from_the_checkout_is_still_checked` | チェックアウトからの注文（支払いページのクエリ変数だけが付いたものも）→ 今までどおり `failed` |
 | `test_another_order_is_still_checked` | 支払いページの注文でない注文 → `failed` |
@@ -309,7 +309,7 @@ tests/e2e/
 
 | ファイル | テスト内容 |
 | --- | --- |
-| `checkout-classic.spec.ts` | COD決済でのサンクスページ遷移（バグ #166 回帰テスト）、配送日時バリデーション |
+| `checkout-classic.spec.ts` | COD決済でのサンクスページ遷移（バグ #166 回帰テスト）、配送日時バリデーション、配送日時の無い注文の支払いリンクからの支払い（#448） |
 | `checkout-blocks.spec.ts` | 読み仮名フィールドの表示・非表示、CSS順序（位置）、必須バリデーションエラー |
 | `admin-settings.spec.ts` | 設定ページの読み込み、トグル保存の永続化、REST API レスポンス |
 | `admin-order.spec.ts` | 注文一覧の配送日カラム表示、注文編集画面のメタボックス、注文メタデータ |

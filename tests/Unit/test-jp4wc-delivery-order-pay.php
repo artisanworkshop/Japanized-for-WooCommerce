@@ -22,6 +22,11 @@ class JP4WC_Delivery_Order_Pay_Test extends WP_UnitTestCase {
 	const SHOP = 'shop@example.com';
 
 	/**
+	 * What a notice says of the checkout only.
+	 */
+	const CHECKOUT_PARTS = array( 'Page Using Blocks', 'POST Data', 'Cart Information', 'jp4wc_delivery_validation' );
+
+	/**
 	 * The $_POST, $_GET and $_REQUEST of before the test.
 	 *
 	 * @var array[]
@@ -81,8 +86,11 @@ class JP4WC_Delivery_Order_Pay_Test extends WP_UnitTestCase {
 		wc_clear_notices();
 		WC()->cart->empty_cart();
 
-		parent::tearDown();
+		// Before the hooks are put back: the gateways made here add theirs again.
+		delete_option( 'woocommerce_cod_settings' );
 		WC()->payment_gateways()->init();
+
+		parent::tearDown();
 	}
 
 	/**
@@ -256,8 +264,9 @@ class JP4WC_Delivery_Order_Pay_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The notice says where the order was paid, and nothing of the checkout's
-	 * form or of the cart the shopper has at the moment.
+	 * The notice says where the order was paid, and nothing of the checkout:
+	 * its form, its page, the log of its check, or the cart the shopper has at
+	 * the moment.
 	 */
 	public function test_the_notice_names_the_order_pay_page() {
 		$order = $this->create_order( array( 'wc4jp-delivery-time-zone' => '14:00-16:00' ) );
@@ -268,8 +277,9 @@ class JP4WC_Delivery_Order_Pay_Test extends WP_UnitTestCase {
 		$message = $this->notices[0]['message'];
 		$this->assertStringContainsString( "Type: Order payment page\n", $message );
 		$this->assertStringContainsString( 'Shortcode Time Meta (wc4jp-delivery-time-zone): 14:00-16:00', $message );
-		$this->assertStringNotContainsString( 'POST Data', $message );
-		$this->assertStringNotContainsString( 'Cart Information', $message );
+		foreach ( self::CHECKOUT_PARTS as $part ) {
+			$this->assertStringNotContainsString( $part, $message );
+		}
 	}
 
 	/**
@@ -333,8 +343,9 @@ class JP4WC_Delivery_Order_Pay_Test extends WP_UnitTestCase {
 		$this->assertSame( 'failed', wc_get_order( $order->get_id() )->get_status() );
 		$this->assertSame( array( 'delivery date', 'delivery time zone' ), $this->told_missing() );
 		$this->assertStringContainsString( "Type: Shortcode Checkout\n", $this->notices[0]['message'] );
-		$this->assertStringContainsString( 'POST Data', $this->notices[0]['message'] );
-		$this->assertStringContainsString( 'Cart Information', $this->notices[0]['message'] );
+		foreach ( self::CHECKOUT_PARTS as $part ) {
+			$this->assertStringContainsString( $part, $this->notices[0]['message'] );
+		}
 	}
 
 	/**

@@ -1511,9 +1511,9 @@ class JP4WC_Delivery {
 			$message .= 'Type: Order payment page' . "\n";
 		} else {
 			$message .= 'Type: ' . ( $is_block_checkout ? 'Block Checkout' : 'Shortcode Checkout' ) . "\n";
-		}
-		if ( function_exists( 'jp4wc_is_using_checkout_blocks' ) ) {
-			$message .= 'Page Using Blocks: ' . ( jp4wc_is_using_checkout_blocks() ? 'Yes' : 'No' ) . "\n";
+			if ( function_exists( 'jp4wc_is_using_checkout_blocks' ) ) {
+				$message .= 'Page Using Blocks: ' . ( jp4wc_is_using_checkout_blocks() ? 'Yes' : 'No' ) . "\n";
+			}
 		}
 		$message .= "\n";
 
@@ -1589,8 +1589,8 @@ class JP4WC_Delivery {
 		}
 		$message .= "\n";
 
-		// Check recent logs for validation issues.
-		if ( function_exists( 'wc_get_logger' ) ) {
+		// Check recent logs for validation issues. Only the checkout's check writes them.
+		if ( ! $is_order_pay && function_exists( 'wc_get_logger' ) ) {
 			$message .= '--- ' . __( 'Note', 'woocommerce-for-japan' ) . ' ---' . "\n";
 			$message .= __( 'Please check WooCommerce logs (jp4wc_delivery_validation) for detailed validation information.', 'woocommerce-for-japan' ) . "\n";
 		}
