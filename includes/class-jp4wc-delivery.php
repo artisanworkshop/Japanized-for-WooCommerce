@@ -1428,7 +1428,7 @@ class JP4WC_Delivery {
 	}
 
 	/**
-	 * Send an admin notification email if the required delivery date is not entered.
+	 * Send an admin notification email that a required delivery date or time zone was not entered.
 	 *
 	 * @param int    $order_id Order ID.
 	 * @param string $type Type of missing information ('delivery_date' or 'delivery_time').
@@ -1480,14 +1480,21 @@ class JP4WC_Delivery {
 		} else {
 			$order_admin_url = admin_url( 'post.php?post=' . $order_id . '&action=edit' );
 		}
-		$message = sprintf(
-			/* translators: %1$s: Order number, %2$s: Order date, %3$s: Customer name, %4$s: Customer email, %5$s: Order detail URL */
-			__( "Order Number: #%1\$s\nOrder Date: %2\$s\nCustomer Name: %3\$s\nCustomer Email: %4\$s\n\nThe requested delivery date is a required field but has not been entered.\nPlease review the order details and contact the customer.\n\nOrder Details Page: %5\$s", 'woocommerce-for-japan' ),
+
+		// A WordPress.org language pack has no translation of this text until it is translated there.
+		$build_text = static function () {
+			/* translators: %1$s: Order number, %2$s: Order date, %3$s: Customer name, %4$s: Customer email, %5$s: Order detail URL, %6$s: Missing item (delivery date or delivery time zone) */
+			return __( "Order Number: #%1\$s\nOrder Date: %2\$s\nCustomer Name: %3\$s\nCustomer Email: %4\$s\n\nThe requested %6\$s is a required field but has not been entered.\nPlease review the order details and contact the customer.\n\nOrder Details Page: %5\$s", 'woocommerce-for-japan' );
+		};
+
+		$message  = sprintf(
+			function_exists( 'jp4wc_with_bundled_translation' ) ? jp4wc_with_bundled_translation( $build_text ) : $build_text(),
 			$order->get_order_number(),
 			$order->get_date_created()->date_i18n( 'Y年m月d日 H:i' ),
 			$order->get_billing_last_name() . ' ' . $order->get_billing_first_name(),
 			$order->get_billing_email(),
-			$order_admin_url
+			$order_admin_url,
+			$required_type
 		);
 		$message .= "\n";
 		$message .= '========================' . "\n";

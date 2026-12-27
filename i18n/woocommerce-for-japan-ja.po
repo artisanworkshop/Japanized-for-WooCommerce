@@ -638,7 +638,7 @@ msgstr "配達時間帯"
 
 #: includes/class-jp4wc-delivery.php:1029
 msgid "delivery date"
-msgstr "配送希望日"
+msgstr "配達希望日"
 
 #. translators: %1$s: Blog name, %2$s: require type , %3$s: Order number
 #: includes/class-jp4wc-delivery.php:1038
@@ -649,8 +649,8 @@ msgid ""
 msgstr ""
 "[%1$s] 要求された %2$s が指定されていない注文があります (注文番号: #%3$s)"
 
-#. translators: %1$s: Order number, %2$s: Order date, %3$s: Customer name, %4$s: Customer email, %5$s: Order detail URL
-#: includes/class-jp4wc-delivery.php:1058
+#. translators: %1$s: Order number, %2$s: Order date, %3$s: Customer name, %4$s: Customer email, %5$s: Order detail URL, %6$s: Missing item (delivery date or delivery time zone)
+#: includes/class-jp4wc-delivery.php:1487
 #, php-format
 msgid ""
 "Order Number: #%1$s\n"
@@ -658,7 +658,7 @@ msgid ""
 "Customer Name: %3$s\n"
 "Customer Email: %4$s\n"
 "\n"
-"The requested delivery date is a required field but has not been entered.\n"
+"The requested %6$s is a required field but has not been entered.\n"
 "Please review the order details and contact the customer.\n"
 "\n"
 "Order Details Page: %5$s"
@@ -668,7 +668,7 @@ msgstr ""
 "お客様氏名: %3$s\n"
 "お客様メールアドレス: %4$s\n"
 "\n"
-"ご希望の配達日は必須項目ですが、入力されていません。\n"
+"%6$sは必須項目ですが、入力されていません。\n"
 "ご注文の詳細をご確認の上、お客様にご連絡ください。\n"
 "\n"
 "注文詳細ページ: %5$s"
