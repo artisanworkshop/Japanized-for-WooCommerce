@@ -183,6 +183,21 @@ Classic Checkout での `JP4WC_Delivery::validate_date_time_checkout_field()` �
 
 ---
 
+### test-jp4wc-delivery-order-pay.php の詳細
+
+配送日・配送時間帯が必須なのに無い注文を、注文の支払いページで払ったときを検証します（#448）。WooCommerce の `WC_Form_Handler::pay_action()` を実際に動かし、支払いの後のリダイレクトで止めます（そのままだと `exit` でテストが終わるため）。
+
+| テストメソッド | 検証内容 |
+| --- | --- |
+| `test_an_order_paid_on_the_order_pay_page_is_not_failed` | 配送日・時間帯の片方または両方が無い注文 → `processing` になり、受付完了ページへ移る。通知メールは無い項目ごとに1通 |
+| `test_the_payment_result_is_not_changed` | 決済の結果をゲートウェイが返したまま次のコールバックへ渡す |
+| `test_the_notice_names_the_order_pay_page` | 通知メールの診断情報に支払いページと出し、チェックアウトの POST とカートの欄を出さない |
+| `test_nobody_is_told_when_nothing_required_is_missing` | 両方ある注文、どちらも必須でない店舗 → 通知メールなし |
+| `test_an_order_from_the_checkout_is_still_checked` | チェックアウトからの注文（支払いページのクエリ変数だけが付いたものも）→ 今までどおり `failed` |
+| `test_another_order_is_still_checked` | 支払いページの注文でない注文 → `failed` |
+
+---
+
 ### test-jp4wc-delivery-saving.php の詳細
 
 `JP4WC_Delivery::save_delivery_data_to_order()` を検証します。Classic Checkout の `woocommerce_checkout_create_order` フックで呼ばれ、配送日時を注文メタに保存します。
