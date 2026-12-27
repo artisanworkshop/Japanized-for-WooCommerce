@@ -8,7 +8,9 @@
  *
  * GET /wp/v2/settings is answered with step 2 here. Never let a write of it
  * through (route.continue() / route.fetch()): saving the onboarding settings
- * sends an application to the production intermediary.
+ * sends an application to the production intermediary. The settings screen
+ * hides the key fields by the stored step (#454), so step 2 is also written to
+ * the database, past update_option() and its send.
  */
 import { execSync } from 'child_process';
 import { test, expect, type Page, type Route } from '@playwright/test';
@@ -78,6 +80,52 @@ const forgetManualEntry = () => {
 };
 
 /**
+ * Runs PHP on the tests site.
+ *
+ * @param php Code without single quotes.
+ * @return What it printed.
+ */
+const wpEval = ( php: string ) =>
+	execSync( `npx wp-env run tests-cli wp eval '${ php }'`, {
+		cwd: process.cwd(),
+		encoding: 'utf8',
+	} );
+
+/**
+ * Rows of an application under review, which the tests site must not have.
+ */
+const ROWS = '"woocommerce_paidy_on_boarding_settings", "paidy_application_id"';
+
+let applicationStored = false;
+
+/**
+ * Stores an application under review, straight into the database.
+ */
+const storeApplication = () => {
+	const printed = wpEval(
+		`global $wpdb; foreach ( array( ${ ROWS } ) as $name ) { if ( false !== get_option( $name, false ) ) { echo "exists:" . $name; return; } } ` +
+			`$wpdb->insert( $wpdb->options, array( "option_name" => "woocommerce_paidy_on_boarding_settings", "option_value" => serialize( array( "currentStep" => 2 ) ), "autoload" => "on" ) ); ` +
+			`$wpdb->insert( $wpdb->options, array( "option_name" => "paidy_application_id", "option_value" => "${ APPLICATION_ID }", "autoload" => "on" ) ); wp_cache_flush(); echo "stored";`
+	);
+	if ( ! printed.includes( 'stored' ) ) {
+		throw new Error(
+			`The tests site already has a Paidy application: ${ printed }`
+		);
+	}
+	applicationStored = true;
+};
+
+/**
+ * Deletes the rows storeApplication() stored, and only those.
+ */
+const deleteApplication = () => {
+	if ( applicationStored ) {
+		wpEval( `array_map( "delete_option", array( ${ ROWS } ) );` );
+		applicationStored = false;
+	}
+};
+
+/**
  * Checks the under-review display and its link.
  *
  * @param page Page.
@@ -102,7 +150,11 @@ const expectKeyEntryLink = async ( page: Page ) => {
 };
 
 test.describe( 'Paidy under review: API key entry', () => {
-	test.afterAll( forgetManualEntry );
+	test.beforeAll( storeApplication );
+	test.afterAll( () => {
+		deleteApplication();
+		forgetManualEntry();
+	} );
 
 	test.beforeEach( async ( { page } ) => {
 		// Before each test, so a retry of the last one starts from the display too.

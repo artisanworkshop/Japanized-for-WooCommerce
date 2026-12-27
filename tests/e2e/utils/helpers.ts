@@ -59,6 +59,31 @@ export async function login( page: Page, baseURL: string ): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// Paidy
+// ---------------------------------------------------------------------------
+
+/**
+ * Shows the Paidy screens as they are while applications are taken.
+ *
+ * Applications are paused by default (#454). This changes only what the
+ * screen reads in this page: never turn wc4jp_paidy_application_enabled on on
+ * the tests site, where a save could then send a real application to the
+ * production intermediary. Call it before the page is opened.
+ */
+export async function showPaidyApplication( page: Page ): Promise<void> {
+	await page.addInitScript( () => {
+		let settings: Record<string, unknown> | undefined;
+		Object.defineProperty( window, 'paidyForWcSettings', {
+			configurable: true,
+			get: () => settings,
+			set: ( value: Record<string, unknown> ) => {
+				settings = { ...value, applicationEnabled: '1' };
+			},
+		} );
+	} );
+}
+
+// ---------------------------------------------------------------------------
 // WooCommerce REST API helpers
 // ---------------------------------------------------------------------------
 
