@@ -615,8 +615,8 @@ msgstr ""
 msgid "[%1$s] There are orders with no requested %2$s specified (Order number: #%3$s)"
 msgstr ""
 
-#. translators: %1$s: Order number, %2$s: Order date, %3$s: Customer name, %4$s: Customer email, %5$s: Order detail URL
-#: includes/class-jp4wc-delivery.php:1058
+#. translators: %1$s: Order number, %2$s: Order date, %3$s: Customer name, %4$s: Customer email, %5$s: Order detail URL, %6$s: Missing item (delivery date or delivery time zone)
+#: includes/class-jp4wc-delivery.php:1487
 #, php-format
 msgid ""
 "Order Number: #%1$s\n"
@@ -624,7 +624,7 @@ msgid ""
 "Customer Name: %3$s\n"
 "Customer Email: %4$s\n"
 "\n"
-"The requested delivery date is a required field but has not been entered.\n"
+"The requested %6$s is a required field but has not been entered.\n"
 "Please review the order details and contact the customer.\n"
 "\n"
 "Order Details Page: %5$s"

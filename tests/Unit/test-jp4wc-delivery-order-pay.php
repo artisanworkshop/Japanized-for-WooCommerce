@@ -186,7 +186,8 @@ class JP4WC_Delivery_Order_Pay_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * What a missing item is called in the subjects of the notices.
+	 * What a missing item is called in the notices, whose subject and text
+	 * name the same one (#451).
 	 *
 	 * @return string[]
 	 */
@@ -194,7 +195,10 @@ class JP4WC_Delivery_Order_Pay_Test extends WP_UnitTestCase {
 		$missing = array();
 		foreach ( $this->notices as $notice ) {
 			foreach ( array( 'delivery date', 'delivery time zone' ) as $item ) {
-				if ( false !== strpos( $notice['subject'], 'no requested ' . $item . ' specified' ) ) {
+				$in_subject = false !== strpos( $notice['subject'], 'no requested ' . $item . ' specified' );
+				$in_text    = false !== strpos( $notice['message'], "\nThe requested " . $item . " is a required field but has not been entered.\n" );
+				$this->assertSame( $in_subject, $in_text, 'The subject and the text of a notice name the same item: ' . $item );
+				if ( $in_subject ) {
 					$missing[] = $item;
 				}
 			}
@@ -280,6 +284,97 @@ class JP4WC_Delivery_Order_Pay_Test extends WP_UnitTestCase {
 		foreach ( self::CHECKOUT_PARTS as $part ) {
 			$this->assertStringNotContainsString( $part, $message );
 		}
+	}
+
+	/**
+	 * Notices in Japanese: with the bundled translation only, and with a
+	 * language pack from before the text named the item.
+	 *
+	 * @return array<string, array{0: bool, 1: array<string, string>, 2: string}>
+	 */
+	public function japanese_notices() {
+		$no_date = array( 'wc4jp-delivery-time-zone' => '14:00-16:00' );
+		$no_time = array( 'wc4jp-delivery-date' => '2027-01-20' );
+		return array(
+			'no date'                           => array( false, $no_date, '配達希望日' ),
+			'no time zone'                      => array( false, $no_time, '配達時間帯' ),
+			'no date, older language pack'      => array( true, $no_date, '配送希望日' ),
+			'no time zone, older language pack' => array( true, $no_time, '配達時間帯' ),
+		);
+	}
+
+	/**
+	 * A Japanese store reads the missing item in Japanese in the subject and
+	 * in the text. A WordPress.org language pack wins over the bundled
+	 * translation and lacks a new text until it is translated there.
+	 *
+	 * @dataProvider japanese_notices
+	 *
+	 * @param bool                  $has_pack Whether the store has the language pack.
+	 * @param array<string, string> $meta     Order meta.
+	 * @param string                $item     What the missing item is called.
+	 */
+	public function test_a_japanese_notice_names_the_missing_item( $has_pack, $meta, $item ) {
+		$order      = $this->create_order( $meta );
+		$controller = WP_Translation_Controller::get_instance();
+		$previous   = $controller->get_locale();
+		$file       = $has_pack ? $this->older_language_pack() : JP4WC_ABSPATH . 'i18n/woocommerce-for-japan-ja.mo';
+		$japanese   = static function () {
+			return 'ja';
+		};
+
+		// The language of the site: WooCommerce's mails switch to it while the order is paid.
+		add_filter( 'locale', $japanese );
+		unload_textdomain( 'woocommerce-for-japan', true );
+		// That keeps what an earlier test loaded for ja.
+		$controller->unload_textdomain( 'woocommerce-for-japan', 'ja' );
+		try {
+			$this->assertTrue( load_textdomain( 'woocommerce-for-japan', $file, 'ja' ) );
+			$this->pay_on_order_pay_page( $order );
+		} finally {
+			unload_textdomain( 'woocommerce-for-japan', true );
+			$controller->unload_textdomain( 'woocommerce-for-japan', 'ja' );
+			remove_filter( 'locale', $japanese );
+			$controller->set_locale( $previous );
+			if ( $has_pack ) {
+				wp_delete_file( $file );
+			}
+		}
+
+		$this->assertCount( 1, $this->notices );
+		$this->assertStringContainsString( '要求された ' . $item . ' が指定されていない注文があります', $this->notices[0]['subject'] );
+		$this->assertStringContainsString( "\n" . $item . "は必須項目ですが、入力されていません。\n", $this->notices[0]['message'] );
+		$this->assertStringContainsString( '注文番号: #' . $order->get_order_number() . "\n", $this->notices[0]['message'] );
+	}
+
+	/**
+	 * A language pack with the notice's strings of 3.6.0.
+	 *
+	 * @return string Path of the file.
+	 */
+	private function older_language_pack() {
+		$strings = array(
+			'delivery date'      => '配送希望日',
+			'delivery time zone' => '配達時間帯',
+			'[%1$s] There are orders with no requested %2$s specified (Order number: #%3$s)' => '[%1$s] 要求された %2$s が指定されていない注文があります (注文番号: #%3$s)',
+			"Order Number: #%1\$s\nOrder Date: %2\$s\nCustomer Name: %3\$s\nCustomer Email: %4\$s\n\nThe requested delivery date is a required field but has not been entered.\nPlease review the order details and contact the customer.\n\nOrder Details Page: %5\$s" => "注文番号: #%1\$s\n注文日: %2\$s\nお客様氏名: %3\$s\nお客様メールアドレス: %4\$s\n\nご希望の配達日は必須項目ですが、入力されていません。\nご注文の詳細をご確認の上、お客様にご連絡ください。\n\n注文詳細ページ: %5\$s",
+		);
+
+		$mo = new MO();
+		foreach ( $strings as $text => $translation ) {
+			$mo->add_entry(
+				new Translation_Entry(
+					array(
+						'singular'     => $text,
+						'translations' => array( $translation ),
+					)
+				)
+			);
+		}
+		$file = trailingslashit( get_temp_dir() ) . 'woocommerce-for-japan-ja-' . wp_generate_password( 12, false ) . '.mo';
+		$this->assertTrue( $mo->export_to_file( $file ) );
+
+		return $file;
 	}
 
 	/**
