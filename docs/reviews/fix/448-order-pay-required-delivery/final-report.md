@@ -29,4 +29,4 @@
 ## 次にできること(人間の判断)
 - マージ(GitHub 上で)→ マージ後は `/post-merge` と、3.6.1 の changelog への追加(`release-bump add`)
 - `docs/knowledge/kb/05-delivery-date.md` のサイトへの反映は、3.6.1 の公開後
-- backlog の R1-L1・R1-X1・R1-X2・R1-X3 の起票: `/backlog-issue <ID>`
+- backlog の R1-X1・R1-X2・R1-X3 の起票: `/backlog-issue <ID>`。R1-L1(下書きの注文)は、ユーザーの判断でこのまま受け付ける(対応しない)
