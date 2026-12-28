@@ -4,10 +4,10 @@
 - タスク: issue #454(仲介サーバーが復旧するまで、Paidy の申し込みウィザードを止める。すぐに戻せるようにする)
 - 開始: 2026-12-28
 - 指定: auto-commit
-- PR: 未作成
-- 現在のステップ: 4(push と PR 作成)
-- Copilot: 依頼 0 回
-- Codex: 依頼 0 回
+- PR: #455 https://github.com/artisanworkshop/Japanized-for-WooCommerce/pull/455
+- 現在のステップ: 完了(マージ待ち)
+- Copilot: 依頼 1 回 / 収束(G1 で新規指摘なし)
+- Codex: 依頼 1 回 / 収束(G1 で新規指摘なし)
 
 ## 判断(ユーザー、2026-12-27 / 2026-12-28)
 1. 停止中の案内に、Paidy の加盟店申込ページ(https://paidy.com/merchant/)へのリンクを入れる
@@ -22,6 +22,9 @@
 | 2026-12-28 | 2 | 既定値を `true` にして全体のテストを流すと、落ちるのは `test_applications_are_paused_by_default` の 1 件だけ(復旧の予行。元に戻した) |
 | 2026-12-28 | 3 | review-loop R1: Medium 1 件・Low 5 件を修正(f3b8b57b、460b4266)、backlog 2 件。PHPUnit 1,800 件 green、修正のガードを外した 8 件もテストが落ちた |
 | 2026-12-28 | 3 | review-loop R2: APPROVE。Low 3 件を修正(460b4266、fe689ce1)。PHPUnit 1,800 件 green |
+| 2026-12-28 | 4 | push(89b2a334、T=2026-12-27T23:56:16Z)、PR #455 作成。復旧の手順の revert を作業用のクローンで試し、対象のファイルが main と一致した |
+| 2026-12-28 | 5〜7 | CI green。ゲート G1: Copilot・Codex とも新規指摘なしで収束 |
+| 2026-12-28 | 8 | 最終報告 |
 
 ## 見た目の確認(Step 2-5。f3b8b57b のコードのビルドで測った。後のコミットはドキュメントとテストだけ)
 - 変更前(main)と変更後を、日本語の管理画面(tests サイト、幅 1280)で撮って比べた。管理画面なので `wp-visual-diff` の `measure.js` ではなく、ログインした Playwright で撮った
