@@ -5,7 +5,7 @@ Tags: woocommerce, ecommerce, e-commerce, Japanese
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.6.0
+Stable tag: 3.6.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -203,6 +203,12 @@ For support, please visit the [plugin support forum](https://wordpress.org/suppo
 Yes, Japanized for WooCommerce is completely free and open source under the GPLv3 license, and none of its features is locked behind a license key or a paid upgrade. Japanized for WooCommerce PRO is a separate paid add-on by the same author for stores that want more (see "Japanized for WooCommerce PRO (paid add-on)" in the Description).
 
 == Changelog ==
+
+= 3.6.1 - 2026-12-29 =
+* **Fixed** - When "Delivery time zone" is on but there is no time zone to choose (none is set up and "Morning" is off), the classic checkout no longer shows the field, as the Checkout block already did. With "Delivery time zone required" also on, the classic checkout refused every order that needs shipping; these orders are now placed without a time zone. The notice on the Shipment tab now says so (#447)
+* **Fixed** - An order without a required delivery date or time zone is no longer marked as failed after it is paid on the order payment page, such as from a payment link. The store is still notified by e-mail (#448)
+* **Fixed** - The e-mail to the store about an order without a required delivery time zone now names the time zone in its text, not the delivery date. The bundled Japanese translation of this e-mail now calls the delivery date 「配達希望日」, as the checkout does (#451)
+* **Changed** - Applying for Paidy from this plugin is paused until the application service is back. The setup wizard and the Paidy settings screen say so and link to the merchant application page of Paidy. Stores with Paidy API keys can enter them on the Paidy settings screen, and payments with Paidy are not affected (#454)
 
 = 3.6.0 - 2026-12-24 =
 * **Fixed** - An order paid with Paidy is now confirmed when the buyer returns to the store even if the address of the order received page has other parameters, such as the one Google Analytics for WooCommerce adds, and on stores with "Plain" permalinks. The Paidy payment ID was lost on the way back, so the order stayed "Pending payment" unless the Paidy webhook reached the store, and WooCommerce could then cancel an order that was paid. Check your pending and cancelled Paidy orders against the Paidy merchant dashboard. With plain permalinks, the checkout now also shows the notice when Paidy declines a payment (#441)
