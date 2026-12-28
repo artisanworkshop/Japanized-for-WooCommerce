@@ -74,9 +74,9 @@
       "post_type": "saai_kb",
       "id": 10945,
       "status": "publish",
-      "synced": "2026-12-06",
+      "synced": "2026-12-29",
       "slug": "jp4wc-install",
-      "sha256": "b5a484960deda49b1219c603708eb6f250ccb658d07fe06fce436fac243dfb12"
+      "sha256": "92e52a9d51fdaf020a38642abb8fdec754bb6aff9e85a5b34e4fb0048fc314ba"
     },
     "kb/02-address-fields.md": {
       "post_type": "saai_kb",
@@ -106,17 +106,17 @@
       "post_type": "saai_kb",
       "id": 10949,
       "status": "publish",
-      "synced": "2026-12-17",
+      "synced": "2026-12-29",
       "slug": "jp4wc-delivery-date",
-      "sha256": "0e00aa4b01c1a587a7d9eba83d2fad6dab0be27247168ad480cae8cf668ab51b"
+      "sha256": "ee8d95c736169698f2e82bffe60a7a80d831370d81e9048a722210194d161fd0"
     },
     "kb/06-delivery-time.md": {
       "post_type": "saai_kb",
       "id": 10950,
       "status": "publish",
-      "synced": "2026-12-17",
+      "synced": "2026-12-29",
       "slug": "jp4wc-delivery-time",
-      "sha256": "2087907d64a45032e9f4c6d14358959d49e346c1c6f09784b534d754ec2b943d"
+      "sha256": "4264acb1280e01ca47c234b3b4125a11a26666dbc7c76b44e51776c05b73bace"
     },
     "kb/07-bank-transfer.md": {
       "post_type": "saai_kb",
@@ -138,9 +138,9 @@
       "post_type": "saai_kb",
       "id": 10953,
       "status": "publish",
-      "synced": "2026-12-23",
+      "synced": "2026-12-29",
       "slug": "jp4wc-paidy",
-      "sha256": "4a5d0e607851b17b7ad08d197382cd35162cf4a1b3f42cf049e4d41608d9d08f"
+      "sha256": "46839518048a757bf90486a637d09c4519a745374d097e1f6fdfd00516a8ce15"
     },
     "kb/10-commercial-law.md": {
       "post_type": "saai_kb",
@@ -298,9 +298,9 @@
       "post_type": "saai_faq",
       "id": 10973,
       "status": "publish",
-      "synced": "2026-12-06",
+      "synced": "2026-12-29",
       "slug": "jp4wc-paidy-card",
-      "sha256": "5ee54601bb1325b3bc8e5f2a5bbe7130781e196f7f809cbd1b8a43f9280af205"
+      "sha256": "4255542423ccd79d4f70748a2d538ad656fd957a3ce59c77d3ca897cde2313f5"
     },
     "faq/price-yen-suffix.md": {
       "post_type": "saai_faq",
