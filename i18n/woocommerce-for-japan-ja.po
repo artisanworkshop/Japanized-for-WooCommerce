@@ -4482,6 +4482,31 @@ msgstr "代表者生年月日（西暦）"
 msgid "%s is a required field. Please enter it."
 msgstr "%sは必須フィールドです。入力してください。"
 
+#: assets/js/build/paidy/wizard/paidy.js:2
+#: assets/js/build/paidy/admin/paidy.js:2
+msgid "Applying for Paidy from this plugin is paused for now."
+msgstr "現在、このプラグインからの Paidy のお申し込みは一時停止しています。"
+
+#: assets/js/build/paidy/wizard/paidy.js:2
+#: assets/js/build/paidy/admin/paidy.js:2
+msgid ""
+"If you have Paidy API keys, enter them on the Paidy settings screen to use "
+"Paidy."
+msgstr ""
+"Paidy の API キーをお持ちの場合は、設定画面で入力すると Paidy を利用できま"
+"す。"
+
+#. translators: %s: link to the merchant application page of Paidy
+#: assets/js/build/paidy/wizard/paidy.js:2
+#: assets/js/build/paidy/admin/paidy.js:2
+msgid "To apply for Paidy now, please use the %s."
+msgstr "新しくお申し込みになる場合は、%sをご利用ください。"
+
+#: assets/js/build/paidy/wizard/paidy.js:2
+#: assets/js/build/paidy/admin/paidy.js:2
+msgid "Paidy merchant application page"
+msgstr "Paidy の加盟店申込ページ"
+
 #. translators: %s: field label name
 #: assets/js/build/paidy/admin/paidy.js:3
 #: assets/js/build/paidy/wizard/paidy.js:3

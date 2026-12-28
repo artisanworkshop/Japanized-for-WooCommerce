@@ -1,4 +1,5 @@
 import { type Page, type APIRequestContext, expect } from '@playwright/test';
+import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 
@@ -56,6 +57,81 @@ export async function login( page: Page, baseURL: string ): Promise<void> {
 	await page.fill( '#user_pass', ADMIN_PASS );
 	await page.click( '#wp-submit' );
 	await page.waitForURL( /wp-admin/ );
+}
+
+// ---------------------------------------------------------------------------
+// Paidy
+// ---------------------------------------------------------------------------
+
+/**
+ * Shows the Paidy screens as they are while applications are taken.
+ *
+ * Applications are paused by default (#454). This changes only what the
+ * screen reads in this page: never turn wc4jp_paidy_application_enabled on on
+ * the tests site, where a save could then send a real application to the
+ * production intermediary. Call it before the page is opened.
+ */
+export async function showPaidyApplication( page: Page ): Promise<void> {
+	await page.addInitScript( () => {
+		let settings: Record<string, unknown> | undefined;
+		Object.defineProperty( window, 'paidyForWcSettings', {
+			configurable: true,
+			get: () => settings,
+			set: ( value: Record<string, unknown> ) => {
+				settings = { ...value, applicationEnabled: '1' };
+			},
+		} );
+	} );
+}
+
+/**
+ * Rows of a Paidy application. The tests site must not have them.
+ */
+const PAIDY_ROWS = '"woocommerce_paidy_on_boarding_settings", "paidy_application_id"';
+
+let paidyApplicationStored = false;
+
+/**
+ * Runs PHP on the tests site.
+ *
+ * @param php Code without single quotes.
+ * @return What it printed.
+ */
+const wpEval = ( php: string ): string =>
+	execSync( `npx wp-env run tests-cli wp eval '${ php }'`, {
+		cwd: process.cwd(),
+		encoding: 'utf8',
+	} );
+
+/**
+ * Stores an application, straight into the database: update_option() can send it.
+ *
+ * Stops when the site has one, so that deletePaidyApplication() never deletes
+ * what a test did not store.
+ *
+ * @param step          Step of the wizard: 2 under review, 3 approved, 99 rejected.
+ * @param applicationId Fictitious application ID.
+ */
+export function storePaidyApplication( step: number, applicationId: string ): void {
+	const printed = wpEval(
+		`global $wpdb; foreach ( array( ${ PAIDY_ROWS } ) as $name ) { if ( null !== $wpdb->get_var( $wpdb->prepare( "SELECT option_id FROM $wpdb->options WHERE option_name = %s", $name ) ) ) { echo "exists:" . $name; return; } } ` +
+			`$wpdb->insert( $wpdb->options, array( "option_name" => "woocommerce_paidy_on_boarding_settings", "option_value" => serialize( array( "currentStep" => ${ step } ) ), "autoload" => "on" ) ); ` +
+			`$wpdb->insert( $wpdb->options, array( "option_name" => "paidy_application_id", "option_value" => "${ applicationId }", "autoload" => "on" ) ); wp_cache_flush(); echo "stored";`
+	);
+	if ( ! printed.includes( 'stored' ) ) {
+		throw new Error( `The tests site already has a Paidy application: ${ printed }` );
+	}
+	paidyApplicationStored = true;
+}
+
+/**
+ * Deletes the rows storePaidyApplication() stored, and only those.
+ */
+export function deletePaidyApplication(): void {
+	if ( paidyApplicationStored ) {
+		wpEval( `array_map( "delete_option", array( ${ PAIDY_ROWS } ) );` );
+		paidyApplicationStored = false;
+	}
 }
 
 // ---------------------------------------------------------------------------

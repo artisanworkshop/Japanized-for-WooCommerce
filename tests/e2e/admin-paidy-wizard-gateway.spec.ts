@@ -9,10 +9,12 @@
  *
  * Both routes are answered here with route.fulfill(). Never let a write
  * through (route.continue() / route.fetch()): saving the onboarding settings
- * sends an application to the production intermediary.
+ * sends an application to the production intermediary. Applications are paused
+ * by default (#454), so steps 0 and 1 are shown by showPaidyApplication(), in
+ * the page only.
  */
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { login } from './utils/helpers';
+import { login, showPaidyApplication } from './utils/helpers';
 
 const BASE_URL = process.env.WP_BASE_URL ?? 'http://localhost:8891';
 const WIZARD = `${ BASE_URL }/wp-admin/admin.php?page=wc-admin&path=%2Fpaidy-on-boarding`;
@@ -201,6 +203,7 @@ const screens: {
 test.describe( 'Paidy wizard: gateway settings', () => {
 	test.beforeEach( async ( { page } ) => {
 		await login( page, BASE_URL );
+		await showPaidyApplication( page );
 	} );
 
 	for ( const screen of screens ) {

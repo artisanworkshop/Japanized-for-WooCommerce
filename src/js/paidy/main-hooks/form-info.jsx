@@ -131,6 +131,62 @@ const AgreementInfo = () => {
 };
 
 /**
+ * Shown in place of the application while applications are paused (#454).
+ *
+ * @param {Object} props
+ * @param {string} props.keyEntryUrl Address of the API key entry; none on the screen that has it.
+ */
+const ApplicationPausedMessage = ( { keyEntryUrl = '' } ) => {
+	// Split at the placeholder rather than createInterpolateElement(), which
+	// throws on a translation with a broken tag.
+	const [ beforeLink, afterLink = '' ] =
+		/* translators: %s: link to the merchant application page of Paidy */
+		__(
+			'To apply for Paidy now, please use the %s.',
+			'woocommerce-for-japan'
+		).split( '%s' );
+
+	return (
+		<div className="paidy-paused-message">
+			<p>
+				{ __(
+					'Applying for Paidy from this plugin is paused for now.',
+					'woocommerce-for-japan'
+				) }
+			</p>
+			<p>
+				{ __(
+					'If you have Paidy API keys, enter them on the Paidy settings screen to use Paidy.',
+					'woocommerce-for-japan'
+				) }
+			</p>
+			{ keyEntryUrl && (
+				<p>
+					<a href={ keyEntryUrl } className="paidy-enter-api-keys">
+						{ __( 'Enter the API keys', 'woocommerce-for-japan' ) }
+					</a>
+				</p>
+			) }
+			<p>
+				{ beforeLink }
+				<a
+					href="https://paidy.com/merchant/"
+					className="paidy-merchant-application"
+					target="_blank"
+					rel="noreferrer"
+				>
+					{ __(
+						'Paidy merchant application page',
+						'woocommerce-for-japan'
+					) }
+				</a>
+				{ afterLink }
+			</p>
+		</div>
+	);
+};
+
+/**
  * The application under review (step 2), on the Paidy settings screen, in the
  * dashboard notice and in the wizard.
  *
@@ -527,6 +583,7 @@ const SettingCompletedMessage = () => {
 export {
 	FlowExplanation,
 	AgreementInfo,
+	ApplicationPausedMessage,
 	ApplyCompletedMessage,
 	ReviewRejectedMessage,
 	ReviewApprovedMessage,

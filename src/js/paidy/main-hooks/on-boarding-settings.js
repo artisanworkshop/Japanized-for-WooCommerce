@@ -4,8 +4,18 @@ import { store as noticesStore } from '@wordpress/notices';
 import { useEffect, useState } from '@wordpress/element';
 import { useDispatch } from '@wordpress/data';
 
+// Steps of an application under review, approved or rejected.
+const APPLIED_STEPS = [ 2, 3, 99 ];
+
 const useOnBoardingSettings = () => {
-	const [ currentStep, setCurrentStep ] = useState( 0 );
+	const isPaused = ! window.paidyForWcSettings?.applicationEnabled;
+	// While applications are paused (#454), start from the step the server
+	// stored: a store that has applied must not be told to apply elsewhere
+	// before the settings below are read, or when they cannot be (they need
+	// manage_options, the screens manage_woocommerce).
+	const [ currentStep, setCurrentStep ] = useState(
+		isPaused ? Number( window.paidyForWcSettings?.storedStep || 0 ) : 0
+	);
 	const [ applicationId, setApplicationId ] = useState( '' );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 	const [ storeName, setStoreName ] = useState();
@@ -347,9 +357,15 @@ const useOnBoardingSettings = () => {
 			} );
 	};
 
+	// This store has not applied yet; an application that was sent keeps its
+	// own display.
+	const isApplicationPaused =
+		isPaused && ! APPLIED_STEPS.includes( currentStep );
+
 	return {
 		currentStep,
 		setCurrentStep,
+		isApplicationPaused,
 		applicationId,
 		isSubmitting,
 		storeName,

@@ -94,7 +94,8 @@ tests/
 │   ├── test-jp4wc-delivery-validation.php        # チェックアウト入力バリデーション
 │   ├── test-jp4wc-delivery-saving.php            # 注文保存処理
 │   ├── test-jp4wc-delivery-blocks-validation.php # ブロックチェックアウト検証
-│   └── test-jp4wc-yomigana-blocks-validation.php # 読み仮名フィールド検証
+│   ├── test-jp4wc-yomigana-blocks-validation.php # 読み仮名フィールド検証
+│   └── test-paidy-application-paused.php         # Paidy の申し込みの一時停止
 └── bootstrap.php
 ```
 
@@ -263,6 +264,31 @@ Block Checkout 向けの `JP4WC_Yomigana_Blocks_Integration` を検証します�
 
 ---
 
+### test-paidy-application-paused.php の詳細
+
+このプラグインからの Paidy の申し込みを止めている間の動きを検証します（#454）。切り替え（`wc4jp_paidy_application_enabled`）は各テストが自分で決め、同じ状態で有効に戻したときの動きも確かめます。既定値を読むのは `test_applications_are_paused_by_default` だけなので、申し込みを再開するときに直すテストはこの 1 件です。申し込みの送信そのもののテスト（`test-paidy-onboarding-send.php` など）は、`setUp()` で切り替えを有効にしています。
+
+| テストメソッド | 検証内容 |
+| --- | --- |
+| `test_applications_are_paused_by_default` | 既定で停止している |
+| `test_only_true_resumes_applications` | フィルターが `true` を返したときだけ再開する |
+| `test_switch_is_reachable_from_every_caller` | 切り替えの関数が単体版の有効なストアでも定義され、`includes/` 側は `function_exists()` を確かめてから呼ぶ |
+| `test_submitting_keeps_the_form_and_sends_nothing` | フォームの送信 → 入力した内容のままステップ 1 で保存し、何も送らず、サイトハッシュも状態トークンも作らない |
+| `test_calling_the_send_sends_nothing` | 送信の処理を直接呼んでも送らない |
+| `test_sent_application_stays_as_it_is` | 審査中・承認済みの申し込みをフォームに戻さない |
+| `test_unsent_application_is_scheduled_once_applications_resume` | 送られていない申し込みの自動送信を予約せず、再開後に予約する |
+| `test_event_that_runs_during_the_pause_is_made_up_for` | 停止前に予約した送信が停止中に実行されても記録を残さず、再開後に 1 回だけ送る |
+| `test_store_is_not_asked_to_send_it_again` | 「もう一度送信してください」のお知らせを出さず、再開後に出す |
+| `test_notice_of_a_successful_send_shows` | 送信できたことのお知らせは出す |
+| `test_reopen_link_only_opens_the_wizard` / `test_reopen_link_needs_the_nonce` | お知らせのボタンは何も書かずにウィザードを開く。nonce は停止中も要る |
+| `test_closing_a_notice_keeps_the_automatic_send` | 停止前に出たお知らせを停止中に閉じても、再開後の自動送信は残る。送信できたことのお知らせは閉じられる |
+| `test_wizard_does_not_open_after_the_first_install` | 最初のインストールの後にウィザードを開かず、フラグは使い切る |
+| `test_card_does_not_show_and_keeps_its_state` | 「支払方法設定」タブのカードを出さず、状態の行を変えない |
+| `test_screens_get_the_switch` | ウィザードと Paidy の設定画面のスクリプトに、切り替えの値と保存済みのステップを渡す（停止中の画面は、設定を読めなくてもそのステップから始まる） |
+| `test_key_fields_show_until_the_store_applies` / `test_stylesheet_shows_the_key_fields` | まだ申し込んでいないストアの設定画面に API キーの入力欄を出す。審査中・承認・否決の表示は変えない |
+
+---
+
 ## 3. Playwright E2E テスト — ブラウザ操作テスト
 
 実際のブラウザを使ってチェックアウト・管理画面を操作し、機能を検証します。
@@ -303,6 +329,7 @@ tests/e2e/
 ├── checkout-classic.spec.ts    # Classic Checkout（ショートコード）
 ├── checkout-blocks.spec.ts     # Block Checkout（ブロックエディタ）
 ├── admin-settings.spec.ts      # 管理画面設定ページ
+├── admin-paidy-application-paused.spec.ts # Paidy の申し込みの一時停止の案内
 └── admin-order.spec.ts         # 管理画面注文一覧・詳細
 ```
 
@@ -313,6 +340,7 @@ tests/e2e/
 | `checkout-classic.spec.ts` | COD決済でのサンクスページ遷移（バグ #166 回帰テスト）、配送日時バリデーション、配送日時の無い注文の支払いリンクからの支払い（#448） |
 | `checkout-blocks.spec.ts` | 読み仮名フィールドの表示・非表示、CSS順序（位置）、必須バリデーションエラー |
 | `admin-settings.spec.ts` | 設定ページの読み込み、トグル保存の永続化、REST API レスポンス |
+| `admin-paidy-application-paused.spec.ts` | 申し込みの停止中の案内（ウィザード・Paidy の設定画面）、API キーの入力と保存、審査中・承認・否決の表示が変わらないこと、設定を読めないユーザーにも審査中の表示が出ること（#454）。サイトが申し込みを受け付けているときは飛ばす |
 | `admin-order.spec.ts` | 注文一覧の配送日カラム表示、注文編集画面のメタボックス、注文メタデータ |
 
 ### 環境変数

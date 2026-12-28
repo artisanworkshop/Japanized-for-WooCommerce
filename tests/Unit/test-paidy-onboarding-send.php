@@ -80,6 +80,8 @@ class WC_Paidy_Onboarding_Send_Test extends WP_UnitTestCase {
 		$this->answer      = 'ok';
 		$this->during_send = null;
 		add_filter( 'pre_http_request', array( $this, 'mock_intermediary' ), 10, 3 );
+		// Paused by default (#454); test-paidy-application-paused.php covers the pause.
+		add_filter( 'wc4jp_paidy_application_enabled', '__return_true' );
 
 		delete_option( self::ONBOARDING_OPTION );
 		delete_option( 'woocommerce_paidy_settings' );

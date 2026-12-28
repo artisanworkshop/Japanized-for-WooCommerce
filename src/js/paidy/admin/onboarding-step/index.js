@@ -1,6 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { PaidyTitle, ApplyButton } from '../components';
 import {
+	ApplicationPausedMessage,
 	ApplyCompletedMessage,
 	ReviewRejectedMessage,
 	ReviewApprovedMessage,
@@ -8,7 +9,8 @@ import {
 import { useOnBoardingSettings } from '../../main-hooks/on-boarding-settings';
 
 export const OnBoardingStep = () => {
-	const { currentStep, applicationId } = useOnBoardingSettings();
+	const { currentStep, isApplicationPaused, applicationId } =
+		useOnBoardingSettings();
 	const paidyAdUrl =
 		window.paidyForWcSettings?.paidyAdUrl ||
 		'https://paidy.com/campaign/merchant/202404_WW';
@@ -16,7 +18,15 @@ export const OnBoardingStep = () => {
 		window.paidyForWcSettings?.nonWizardUrl ||
 		'/wp-admin/admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false';
 
-	if ( currentStep === 2 ) {
+	if ( isApplicationPaused ) {
+		// The gateway fields show below it (WC_Paidy_Admin_Wizard::paidy_method_description()).
+		return (
+			<div>
+				<PaidyTitle />
+				<ApplicationPausedMessage />
+			</div>
+		);
+	} else if ( currentStep === 2 ) {
 		return (
 			<div>
 				<PaidyTitle />

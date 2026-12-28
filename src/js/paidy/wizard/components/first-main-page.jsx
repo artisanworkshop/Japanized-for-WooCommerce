@@ -11,6 +11,7 @@ import { usePaidySettings } from '../../main-hooks/use-paidy-settings';
 import {
 	FlowExplanation,
 	AgreementInfo,
+	ApplicationPausedMessage,
 	ApplyCompletedMessage,
 	ReviewRejectedMessage,
 	ReviewApprovedMessage,
@@ -89,6 +90,7 @@ const SaveButton = ( { onClick, isBusy = false } ) => {
 const FirstMainPage = () => {
 	const {
 		currentStep,
+		isApplicationPaused,
 		setCurrentStep,
 		applicationId,
 		isSubmitting,
@@ -137,6 +139,22 @@ const FirstMainPage = () => {
 	} = useOnBoardingSettings();
 	const { settingPaidy, setSettingPaidy, errorMessage } = usePaidySettings();
 
+	// Before the gateway settings, which it does not need.
+	if ( isApplicationPaused ) {
+		return (
+			<>
+				<PaidyTitle />
+				<div className="paidy-on-boarding">
+					<ApplicationPausedMessage
+						keyEntryUrl={
+							window.paidyForWcSettings?.nonWizardUrl ||
+							'/wp-admin/admin.php?page=wc-settings&tab=checkout&section=paidy&wizard=false'
+						}
+					/>
+				</div>
+			</>
+		);
+	}
 	if ( errorMessage ) {
 		console.debug( errorMessage );
 		return <div>loading...</div>;

@@ -8,11 +8,18 @@
  *
  * GET /wp/v2/settings is answered with step 2 here. Never let a write of it
  * through (route.continue() / route.fetch()): saving the onboarding settings
- * sends an application to the production intermediary.
+ * sends an application to the production intermediary. The settings screen
+ * hides the key fields by the stored step (#454), so step 2 is also written to
+ * the database, past update_option() and its send.
  */
 import { execSync } from 'child_process';
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { ADMIN_USER, login } from './utils/helpers';
+import {
+	ADMIN_USER,
+	deletePaidyApplication,
+	login,
+	storePaidyApplication,
+} from './utils/helpers';
 
 const BASE_URL = process.env.WP_BASE_URL ?? 'http://localhost:8891';
 const PAIDY_SETTINGS = `${ BASE_URL }/wp-admin/admin.php?page=wc-settings&tab=checkout&section=paidy`;
@@ -102,7 +109,11 @@ const expectKeyEntryLink = async ( page: Page ) => {
 };
 
 test.describe( 'Paidy under review: API key entry', () => {
-	test.afterAll( forgetManualEntry );
+	test.beforeAll( () => storePaidyApplication( 2, APPLICATION_ID ) );
+	test.afterAll( () => {
+		deletePaidyApplication();
+		forgetManualEntry();
+	} );
 
 	test.beforeEach( async ( { page } ) => {
 		// Before each test, so a retry of the last one starts from the display too.

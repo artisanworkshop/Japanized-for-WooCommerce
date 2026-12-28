@@ -6,10 +6,11 @@
  * the step in the answer. Every POST of /wp/v2/settings is answered here
  * with route.fulfill(): never let one through (route.continue() /
  * route.fetch()), or the tests site sends an application to the production
- * intermediary.
+ * intermediary. Applications are paused by default (#454), so the form is
+ * shown by showPaidyApplication(), in the page only.
  */
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { login } from './utils/helpers';
+import { login, showPaidyApplication } from './utils/helpers';
 
 const BASE_URL = process.env.WP_BASE_URL ?? 'http://localhost:8891';
 const WIZARD = `${ BASE_URL }/wp-admin/admin.php?page=wc-admin&path=%2Fpaidy-on-boarding`;
@@ -133,6 +134,7 @@ const openForm = async ( page: Page ) => {
 test.describe( 'Paidy wizard: applying', () => {
 	test.beforeEach( async ( { page } ) => {
 		await login( page, BASE_URL );
+		await showPaidyApplication( page );
 	} );
 
 	test( 'shows "Under review" with the application ID once the server stored step 2', async ( {

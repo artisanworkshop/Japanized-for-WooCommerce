@@ -363,6 +363,29 @@ function wc4jp_display_shipping( $shipping ) {
 	return $shipping;
 }
 
+/**
+ * Whether a store can apply for Paidy from this plugin.
+ *
+ * Off by default since 3.6.1: the intermediary that takes the applications is
+ * not available, so nothing is sent to it and the screens say so (#454). To
+ * resume, make the default true. Defined outside the block below: the card of
+ * the Payment tab asks this as well, and it loads while the standalone Paidy
+ * for WooCommerce plugin, whose wizard is its own, is active.
+ *
+ * @since 3.6.1
+ * @return bool
+ */
+function jp4wc_is_paidy_application_enabled() {
+	/**
+	 * Filters whether a store can apply for Paidy from this plugin.
+	 *
+	 * @since 3.6.1
+	 *
+	 * @param bool $enabled Whether applications are sent. Default false.
+	 */
+	return true === apply_filters( 'wc4jp_paidy_application_enabled', false );
+}
+
 if ( ! class_exists( 'WC_Paidy' ) ) :
 
 	// Paidy Payment Gateways version.
@@ -432,7 +455,9 @@ if ( ! class_exists( 'WC_Paidy' ) ) :
 	 * later. From then on the card on the Payment tab of the settings screen
 	 * suggests Paidy (JP4WC_Paidy_Card, #350). WP-CLI keeps the flag too: from
 	 * 3.0 it runs `wp plugin` and `wp theme` in the admin context, where a
-	 * redirect ended the command without a word (#417).
+	 * redirect ended the command without a word (#417). While applications are
+	 * paused the wizard has nothing to offer, so it does not open; the flag is
+	 * still removed, as every update does (#454).
 	 */
 	function paidy_redirect_to_wizard() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Shared with the standalone Paidy for WooCommerce plugin; whichever loads first defines it (class_exists( 'WC_Paidy' )).
 		if ( ! class_exists( 'WC_Gateway_Paidy' ) ) {
@@ -456,7 +481,7 @@ if ( ! class_exists( 'WC_Paidy' ) ) :
 		// Read the setting rather than create a gateway, whose constructor adds its hooks again.
 		$settings = get_option( 'woocommerce_paidy_settings', array() );
 		$enabled  = is_array( $settings ) && isset( $settings['enabled'] ) ? $settings['enabled'] : 'no';
-		if ( 'yes' !== $enabled && jp4wc_has_orders_in_last_5_days() ) {
+		if ( 'yes' !== $enabled && jp4wc_is_paidy_application_enabled() && jp4wc_has_orders_in_last_5_days() ) {
 			wp_safe_redirect( admin_url( 'admin.php?page=wc-admin&path=%2Fpaidy-on-boarding' ) );
 			exit;
 		}
